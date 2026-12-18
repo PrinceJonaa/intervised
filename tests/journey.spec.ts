@@ -179,6 +179,7 @@ test("axe automated WCAG A/AA journey scans", async ({ page }) => {
   for (const path of [
     "/",
     "/services",
+    "/work",
     "/services/website-bug-fix",
     "/request/website-bug-fix",
     "/request/custom",
@@ -233,4 +234,67 @@ test("pre-rendered pages, official logo and safe failure recovery", async ({
   await page.locator("form .button").click();
   await expect(page.getByRole("status")).toContainText(/IV-[A-F0-9]{12}/);
   expect(errors).toEqual([]);
+});
+
+test("Intervised gallery opens on demand, wraps with keys and restores focus", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const open = page.getByRole("button", {
+    name: "View Intervised photography",
+  });
+  await open.click();
+  const viewer = page.getByRole("dialog", { name: /Intervised photography/ });
+  const image = viewer.locator("img");
+  await expect(image).toHaveAttribute("src", "/photos/stage.webp");
+  await page.keyboard.press("ArrowLeft");
+  await expect(image).toHaveAttribute("src", "/photos/river.webp");
+  await page.keyboard.press("ArrowRight");
+  await viewer.getByLabel("Next photograph").click();
+  await expect(image).toHaveAttribute("src", "/photos/rain.webp");
+  await image.evaluate((el) => (el as HTMLImageElement).decode());
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await page.getByRole("link", { name: "View all work" }).click();
+  await expect(page).toHaveURL(base + "/work");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Between sets" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "View 02 Rain delay" }).click();
+  await expect(viewer).toContainText("Rain delay");
+  await viewer.getByLabel("Close", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "View 02 Rain delay" }),
+  ).toBeFocused();
+});
+
+test("touch photo navigation and mobile gallery focus", async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 800 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  await page.goto("/work");
+  await page.getByRole("button", { name: "View 01 Before doors" }).tap();
+  const img = page.locator(".viewer img");
+  const pos = await img.boundingBox();
+  if (!pos) throw new Error("Missing photograph");
+  const session = await page.context().newCDPSession(page);
+  const y = pos.y + pos.height / 2;
+  for (const [i, dx] of [245, 200, 155, 100, 65].entries()) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: i === 0 ? "touchStart" : "touchMove",
+      touchPoints: [{ x: pos.x + dx, y }],
+    });
+  }
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(img).toHaveAttribute("src", "/photos/rain.webp");
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.close();
 });

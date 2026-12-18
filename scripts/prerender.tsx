@@ -43,6 +43,8 @@ for (const path of [...paths, "/404"]) {
   const desc = escape(
     service?.summary ||
       article?.meta_description ||
+      (path === "/work" &&
+        "Between sets, a photographic series by Intervised. Browse our photographs, studio reel and interactive projects.") ||
       "Music, media, websites and intelligent systems. Work with Intervised remotely or in person in New York City.",
   );
   const file = path === "/" ? "dist/index.html" : "dist" + path + ".html";
@@ -52,6 +54,7 @@ for (const path of [...paths, "/404"]) {
       (name.startsWith("inter-") ||
         path === "/" ||
         path === "/about" ||
+        path === "/work" ||
         path.startsWith("/field")),
   );
   const section = path.split("/")[1];
@@ -88,7 +91,7 @@ for (const path of [...paths, "/404"]) {
     '<meta property="og:image" content="' +
       base +
       "/art/" +
-      (service?.image || "studio") +
+      (service?.image ?? (path === "/work" ? "stage" : "studio")) +
       '.webp">',
     '<meta name="twitter:card" content="summary_large_image">',
     path.startsWith("/request/") || path === "/404"

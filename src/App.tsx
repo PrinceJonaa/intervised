@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
-import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, House, X } from "lucide-react";
 import { divisions } from "./model";
 import { Brand, Missing, icons } from "./ui";
 import Home from "./pages/Home";
@@ -51,13 +51,16 @@ function Header() {
         <div className="wrap row">
           <Brand />
           <nav className="nav" aria-label="Primary">
+            <NavLink className="nav-home" to="/" aria-label="Home" end>
+              <House size={18} />
+            </NavLink>
             <div className="nav-services">
               <NavLink to="/services">Services</NavLink>
               <button
                 aria-label="Service divisions"
                 id="divisions"
                 aria-expanded={menu === "divisions"}
-                onClick={() => toggle(menu ? "" : "divisions")}
+                onClick={() => toggle(menu === "divisions" ? "" : "divisions")}
               >
                 <ChevronDown size={15} />
               </button>
@@ -162,7 +165,28 @@ function Footer() {
     </footer>
   );
 }
+function useReflections() {
+  useEffect(() => {
+    const motion = matchMedia(
+      "(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)",
+    );
+    function follow(e: PointerEvent) {
+      if (!motion.matches || !(e.target instanceof Element)) return;
+      const surface = e.target.closest<HTMLElement>(
+        ".media-dock, .button, .contact, .menu, .nav, .tabs > *, .card, .frame",
+      );
+      if (!surface) return;
+      const rect = surface.getBoundingClientRect();
+      surface.style.setProperty("--glint-x", e.clientX - rect.left + "px");
+      surface.style.setProperty("--glint-y", e.clientY - rect.top + "px");
+    }
+    document.addEventListener("pointermove", follow, { passive: true });
+    return () => document.removeEventListener("pointermove", follow);
+  }, []);
+}
+
 export default function App() {
+  useReflections();
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = titleFor(pathname);

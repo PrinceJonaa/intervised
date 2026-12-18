@@ -3,6 +3,7 @@ import { BrowserRouter } from "react-router";
 import App from "./App";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./style.css";
+import "./glass.css";
 
 const root = document.getElementById("root")!;
 const app = (

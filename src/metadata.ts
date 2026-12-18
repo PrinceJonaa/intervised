@@ -1,7 +1,7 @@
 import { catalog } from "./catalog";
 export const labels: Record<string, string> = {
   "/": "Creative & technical studio in NYC",
-  "/work": "Studio studies",
+  "/work": "Photography & studio studies",
   "/work/studio-signal": "Studio signal",
   "/work/signal-room": "Signal room",
   "/work/the-service-finder": "The service finder",

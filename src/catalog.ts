@@ -121,7 +121,7 @@ export const catalog = [
     "Visuals",
     "on-location-filming",
     "On-location filming",
-    "camera",
+    "stage",
     "Film a performance, announcement or short promotion on location.",
     "A scoped shoot and agreed footage exports.",
     "Your shot list, location permissions and preferred dates.",

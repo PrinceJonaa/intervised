@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button, Kicker, Cards, catalog, Reel } from "../ui";
+import { Gallery, PhotoStack } from "../Photos";
 export default function Home() {
   return (
     <>
@@ -30,7 +31,10 @@ export default function Home() {
               Start a custom project
             </Button>
           </div>
-          <Reel />
+          <div className="media-dock">
+            <Reel />
+            <PhotoStack />
+          </div>
         </div>
       </section>
       <div className="wrap">
@@ -47,14 +51,15 @@ export default function Home() {
             begins.
           </p>
         </section>
+        <Gallery home />
         <section className="feature">
-          <Link to="/work" className="art-link">
+          <Link to="/work/studio-signal" className="art-link">
             <img
               loading="lazy"
               src="/art/artist.webp"
               alt="Illustrative portrait of a singer in headphones"
             />
-            <span className="tag">Selected work · Studio studies</span>
+            <span className="tag">Studio signal · Motion</span>
           </Link>
           <div>
             <Kicker>About Intervised</Kicker>

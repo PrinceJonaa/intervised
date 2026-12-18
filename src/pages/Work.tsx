@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Back, Button, Kicker, Missing, Reel } from "../ui";
+import { Gallery } from "../Photos";
 const work = [
   [
     "studio-signal",
@@ -57,17 +58,19 @@ export default function Work() {
         </>
       ) : (
         <>
-          <Kicker>Selected work</Kicker>
-          <h1>Studio studies</h1>
-          <p className="lead">
-            Explore our interactive tools and motion studies. The imagery is
-            illustrative and includes generated scenes.
-          </p>
+          <Gallery />
+          <div className="studies">
+            <h2>Studio studies</h2>
+            <p>
+              Explore the reel and two interactive projects. These studies
+              include generated imagery.
+            </p>
+          </div>
           <div className="stack">
             {work.map(([id, name, type, img]) => (
               <Link className="feature" to={"/work/" + id} key={id}>
                 <div className="art-link">
-                  <img alt="" src={"/art/" + img + ".webp"} />
+                  <img alt="" loading="lazy" src={"/art/" + img + ".webp"} />
                 </div>
                 <div>
                   <Kicker>{type}</Kicker>

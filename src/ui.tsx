@@ -1,9 +1,10 @@
 import {
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type KeyboardEventHandler,
 } from "react";
 import { Link } from "react-router";
 import {
@@ -117,13 +118,15 @@ export function Modal({
   label,
   children,
   onClose,
+  onKeyDown,
 }: {
   label: string;
   children: ReactNode;
   onClose: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!;
     el.showModal();
     return () => el.close();
@@ -133,6 +136,7 @@ export function Modal({
       aria-label={label}
       ref={ref}
       onCancel={onClose}
+      onKeyDown={onKeyDown}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
@@ -158,6 +162,7 @@ export function Reel() {
     <>
       <button
         className="reel"
+        aria-haspopup="dialog"
         onClick={() => {
           set(true);
           fail(false);
@@ -167,7 +172,20 @@ export function Reel() {
           <Play fill="currentColor" />
         </span>
         <span>
-          Play studio reel <small>00:15</small>
+          Play studio reel
+          <small>
+            <svg
+              width="66"
+              height="15"
+              aria-hidden="true"
+              viewBox="0 0 66 16"
+              stroke="currentColor"
+              strokeLinecap="round"
+            >
+              <path d="M1 7v2m4-4v6m4-8v10m4-7v4m4-9v14m4-10v6m4-4v2m4-5v8m4-10v12m4-8v4m4-6v8m4-6v4m4-7v10m4-12v14m4-10v6m4-5v4m4-3v2" />
+            </svg>
+            00:15
+          </small>
         </span>
       </button>
       {open && (
