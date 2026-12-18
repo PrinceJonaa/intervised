@@ -4,7 +4,7 @@
   "description": "Intervised creative and technical studio",
   "scripts": {
     "test": "npm run worker:build && tsx --test tests/*.test.ts",
-    "build": "tsc --noEmit && vite build && tsx scripts/prerender.tsx",
+    "build": "tsc --noEmit && vite build && tsx scripts/prerender.tsx && node scripts/beat-zip.mjs",
     "dev": "vite",
     "start": "vite preview",
     "e2e": "npm run worker:build && playwright test",

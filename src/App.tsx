@@ -8,6 +8,7 @@ import { titleFor } from "./metadata";
 
 const Services = lazy(() => import("./pages/Services")),
   Request = lazy(() => import("./pages/Request")),
+  Beats = lazy(() => import("./pages/Beats")),
   Work = lazy(() => import("./pages/Work")),
   About = lazy(() => import("./pages/About")),
   Journal = lazy(() => import("./pages/Journal")),
@@ -18,6 +19,7 @@ const Services = lazy(() => import("./pages/Services")),
   Policy = lazy(() => import("./pages/Policy"));
 const pages = {
   Work: "/work",
+  Beats: "/beats",
   About: "/about",
   Journal: "/journal",
   Academy: "/academy",
@@ -79,6 +81,7 @@ function Header() {
                 </div>
               )}
             </div>
+            <NavLink to="/beats">Beats</NavLink>
             <NavLink to="/about">About</NavLink>
           </nav>
           <div className="tools">
@@ -118,12 +121,20 @@ function Header() {
                 <Link to="/services">
                   Services <ArrowUpRight />
                 </Link>
+                <Link to="/beats">
+                  Beats <ArrowUpRight />
+                </Link>
                 <Link to="/about">
                   About <ArrowUpRight />
                 </Link>
                 <div className="menu-secondary">
                   {Object.entries(pages)
-                    .filter(([label]) => label !== "Work" && label !== "About")
+                    .filter(
+                      ([label]) =>
+                        label !== "Work" &&
+                        label !== "About" &&
+                        label !== "Beats",
+                    )
                     .map(([name, to]) => (
                       <Link key={to} to={to}>
                         {name}
@@ -227,6 +238,7 @@ export default function App() {
             <Route path="services/:slug?" element={<Services />} />
             <Route path="request/:slug" element={<Request key={pathname} />} />
             <Route path="contact" element={<Request key="contact" />} />
+            <Route path="beats" element={<Beats />} />
             <Route path="work/:slug?" element={<Work />} />
             <Route path="about" element={<About />} />
             <Route path="journal/:slug?" element={<Journal />} />

@@ -95,7 +95,7 @@ for (const path of [...paths, "/404"]) {
     '<meta property="og:image" content="' +
       base +
       "/photos/" +
-      (path.startsWith("/work") ? "live-stage" : "artist-detail") +
+      (path.startsWith("/work") ? "band-live" : "red-stoop") +
       '.webp">',
     '<meta name="twitter:card" content="summary_large_image">',
     path.startsWith("/request/") || path === "/404"

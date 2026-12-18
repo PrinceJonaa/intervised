@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { type Service, path } from "./model";
+import { films, type Film } from "./films";
 export { catalog } from "./catalog";
 export const icons = {
   Audio: AudioLines,
@@ -76,19 +77,25 @@ export function Kicker({ children }: { children: ReactNode }) {
     </div>
   );
 }
-export const servicePhotos = {
-  Audio: "/photos/session-detail-small.webp",
-  Visuals: "/photos/production-detail-small.webp",
-} as const;
+const servicePhotos: Record<string, string> = {
+  "recording-session": "session-edit",
+  "mixing-and-mastering": "session-playback",
+  "portrait-photography": "floral-portrait",
+  "on-location-filming": "band-live",
+  "short-form-video-editing": "mic-and-dj",
+  "youtube-episode-editing": "lighting-set",
+  "ai-video-enhancement": "street-duo",
+  "landing-page": "band-stoop",
+};
 export function servicePhoto(division: Service["division"], slug: string) {
-  if (slug === "portrait-photography")
-    return "/photos/artist-detail-small.webp";
-  if (slug === "on-location-filming") return "/photos/live-stage-small.webp";
-  if (slug === "mixing-and-mastering")
-    return "/photos/violin-detail-small.webp";
-  return division === "Audio" || division === "Visuals"
-    ? servicePhotos[division]
-    : undefined;
+  const name =
+    servicePhotos[slug] ??
+    (division === "Audio"
+      ? "session-edit"
+      : division === "Visuals"
+        ? "lighting-set"
+        : undefined);
+  return name ? "/photos/" + name + "-small.webp" : undefined;
 }
 export function ServiceArtwork({ service }: { service: Service }) {
   const image = servicePhoto(service.division, service.slug);
@@ -180,7 +187,7 @@ export function Modal({
     </dialog>
   );
 }
-export function Reel() {
+export function Reel({ film = films.reel }: { film?: Film }) {
   const [open, set] = useState(false);
   const [failed, fail] = useState(false);
   return (
@@ -197,7 +204,7 @@ export function Reel() {
           <Play fill="currentColor" />
         </span>
         <span>
-          Play studio reel
+          {film.action}
           <small>
             <svg
               width="66"
@@ -209,19 +216,17 @@ export function Reel() {
             >
               <path d="M1 7v2m4-4v6m4-8v10m4-7v4m4-9v14m4-10v6m4-4v2m4-5v8m4-10v12m4-8v4m4-6v8m4-6v4m4-7v10m4-12v14m4-10v6m4-5v4m4-3v2" />
             </svg>
-            00:18
+            {film.duration}
           </small>
         </span>
       </button>
       {open && (
-        <Modal label="Studio reel" onClose={() => set(false)}>
-          <div className="modal-heading">
-            Intervised <span> / </span> Studio reel
-          </div>
+        <Modal label={film.title} onClose={() => set(false)}>
+          <div className="modal-heading">{film.title}</div>
           {failed ? (
             <p>
               Playback is unavailable.{" "}
-              <a href="/reel.mp4" download>
+              <a href={film.src} download>
                 Download the reel
               </a>
             </p>
@@ -230,27 +235,22 @@ export function Reel() {
               controls
               playsInline
               autoPlay
-              poster="/photos/artist-detail-small.webp"
-              aria-label="Intervised photography reel with instrumental music"
-              src="/reel.mp4"
+              poster={film.poster}
+              aria-label={film.title}
+              src={film.src}
               onError={() => fail(true)}
             >
               <track
                 kind="captions"
                 srcLang="en"
                 label="English"
-                src="/reel.vtt"
+                src={film.captions}
               />
             </video>
           )}
           <details>
             <summary>Visual description & credits</summary>
-            <p>
-              Intervised archive photography from an artist shoot, a live venue
-              and a recording session. The edit cuts between the set, a violin,
-              a session screen and the studio mark. Original instrumental score.
-              No dialogue.
-            </p>
+            <p>{film.description}</p>
           </details>
         </Modal>
       )}

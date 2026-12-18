@@ -155,6 +155,8 @@ test("keyboard menu, Lab, return, reduced motion and mobile overflow", async ({
     "/field",
     "/work",
     "/work/studio-signal",
+    "/work/black-boy-band",
+    "/beats",
     "/services",
     "/services/recording-session",
     "/request/custom",
@@ -180,6 +182,7 @@ test("axe automated WCAG A/AA journey scans", async ({ page }) => {
     "/",
     "/services",
     "/work",
+    "/beats",
     "/services/website-bug-fix",
     "/request/website-bug-fix",
     "/request/custom",
@@ -240,16 +243,16 @@ test("Intervised gallery opens on demand, wraps with keys and restores focus", a
   page,
 }) => {
   await page.goto("/");
-  const open = page.getByRole("button", { name: "View Artist portrait" });
+  const open = page.getByRole("button", { name: "View Red stoop" });
   await open.click();
   const viewer = page.getByRole("dialog", { name: /Intervised photography/ });
   const image = viewer.locator("img");
-  await expect(image).toHaveAttribute("src", "/photos/artist-detail.webp");
+  await expect(image).toHaveAttribute("src", "/photos/red-stoop.webp");
   await page.keyboard.press("ArrowLeft");
-  await expect(image).toHaveAttribute("src", "/photos/production-detail.webp");
+  await expect(image).toHaveAttribute("src", "/photos/night-sign.webp");
   await page.keyboard.press("ArrowRight");
   await viewer.getByLabel("Next photograph").click();
-  await expect(image).toHaveAttribute("src", "/photos/live-stage.webp");
+  await expect(image).toHaveAttribute("src", "/photos/band-live.webp");
   await image.evaluate((el) => (el as HTMLImageElement).decode());
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
@@ -259,11 +262,11 @@ test("Intervised gallery opens on demand, wraps with keys and restores focus", a
   await expect(
     page.getByRole("heading", { level: 1, name: "Selected work" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "View In the strings" }).click();
-  await expect(viewer).toContainText("In the strings");
+  await page.getByRole("button", { name: "View Flower-wall portrait" }).click();
+  await expect(viewer).toContainText("Flower-wall portrait");
   await viewer.getByLabel("Close", { exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "View In the strings" }),
+    page.getByRole("button", { name: "View Flower-wall portrait" }),
   ).toBeFocused();
 });
 
@@ -275,7 +278,7 @@ test("touch photo navigation and mobile gallery focus", async ({ browser }) => {
     reducedMotion: "reduce",
   });
   await page.goto("/work");
-  await page.getByRole("button", { name: "View Artist portrait" }).tap();
+  await page.getByRole("button", { name: "View Red stoop" }).tap();
   const img = page.locator(".viewer img");
   const pos = await img.boundingBox();
   if (!pos) throw new Error("Missing photograph");
@@ -291,7 +294,7 @@ test("touch photo navigation and mobile gallery focus", async ({ browser }) => {
     type: "touchEnd",
     touchPoints: [],
   });
-  await expect(img).toHaveAttribute("src", "/photos/live-stage.webp");
+  await expect(img).toHaveAttribute("src", "/photos/band-live.webp");
   await page.getByRole("button", { name: "Close", exact: true }).tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.close();
@@ -327,15 +330,85 @@ test("hero photo controls cycle without moving the project buttons", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const photo = page.locator(".photo-window img").last();
-  await expect(photo).toHaveAttribute("src", "/photos/artist-detail.webp");
+  await expect(photo).toHaveAttribute("src", "/photos/red-stoop.webp");
   await expect(
     page.getByRole("button", { name: "Play photo shuffle" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Next hero photo" }).click();
-  await expect(photo).toHaveAttribute("src", "/photos/live-stage.webp");
+  await expect(photo).toHaveAttribute("src", "/photos/band-live.webp");
   await expect(
     page.getByRole("link", { name: "Find a service" }),
   ).toBeInViewport();
   await page.getByRole("button", { name: "Previous hero photo" }).click();
-  await expect(photo).toHaveAttribute("src", "/photos/artist-detail.webp");
+  await expect(photo).toHaveAttribute("src", "/photos/red-stoop.webp");
+});
+
+test("Step Dad tracks stream on demand and download individually or as a pack", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.goto("/beats");
+  await expect(
+    page.getByRole("heading", { name: "Step Dad", exact: true }),
+  ).toBeVisible();
+  expect(requests.some((url) => url.endsWith(".mp3"))).toBe(false);
+  await page.getByRole("button", { name: "Play December Rain" }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator("audio")
+        .evaluate((a) => (a as HTMLAudioElement).currentTime),
+    )
+    .toBeGreaterThan(0.05);
+  await page.getByRole("button", { name: "Play Best Dream" }).click();
+  await expect
+    .poll(() =>
+      page.locator("audio").evaluate((a) => (a as HTMLAudioElement).currentSrc),
+    )
+    .toContain("/beats/best-dream.mp3");
+  await page.getByRole("button", { name: "Pause Best Dream" }).click();
+  await expect
+    .poll(() =>
+      page.locator("audio").evaluate((a) => (a as HTMLAudioElement).paused),
+    )
+    .toBe(true);
+  for (const [name, ends] of [
+    ["Download Best Dream MP3", ".mp3"],
+    ["Download full pack", ".zip"],
+  ]) {
+    const ready = page.waitForEvent("download");
+    await page.getByRole("link", { name, exact: true }).click();
+    const file = await ready;
+    expect(file.suggestedFilename()).toMatch(new RegExp(ends + "$"));
+    expect(await file.failure()).toBeNull();
+  }
+});
+
+test("studio explainer, band film and outdoor tile play on demand", async ({
+  page,
+}) => {
+  for (const [path, button, duration] of [
+    ["/", "Watch the studio explainer", 32],
+    ["/work/black-boy-band", "Watch the Black Boy Band film", 12],
+    ["/", "Play outdoor performance clip", 4],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator("video")).toHaveCount(0);
+    await page.getByRole("button", { name: button }).click();
+    await expect
+      .poll(() =>
+        page
+          .locator("video")
+          .evaluate((v) => (v as HTMLVideoElement).currentTime),
+      )
+      .toBeGreaterThan(0.05);
+    expect(
+      await page
+        .locator("video")
+        .evaluate((v) => (v as HTMLVideoElement).duration),
+    ).toBeCloseTo(duration, 0);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("video")).toHaveCount(0);
+  }
 });

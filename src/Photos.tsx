@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Expand } from "lucide-react";
+import { ArrowLeft, ArrowRight, Expand, Play } from "lucide-react";
 import { Kicker, Modal } from "./ui";
 
 import { photos } from "./portfolio";
@@ -99,7 +99,17 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
 
 export function Gallery({ home = false }: { home?: boolean }) {
   const [current, set] = useState<number | null>(null);
+  const [clipOpen, setClipOpen] = useState(false);
+  const strip = useRef<HTMLDivElement>(null);
   const Title = home ? "h2" : "h1";
+  function scroll(direction: number) {
+    const row = strip.current;
+    if (!row) return;
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    row.scrollBy({ left: direction * row.clientWidth * 0.78, behavior });
+  }
   return (
     <section className="collection" aria-label="Intervised photography">
       <Kicker>Intervised photography</Kicker>
@@ -107,28 +117,81 @@ export function Gallery({ home = false }: { home?: boolean }) {
         <Title>
           Behind the <em>work</em>
         </Title>
-      </div>
-      <div className="frames">
-        {photos.map(({ id, title, alt }, i) => (
+        <div className="photo-controls">
           <button
-            key={id}
-            className="frame"
-            aria-haspopup="dialog"
-            aria-label={"View " + title}
-            onClick={() => set(i)}
+            type="button"
+            aria-label="Scroll photos left"
+            onClick={() => scroll(-1)}
           >
-            <img
-              src={"/photos/" + id + "-small.webp"}
-              alt={alt}
-              loading="lazy"
-            />
-            <span className="frame-title">{title}</span>
-            <span className="circle">
-              <Expand />
-            </span>
+            <ArrowLeft size={18} />
           </button>
+          <button
+            type="button"
+            aria-label="Scroll photos right"
+            onClick={() => scroll(1)}
+          >
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      </div>
+      <div className="frames scroll-frames" ref={strip}>
+        {photos.map(({ id, title, alt, position }, i) => (
+          <div className="archive-item" key={id}>
+            {i === 2 && (
+              <button
+                className="frame clip-tile"
+                aria-haspopup="dialog"
+                aria-label="Play outdoor performance clip"
+                onClick={() => setClipOpen(true)}
+              >
+                <img
+                  src="/clips/live-performance.webp"
+                  alt="Performers on a stone outdoor stage"
+                  loading="lazy"
+                />
+                <span className="frame-title">Outdoor performance clip</span>
+                <span className="circle">
+                  <Play />
+                </span>
+              </button>
+            )}
+            <button
+              className="frame"
+              aria-haspopup="dialog"
+              aria-label={"View " + title}
+              onClick={() => set(i)}
+            >
+              <img
+                src={"/photos/" + id + "-small.webp"}
+                alt={alt}
+                loading="lazy"
+                style={{ objectPosition: position }}
+              />
+              <span className="frame-title">{title}</span>
+              <span className="circle">
+                <Expand />
+              </span>
+            </button>
+          </div>
         ))}
       </div>
+      {clipOpen && (
+        <Modal
+          label="Outdoor performance clip"
+          onClose={() => setClipOpen(false)}
+        >
+          <p className="modal-heading">Outdoor performance clip</p>
+          <video
+            src="/clips/live-performance.mp4"
+            poster="/clips/live-performance.webp"
+            aria-label="Four seconds of silent footage of an outdoor live performance"
+            controls
+            muted
+            playsInline
+            autoPlay
+          />
+        </Modal>
+      )}
       {current !== null && <Viewer initial={current} close={() => set(null)} />}
     </section>
   );

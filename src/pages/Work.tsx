@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Back, Button, Kicker, Missing, Reel } from "../ui";
 import { featuredProjects } from "../portfolio";
+import { films } from "../films";
 import { Projects } from "../Projects";
 import { Gallery } from "../Photos";
 const work = [
@@ -46,7 +47,13 @@ export default function Work() {
             <Button to="/request/custom">Talk about your project</Button>
           </div>
           <div className="panel">
-            <h2>What Intervised contributed</h2>
+            {client.slug === "black-boy-band" && (
+              <div className="art-link film-card">
+                <img src={films.band.poster} alt="" />
+                <Reel film={films.band} />
+              </div>
+            )}
+            <h2>About the project</h2>
             <p>{client.detail}</p>
             <a className="text-link" href={client.link}>
               Visit the project site <ArrowUpRight size={18} />

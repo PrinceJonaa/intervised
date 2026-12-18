@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
-import { photos } from "./portfolio";
+import { heroPhotos as photos } from "./portfolio";
 import { Reel } from "./ui";
 
 const intervalMs = 6200;

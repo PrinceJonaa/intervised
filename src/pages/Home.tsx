@@ -1,7 +1,9 @@
 import { Link } from "react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { Button, Kicker, Cards, catalog, icons } from "../ui";
+import { Button, Kicker, Cards, catalog, icons, Reel } from "../ui";
 import { Gallery } from "../Photos";
+import { beatPack } from "../beat-pack";
+import { films } from "../films";
 import HeroPhotos from "../HeroPhotos";
 import { Projects } from "../Projects";
 import { divisions } from "../model";
@@ -62,7 +64,30 @@ export default function Home() {
           </div>
           <Cards items={catalog.slice(0, 4)} />
         </section>
+        <Link className="home-beats" to="/beats">
+          <img src={beatPack.artwork} alt="" loading="lazy" />
+          <div>
+            <Kicker>Beat pack</Kicker>
+            <h2>Step Dad</h2>
+            <p>Listen to five instrumentals and download the MP3 pack.</p>
+          </div>
+          <ArrowUpRight aria-hidden="true" />
+        </Link>
         <Gallery home />
+        <section className="studio-pair">
+          <div>
+            <Kicker>How we work</Kicker>
+            <h2>Meet Intervised</h2>
+            <p>
+              See how a song can become a release, with audio, artwork and a
+              place for it to live online.
+            </p>
+          </div>
+          <div className="art-link film-card">
+            <img src={films.studio.poster} alt="" loading="lazy" />
+            <Reel film={films.studio} />
+          </div>
+        </section>
         <section className="project-callout">
           <h2>Tell us what you’re making.</h2>
           <p>

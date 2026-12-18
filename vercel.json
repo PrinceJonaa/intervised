@@ -7,6 +7,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    { "source": "/work/the-isms", "destination": "/work", "permanent": false },
     {
       "source": "/:path*",
       "has": [
