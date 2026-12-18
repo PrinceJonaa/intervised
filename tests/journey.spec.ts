@@ -385,13 +385,13 @@ test("Step Dad tracks stream on demand and download individually or as a pack", 
   }
 });
 
-test("studio explainer, band film and outdoor tile play on demand", async ({
+test("studio explainer, band film and gallery tile play on demand", async ({
   page,
 }) => {
   for (const [path, button, duration] of [
     ["/", "Watch the studio explainer", 32],
     ["/work/black-boy-band", "Watch the Black Boy Band film", 12],
-    ["/", "Play outdoor performance clip", 4],
+    ["/", "Play gallery session clip", 4],
   ] as const) {
     await page.goto(path);
     await expect(page.locator("video")).toHaveCount(0);

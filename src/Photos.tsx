@@ -141,15 +141,15 @@ export function Gallery({ home = false }: { home?: boolean }) {
               <button
                 className="frame clip-tile"
                 aria-haspopup="dialog"
-                aria-label="Play outdoor performance clip"
+                aria-label="Play gallery session clip"
                 onClick={() => setClipOpen(true)}
               >
                 <img
-                  src="/clips/live-performance.webp"
-                  alt="Performers on a stone outdoor stage"
+                  src="/clips/gallery-session.webp"
+                  alt="A violinist and DJ in an art gallery"
                   loading="lazy"
                 />
-                <span className="frame-title">Outdoor performance clip</span>
+                <span className="frame-title">Gallery session clip</span>
                 <span className="circle">
                   <Play />
                 </span>
@@ -176,15 +176,12 @@ export function Gallery({ home = false }: { home?: boolean }) {
         ))}
       </div>
       {clipOpen && (
-        <Modal
-          label="Outdoor performance clip"
-          onClose={() => setClipOpen(false)}
-        >
-          <p className="modal-heading">Outdoor performance clip</p>
+        <Modal label="Gallery session clip" onClose={() => setClipOpen(false)}>
+          <p className="modal-heading">Gallery session clip</p>
           <video
-            src="/clips/live-performance.mp4"
-            poster="/clips/live-performance.webp"
-            aria-label="Four seconds of silent footage of an outdoor live performance"
+            src="/clips/gallery-session.mp4"
+            poster="/clips/gallery-session.webp"
+            aria-label="A silent motion cut from two photographs of a gallery performance"
             controls
             muted
             playsInline

@@ -29,10 +29,10 @@ export const photos: PortfolioFrame[] = [
     alt: "Two artists walk down a New York sidewalk at dusk.",
   },
   {
-    id: "mic-and-dj",
-    title: "Mic and DJ",
-    alt: "A rapper performs beside a DJ in a yellow hoodie.",
-    position: "48% 44%",
+    id: "band-stoop",
+    title: "Black Boy Band on the stoop",
+    alt: "Three artists sit on the stairs in front of a brick building.",
+    position: "50% 53%",
   },
   {
     id: "mural-portrait",
@@ -47,16 +47,16 @@ export const photos: PortfolioFrame[] = [
     position: "57% 53%",
   },
   {
-    id: "red-cap",
-    title: "Red-cap performance",
-    alt: "A performer in a red cap stands at the microphone.",
-    position: "50% 35%",
+    id: "brick-portrait",
+    title: "Stoop portrait",
+    alt: "An artist seated by an iron railing on a brick stoop.",
+    position: "57% 43%",
   },
   {
-    id: "monochrome-violin",
-    title: "Violin in monochrome",
-    alt: "A violinist plays in a black-and-white stage portrait.",
-    position: "50% 36%",
+    id: "gallery-duet",
+    title: "Gallery performance",
+    alt: "A violinist and DJ perform in a room lined with artwork.",
+    position: "47% 49%",
   },
   {
     id: "session-playback",
@@ -73,11 +73,6 @@ export const photos: PortfolioFrame[] = [
     title: "Brownstone exterior",
     alt: "An artist stands beside the iron railing outside a brownstone.",
     position: "50% 40%",
-  },
-  {
-    id: "band-stoop",
-    title: "Black Boy Band on the stoop",
-    alt: "Three artists sit on the stairs in front of a brick building.",
   },
   {
     id: "band-jacket",

@@ -6,7 +6,7 @@ export const films = {
     src: "/reel.mp4",
     poster: "/photos/band-live-small.webp",
     description:
-      "Live performance footage, portraits and a behind-the-scenes look at the studio’s photography.",
+      "Live music, portraits and behind-the-scenes photography from the studio archive.",
     captions: "/reel.vtt",
   },
   studio: {

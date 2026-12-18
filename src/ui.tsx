@@ -82,7 +82,7 @@ const servicePhotos: Record<string, string> = {
   "mixing-and-mastering": "session-playback",
   "portrait-photography": "floral-portrait",
   "on-location-filming": "band-live",
-  "short-form-video-editing": "mic-and-dj",
+  "short-form-video-editing": "gallery-duet",
   "youtube-episode-editing": "lighting-set",
   "ai-video-enhancement": "street-duo",
   "landing-page": "band-stoop",
