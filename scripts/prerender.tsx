@@ -1,6 +1,6 @@
 import { readdirSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { renderToReadableStream } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { StaticRouter } from "react-router";
 import { catalog } from "../src/catalog.ts";
 import { divisions } from "../src/model.ts";
@@ -23,13 +23,17 @@ const escape = (s: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 for (const path of [...paths, "/404"]) {
-  const render = await renderToReadableStream(
+  // Streaming Suspense can emit inline reveal scripts that the hosting CSP blocks.
+  const { prelude, postponed } = await prerender(
     <StaticRouter location={path}>
       <App />
     </StaticRouter>,
+    { progressiveChunkSize: Number.MAX_SAFE_INTEGER },
   );
-  await render.allReady;
-  const markup = await new Response(render).text();
+  const markup = await new Response(prelude).text();
+  if (postponed || /<script\b|<!--\$[!?]-->/i.test(markup)) {
+    throw new Error("Expected fully static application markup on " + path);
+  }
   if (
     !markup.includes("<h1") ||
     (path !== "/404" && markup.includes("Page not found."))

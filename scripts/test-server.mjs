@@ -17,9 +17,11 @@ await db.batch(
     .map((s) => db.prepare(s)),
 );
 const origin = "https://www.intervised.com";
-const redirects = JSON.parse(
-  readFileSync("vercel.json", "utf8"),
-).redirects.filter((r) => !r.has);
+const config = JSON.parse(readFileSync("vercel.json", "utf8"));
+const redirects = config.redirects.filter((r) => !r.has);
+const securityHeaders = config.headers.find(
+  (rule) => rule.source === "/(.*)",
+).headers;
 await preview({
   preview: { host: "127.0.0.1", port: 3432, strictPort: true },
   plugins: [
@@ -27,6 +29,8 @@ await preview({
       name: "local-deployment",
       configurePreviewServer(server) {
         server.middlewares.use(async (req, res, next) => {
+          for (const { key, value } of securityHeaders)
+            res.setHeader(key, value);
           const url = new URL(req.url, "http://127.0.0.1:3432");
           const path = url.pathname;
           if (path.startsWith("/api/")) {

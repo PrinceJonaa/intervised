@@ -298,3 +298,27 @@ test("touch photo navigation and mobile gallery focus", async ({ browser }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.close();
 });
+
+test("direct loads resolve the page without inline scripts under the hosting CSP", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  for (const path of ["/", "/services", "/work"]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["content-security-policy"]).toContain(
+      "script-src 'self'",
+    );
+    await expect(page.locator("script:not([src])")).toHaveCount(0);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await page.getByLabel("Open menu").click();
+    await expect(
+      page.getByRole("navigation", { name: "Explore" }),
+    ).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1);
+  }
+  expect(errors).toEqual([]);
+});
