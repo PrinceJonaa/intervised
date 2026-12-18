@@ -1,0 +1,236 @@
+import { test, expect, type Page } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
+import { catalog as seed } from "../src/catalog.ts";
+const base = "http://127.0.0.1:3432";
+async function fill(page: Page) {
+  await page.getByLabel("Your name").fill("Preview user");
+  await page.getByLabel("Email address").fill("preview@example.test");
+  await page
+    .locator("textarea")
+    .fill("The menu is hard to open on a small phone.");
+}
+for (const width of [390, 1440])
+  test(
+    "§2–6 three interactions and D1 receipt, " + width,
+    async ({ browser }) => {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        hasTouch: width < 500,
+        isMobile: width < 500,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage(),
+        resources: string[] = [],
+        errors: string[] = [];
+      page.on("request", (r) => resources.push(r.url()));
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto("/");
+      await expect(
+        page.getByRole("link", { name: "Find a service" }),
+      ).toBeInViewport();
+      await expect(
+        page.getByRole("link", { name: "Start a custom project" }),
+      ).toBeInViewport();
+      await expect(page.locator(".cards a")).toHaveCount(4);
+      const action = width < 500 ? "tap" : "click";
+      await page.getByRole("link", { name: "Find a service" })[action]();
+      await page.getByRole("link", { name: /Website bug fix/ })[action]();
+      await page.getByRole("link", { name: "Request service" })[action]();
+      await expect(page.getByLabel("Issue details")).toBeVisible();
+      await expect(page).toHaveURL(/request\/website-bug-fix/);
+      await page.goBack();
+      await expect(page.locator("h1")).toHaveText("Website bug fix");
+      await page.goForward();
+      await expect(page.getByLabel("Issue details")).toBeVisible();
+      await page.getByRole("button", { name: "Submit request" })[action]();
+      await expect(page.getByLabel("Your name")).toBeFocused();
+      await fill(page);
+      await page.getByRole("button", { name: "Submit request" })[action]();
+      await expect(page.getByRole("status")).toContainText(/IV-[A-F0-9]{12}/);
+      expect(
+        resources.filter((u) =>
+          /\.mp4|Lab-|Workspace-|Field-|Academy-|Journal-|Admin-|three\.js|webgl|\.mp3|\/api\/admin/i.test(
+            u,
+          ),
+        ),
+      ).toEqual([]);
+      expect(errors).toEqual([]);
+      await context.close();
+    },
+  );
+test("catalog search, empty state, direct detail pages and divisions", async ({
+  page,
+}) => {
+  await page.goto("/services");
+  await expect(page.locator(".card")).toHaveCount(17);
+  await page.getByLabel("Search services").fill("zzzzzz");
+  await page.getByText("Clear all filters").click();
+  await page
+    .getByRole("navigation", { name: "Filter by division" })
+    .getByText("Visuals")
+    .click();
+  await expect(page.locator(".card")).toHaveCount(5);
+  for (const s of seed) {
+    await page.goto("/services/" + s.slug);
+    await expect(page.locator("h1")).toHaveText(s.name);
+    await expect(page.locator("main .button")).toHaveAttribute(
+      "href",
+      "/request/" + s.slug,
+    );
+  }
+});
+test("session, custom project and contact", async ({ page }) => {
+  for (const url of [
+    "/request/recording-session",
+    "/request/custom",
+    "/contact",
+  ]) {
+    await page.goto(url);
+    await fill(page);
+    if (url.endsWith("session"))
+      await page.getByLabel("Preferred date and time").fill("Friday 7 pm");
+    if (url.endsWith("custom"))
+      await page.getByLabel("Budget (optional)").fill("To be agreed");
+    await page.locator("form .button").click();
+    await expect(page.locator("h1")).toHaveText("Request received.");
+  }
+});
+test("legacy redirects and journal preserve attribution", async ({ page }) => {
+  for (const [url, expected] of [
+    ["/team", "/about"],
+    ["/blog", "/journal"],
+    ["/booking", "/services"],
+  ]) {
+    await page.goto(url);
+    await expect(page).toHaveURL(base + expected);
+  }
+  for (const [slug, author] of [
+    ["the-theology-of-automation", "Prince Jona"],
+    ["sonic-architecture-for-worship", "Reina Hondo"],
+  ]) {
+    await page.goto("/blog/" + slug);
+    await expect(page).toHaveURL(base + "/journal/" + slug);
+    await expect(page.locator("article")).toContainText(author);
+  }
+});
+test("reel plays on demand, supports pause, Escape and failed media", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Play studio reel/ }).click();
+  await expect
+    .poll(() =>
+      page
+        .locator("video")
+        .evaluate((v) => (v as HTMLVideoElement).currentTime),
+    )
+    .toBeGreaterThan(0.05);
+  await page.locator("video").evaluate((v) => (v as HTMLVideoElement).pause());
+  await page.keyboard.press("Escape");
+  await expect(page.locator("video")).toHaveCount(0);
+  await page.route("**/reel.mp4", (route) => route.abort());
+  await page.reload();
+  await page.getByRole("button", { name: /Play studio reel/ }).click();
+  await expect(page.getByText("Download the reel")).toBeVisible();
+});
+test("keyboard menu, Lab, return, reduced motion and mobile overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.getByLabel("Open menu").focus();
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("navigation", { name: "Explore" })
+    .getByText("Lab")
+    .click();
+  await page.getByRole("button", { name: "Kick 2" }).click();
+  await page.getByText("Play loop").click();
+  await page.getByText("Pause").click();
+  await page.getByText("Return to studio").click();
+  await expect(page).toHaveURL(base + "/");
+  for (const path of [
+    "/",
+    "/lab",
+    "/field",
+    "/work",
+    "/work/studio-signal",
+    "/services",
+    "/services/recording-session",
+    "/request/custom",
+    "/about",
+    "/academy",
+    "/careers",
+    "/journal",
+    "/contact",
+    "/privacy",
+    "/terms",
+  ]) {
+    await page.goto(path);
+    await page.waitForSelector("h1");
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      path,
+    ).toBeLessThanOrEqual(360);
+  }
+});
+test("axe automated WCAG A/AA journey scans", async ({ page }) => {
+  for (const path of [
+    "/",
+    "/services",
+    "/services/website-bug-fix",
+    "/request/website-bug-fix",
+    "/request/custom",
+  ]) {
+    await page.goto(path);
+    await page.waitForSelector("h1");
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect
+      .soft(
+        result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+        path,
+      )
+      .toEqual([]);
+  }
+});
+
+test("pre-rendered pages, official logo and safe failure recovery", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await expect(page.locator("header .brand img")).toHaveAttribute(
+    "src",
+    "/intervised-night.svg",
+  );
+  for (const path of [
+    "/services",
+    "/request/custom",
+    "/journal/the-theology-of-automation",
+    "/contact",
+  ]) {
+    const html = await (await page.goto(path))!.text();
+    expect(html).toContain('data-path="' + path + '"');
+    expect(html).toContain("<h1");
+    await page.waitForLoadState("networkidle");
+  }
+  await fill(page);
+  await page.route("**/api/intake", async (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: "text/html",
+      body: "Service unavailable",
+    }),
+  );
+  await page.locator("form .button").click();
+  await expect(page.getByRole("alert")).toContainText("Email the studio");
+  await expect(page.getByLabel("Your name")).toHaveValue("Preview user");
+  await page.unroute("**/api/intake");
+  await page.locator("form .button").click();
+  await expect(page.getByRole("status")).toContainText(/IV-[A-F0-9]{12}/);
+  expect(errors).toEqual([]);
+});
