@@ -78,9 +78,16 @@ export default function Academy() {
           className="wide"
           alt=""
           src={
-            "/art/" +
-            ["keys", "camera", "laptop", "systems", "web", "record"][index] +
-            ".webp"
+            "/photos/" +
+            [
+              "violin-detail",
+              "production-detail",
+              "artist-detail",
+              "session-detail",
+              "live-stage",
+              "violin-detail",
+            ][index] +
+            "-small.webp"
           }
         />
       </div>

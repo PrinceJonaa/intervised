@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
-import { ArrowUpRight, ChevronDown, House, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { divisions } from "./model";
 import { Brand, Missing, icons } from "./ui";
 import Home from "./pages/Home";
@@ -51,9 +51,7 @@ function Header() {
         <div className="wrap row">
           <Brand />
           <nav className="nav" aria-label="Primary">
-            <NavLink className="nav-home" to="/" aria-label="Home" end>
-              <House size={18} />
-            </NavLink>
+            <NavLink to="/work">Work</NavLink>
             <div className="nav-services">
               <NavLink to="/services">Services</NavLink>
               <button
@@ -81,12 +79,11 @@ function Header() {
                 </div>
               )}
             </div>
-            <NavLink to="/work">Work</NavLink>
             <NavLink to="/about">About</NavLink>
           </nav>
           <div className="tools">
-            <Link className="contact" to="/contact">
-              Get in touch <ArrowUpRight />
+            <Link className="contact" to="/request/custom">
+              Start a project <ArrowUpRight />
             </Link>
             <button
               className="menu"
@@ -112,13 +109,27 @@ function Header() {
             </button>
             {menu === "menu" && (
               <nav className="popup" aria-label="Explore">
-                <Link to="/services">Services</Link>
-                {Object.entries(pages).map(([name, to]) => (
-                  <Link key={name} to={to}>
-                    {name}
-                    <ArrowUpRight />
-                  </Link>
-                ))}
+                <Link to="/request/custom">
+                  Start a project <ArrowUpRight />
+                </Link>
+                <Link to="/work">
+                  Work <ArrowUpRight />
+                </Link>
+                <Link to="/services">
+                  Services <ArrowUpRight />
+                </Link>
+                <Link to="/about">
+                  About <ArrowUpRight />
+                </Link>
+                <div className="menu-secondary">
+                  {Object.entries(pages)
+                    .filter(([label]) => label !== "Work" && label !== "About")
+                    .map(([name, to]) => (
+                      <Link key={to} to={to}>
+                        {name}
+                      </Link>
+                    ))}
+                </div>
               </nav>
             )}
           </div>

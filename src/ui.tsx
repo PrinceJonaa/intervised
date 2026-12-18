@@ -76,16 +76,41 @@ export function Kicker({ children }: { children: ReactNode }) {
     </div>
   );
 }
+export const servicePhotos = {
+  Audio: "/photos/session-detail-small.webp",
+  Visuals: "/photos/production-detail-small.webp",
+} as const;
+export function servicePhoto(division: Service["division"], slug: string) {
+  if (slug === "portrait-photography")
+    return "/photos/artist-detail-small.webp";
+  if (slug === "on-location-filming") return "/photos/live-stage-small.webp";
+  if (slug === "mixing-and-mastering")
+    return "/photos/violin-detail-small.webp";
+  return division === "Audio" || division === "Visuals"
+    ? servicePhotos[division]
+    : undefined;
+}
+export function ServiceArtwork({ service }: { service: Service }) {
+  const image = servicePhoto(service.division, service.slug);
+  const Icon = icons[service.division];
+  return image ? (
+    <img className="wide" alt="" src={image} />
+  ) : (
+    <div className="wide service-detail-art" aria-hidden="true">
+      <Icon />
+    </div>
+  );
+}
 export function Card({ service: s }: { service: Service }) {
   const Icon = icons[s.division];
+  const image = servicePhoto(s.division, s.slug);
   return (
-    <Link className="card" to={path(s)}>
-      <img
-        loading="lazy"
-        className="cover"
-        src={"/art/" + s.image + ".webp"}
-        alt=""
-      />
+    <Link className={image ? "card" : "card without-image"} to={path(s)}>
+      {image ? (
+        <img loading="lazy" className="cover" src={image} alt="" />
+      ) : (
+        <Icon className="service-card-icon" aria-hidden="true" />
+      )}
       <div className="row">
         <span className="tag">
           <Icon />
@@ -184,7 +209,7 @@ export function Reel() {
             >
               <path d="M1 7v2m4-4v6m4-8v10m4-7v4m4-9v14m4-10v6m4-4v2m4-5v8m4-10v12m4-8v4m4-6v8m4-6v4m4-7v10m4-12v14m4-10v6m4-5v4m4-3v2" />
             </svg>
-            00:15
+            00:18
           </small>
         </span>
       </button>
@@ -205,8 +230,8 @@ export function Reel() {
               controls
               playsInline
               autoPlay
-              poster="/art/studio.webp"
-              aria-label="Intervised concept reel with instrumental music"
+              poster="/photos/artist-detail-small.webp"
+              aria-label="Intervised photography reel with instrumental music"
               src="/reel.mp4"
               onError={() => fail(true)}
             >
@@ -221,11 +246,10 @@ export function Reel() {
           <details>
             <summary>Visual description & credits</summary>
             <p>
-              Illustrative studio concept with generated imagery. A New York
-              sunset, a singer, a camera, code and shifting lines of light
-              introduce Audio, Visuals, Web and Systems. The Intervised mark
-              brings the four together. Music by Huashu, “City Groove”. No
-              dialogue.
+              Intervised archive photography from an artist shoot, a live venue
+              and a recording session. The edit cuts between the set, a violin,
+              a session screen and the studio mark. Original instrumental score.
+              No dialogue.
             </p>
           </details>
         </Modal>

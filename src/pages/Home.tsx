@@ -1,29 +1,26 @@
 import { Link } from "react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { Button, Kicker, Cards, catalog, Reel } from "../ui";
-import { Gallery, PhotoStack } from "../Photos";
+import { Button, Kicker, Cards, catalog, icons } from "../ui";
+import { Gallery } from "../Photos";
+import HeroPhotos from "../HeroPhotos";
+import { Projects } from "../Projects";
+import { divisions } from "../model";
+
 export default function Home() {
   return (
     <>
-      <section className="hero">
-        <img
-          className="hero-image"
-          src="/art/studio.webp"
-          fetchPriority="high"
-          alt=""
-        />
-        <div className="wrap hero-inner">
+      <section className="home-hero wrap">
+        <div className="home-hero-copy">
           <Kicker>
-            New York City <b>/</b> Remote
+            Creative & technical studio <b>/</b> NYC + remote
           </Kicker>
           <h1>
             What can we help
-            <br />
-            you <em>accomplish?</em>
+            <br className="desktop" /> you <em>accomplish?</em>
           </h1>
           <p>
-            Music, media, websites and intelligent systems.
-            <br className="desktop" /> Built with care, delivered with clarity.
+            Finish the record. Give it a look. Build the site and the systems
+            behind it.
           </p>
           <div className="row actions">
             <Button to="/services">Find a service</Button>
@@ -31,13 +28,31 @@ export default function Home() {
               Start a custom project
             </Button>
           </div>
-          <div className="media-dock">
-            <Reel />
-            <PhotoStack />
-          </div>
         </div>
+        <HeroPhotos />
       </section>
       <div className="wrap">
+        <nav className="division-strip" aria-label="Studio disciplines">
+          {divisions.map((division) => {
+            const Icon = icons[division];
+            return (
+              <Link to={"/services/" + division.toLowerCase()} key={division}>
+                <Icon size={22} />
+                <span>{division}</span>
+                <ArrowUpRight size={17} />
+              </Link>
+            );
+          })}
+        </nav>
+        <section className="home-projects">
+          <div className="row section-title">
+            <h2>Selected work</h2>
+            <Link className="text-link" to="/work">
+              View all work <ArrowRight />
+            </Link>
+          </div>
+          <Projects />
+        </section>
         <section className="popular">
           <div className="row section-title">
             <h2>Popular services</h2>
@@ -46,51 +61,15 @@ export default function Home() {
             </Link>
           </div>
           <Cards items={catalog.slice(0, 4)} />
-          <p className="fine">
-            We’ll confirm the scope, price and timing with you before work
-            begins.
-          </p>
         </section>
         <Gallery home />
-        <section className="feature">
-          <Link to="/work/studio-signal" className="art-link">
-            <img
-              loading="lazy"
-              src="/art/artist.webp"
-              alt="Illustrative portrait of a singer in headphones"
-            />
-            <span className="tag">Studio signal · Motion</span>
-          </Link>
-          <div>
-            <Kicker>About Intervised</Kicker>
-            <h2>
-              One studio,
-              <br />
-              <em>four disciplines.</em>
-            </h2>
-            <p>
-              Jonathan founded Intervised. Today, Jonathan and Reina co-create a
-              studio where a song, a story, a website and the systems behind
-              them can come together.
-            </p>
-            <Link className="text-link" to="/about">
-              About the studio <ArrowRight />
-            </Link>
-          </div>
-        </section>
-        <section className="ways">
-          <h2>More ways to participate</h2>
-          {[
-            ["Work", "/work"],
-            ["Join the team", "/careers"],
-            ["Learn with us", "/academy"],
-            ["Explore the Lab", "/lab"],
-          ].map(([title, to]) => (
-            <Link key={to} to={to}>
-              {title}
-              <ArrowUpRight />
-            </Link>
-          ))}
+        <section className="project-callout">
+          <h2>Tell us what you’re making.</h2>
+          <p>
+            We’ll talk through what you need and agree on scope, timing and
+            price.
+          </p>
+          <Button to="/request/custom">Tell us about your project</Button>
         </section>
       </div>
     </>

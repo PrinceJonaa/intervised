@@ -19,7 +19,11 @@ export default function Careers() {
         <Button to="/contact?topic=Team%20interest">Share your interest</Button>
       </div>
       <div className="scope">
-        <img src="/art/camera.webp" className="wide" alt="" />
+        <img
+          src="/photos/production-detail-small.webp"
+          className="wide"
+          alt=""
+        />
         <h2>How project work starts</h2>
         <p>
           A project needs a match between your skills, availability and the

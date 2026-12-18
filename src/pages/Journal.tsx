@@ -24,7 +24,11 @@ export default function Journal() {
             <img
               alt=""
               className="wide"
-              src={i % 2 ? "/art/systems.webp" : "/art/keys.webp"}
+              src={
+                i % 2
+                  ? "/photos/session-detail-small.webp"
+                  : "/photos/violin-detail-small.webp"
+              }
             />
             <Kicker>
               {post.author_name} / {post.published_at.slice(0, 10)}

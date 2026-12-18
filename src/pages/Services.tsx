@@ -9,6 +9,7 @@ import {
   catalog,
   Missing,
   useInteractive,
+  ServiceArtwork,
 } from "../ui";
 const introductions = {
   Audio: "Record a vocal, refine your mix or prepare a release.",
@@ -59,7 +60,7 @@ export default function Services() {
             <p className="fine">Pricing by request. {s.terms}</p>
           </div>
           <div className="scope">
-            <img className="wide" alt="" src={"/art/" + s.image + ".webp"} />
+            <ServiceArtwork service={s} />
             <h2>What’s included</h2>
             <p>{s.deliverable}</p>
             <h3>What we’ll need</h3>

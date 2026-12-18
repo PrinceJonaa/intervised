@@ -240,18 +240,16 @@ test("Intervised gallery opens on demand, wraps with keys and restores focus", a
   page,
 }) => {
   await page.goto("/");
-  const open = page.getByRole("button", {
-    name: "View Intervised photography",
-  });
+  const open = page.getByRole("button", { name: "View Artist portrait" });
   await open.click();
   const viewer = page.getByRole("dialog", { name: /Intervised photography/ });
   const image = viewer.locator("img");
-  await expect(image).toHaveAttribute("src", "/photos/stage.webp");
+  await expect(image).toHaveAttribute("src", "/photos/artist-detail.webp");
   await page.keyboard.press("ArrowLeft");
-  await expect(image).toHaveAttribute("src", "/photos/river.webp");
+  await expect(image).toHaveAttribute("src", "/photos/production-detail.webp");
   await page.keyboard.press("ArrowRight");
   await viewer.getByLabel("Next photograph").click();
-  await expect(image).toHaveAttribute("src", "/photos/rain.webp");
+  await expect(image).toHaveAttribute("src", "/photos/live-stage.webp");
   await image.evaluate((el) => (el as HTMLImageElement).decode());
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
@@ -259,13 +257,13 @@ test("Intervised gallery opens on demand, wraps with keys and restores focus", a
   await page.getByRole("link", { name: "View all work" }).click();
   await expect(page).toHaveURL(base + "/work");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Between sets" }),
+    page.getByRole("heading", { level: 1, name: "Selected work" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "View 02 Rain delay" }).click();
-  await expect(viewer).toContainText("Rain delay");
+  await page.getByRole("button", { name: "View In the strings" }).click();
+  await expect(viewer).toContainText("In the strings");
   await viewer.getByLabel("Close", { exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "View 02 Rain delay" }),
+    page.getByRole("button", { name: "View In the strings" }),
   ).toBeFocused();
 });
 
@@ -277,7 +275,7 @@ test("touch photo navigation and mobile gallery focus", async ({ browser }) => {
     reducedMotion: "reduce",
   });
   await page.goto("/work");
-  await page.getByRole("button", { name: "View 01 Before doors" }).tap();
+  await page.getByRole("button", { name: "View Artist portrait" }).tap();
   const img = page.locator(".viewer img");
   const pos = await img.boundingBox();
   if (!pos) throw new Error("Missing photograph");
@@ -293,7 +291,7 @@ test("touch photo navigation and mobile gallery focus", async ({ browser }) => {
     type: "touchEnd",
     touchPoints: [],
   });
-  await expect(img).toHaveAttribute("src", "/photos/rain.webp");
+  await expect(img).toHaveAttribute("src", "/photos/live-stage.webp");
   await page.getByRole("button", { name: "Close", exact: true }).tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.close();
@@ -321,4 +319,23 @@ test("direct loads resolve the page without inline scripts under the hosting CSP
     await expect(page.locator("h1")).toHaveCount(1);
   }
   expect(errors).toEqual([]);
+});
+
+test("hero photo controls cycle without moving the project buttons", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const photo = page.locator(".photo-window img").last();
+  await expect(photo).toHaveAttribute("src", "/photos/artist-detail.webp");
+  await expect(
+    page.getByRole("button", { name: "Play photo shuffle" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next hero photo" }).click();
+  await expect(photo).toHaveAttribute("src", "/photos/live-stage.webp");
+  await expect(
+    page.getByRole("link", { name: "Find a service" }),
+  ).toBeInViewport();
+  await page.getByRole("button", { name: "Previous hero photo" }).click();
+  await expect(photo).toHaveAttribute("src", "/photos/artist-detail.webp");
 });

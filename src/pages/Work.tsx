@@ -1,21 +1,23 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Back, Button, Kicker, Missing, Reel } from "../ui";
+import { featuredProjects } from "../portfolio";
+import { Projects } from "../Projects";
 import { Gallery } from "../Photos";
 const work = [
   [
     "studio-signal",
     "Studio signal",
     "Visuals · Motion",
-    "studio",
-    "A fifteen-second studio ident connects four practices through a single soundtrack. The type moves in time with the music, and a portrait cutout separates the singer from the animated level meters.",
+    "live-stage",
+    "An edit from the studio’s photo archive, with performance, production and artist photography.",
     "/request/short-form-video-editing",
   ],
   [
     "signal-room",
     "Signal room",
     "Audio · Interactive",
-    "mix",
+    "violin-detail",
     "Build a rhythm one beat at a time. The Lab instrument turns a grid into a repeating phrase with a kick, a snare and a hi-hat. All sound is synthesized on your device.",
     "/lab/signal-room",
   ],
@@ -23,7 +25,7 @@ const work = [
     "the-service-finder",
     "The service finder",
     "Web · Systems",
-    "laptop",
+    "production-detail",
     "A visitor with a broken form can find the right service, review the scope and reach a request form in three actions. Search and share a filtered view without an account.",
     "/services?q=form",
   ],
@@ -31,6 +33,28 @@ const work = [
 export default function Work() {
   const { slug } = useParams(),
     item = work.find((a) => a[0] === slug);
+  const client = featuredProjects.find((project) => project.slug === slug);
+  if (client)
+    return (
+      <div className="wrap page">
+        <Back to="/work">Selected work</Back>
+        <div className="split">
+          <div>
+            <Kicker>{client.type}</Kicker>
+            <h1>{client.title}</h1>
+            <p className="lead">{client.description}</p>
+            <Button to="/request/custom">Talk about your project</Button>
+          </div>
+          <div className="panel">
+            <h2>What Intervised contributed</h2>
+            <p>{client.detail}</p>
+            <a className="text-link" href={client.link}>
+              Visit the project site <ArrowUpRight size={18} />
+            </a>
+          </div>
+        </div>
+      </div>
+    );
   if (slug && !item) return <Missing />;
   return (
     <div className="wrap page">
@@ -51,26 +75,30 @@ export default function Work() {
               </Button>
             </div>
             <div className="art-link">
-              <img src={"/art/" + item[3] + ".webp"} alt="" />
+              <img src={"/photos/" + item[3] + "-small.webp"} alt="" />
               {item === work[0] && <Reel />}
             </div>
           </div>
         </>
       ) : (
         <>
-          <Gallery />
+          <Kicker>Intervised portfolio</Kicker>
+          <h1>Selected work</h1>
+          <Projects />
+          <Gallery home />
           <div className="studies">
             <h2>Studio studies</h2>
-            <p>
-              Explore the reel and two interactive projects. These studies
-              include generated imagery.
-            </p>
+            <p>Explore the archive reel and two interactive projects.</p>
           </div>
           <div className="stack">
             {work.map(([id, name, type, img]) => (
               <Link className="feature" to={"/work/" + id} key={id}>
                 <div className="art-link">
-                  <img alt="" loading="lazy" src={"/art/" + img + ".webp"} />
+                  <img
+                    alt=""
+                    loading="lazy"
+                    src={"/photos/" + img + "-small.webp"}
+                  />
                 </div>
                 <div>
                   <Kicker>{type}</Kicker>

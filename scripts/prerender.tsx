@@ -48,7 +48,7 @@ for (const path of [...paths, "/404"]) {
     service?.summary ||
       article?.meta_description ||
       (path === "/work" &&
-        "Between sets, a photographic series by Intervised. Browse our photographs, studio reel and interactive projects.") ||
+        "Selected artist websites, creative systems and photography by Intervised.") ||
       "Music, media, websites and intelligent systems. Work with Intervised remotely or in person in New York City.",
   );
   const file = path === "/" ? "dist/index.html" : "dist" + path + ".html";
@@ -94,8 +94,8 @@ for (const path of [...paths, "/404"]) {
     '<meta property="og:url" content="' + base + path + '">',
     '<meta property="og:image" content="' +
       base +
-      "/art/" +
-      (service?.image ?? (path === "/work" ? "stage" : "studio")) +
+      "/photos/" +
+      (path.startsWith("/work") ? "live-stage" : "artist-detail") +
       '.webp">',
     '<meta name="twitter:card" content="summary_large_image">',
     path.startsWith("/request/") || path === "/404"

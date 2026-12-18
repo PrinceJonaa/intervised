@@ -28,8 +28,8 @@ export default function About() {
         </div>
         <img
           className="wide"
-          src="/art/keys.webp"
-          alt="Concept image of a keyboard in a warmly lit studio"
+          src="/photos/violin-detail.webp"
+          alt="Violin and bow against a dark wall with flowers"
         />
       </div>
       <div className="ways rule">

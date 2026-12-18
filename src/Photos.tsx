@@ -1,25 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand } from "lucide-react";
-import { Link } from "react-router";
 import { Kicker, Modal } from "./ui";
 
-const photos = [
-  {
-    id: "stage",
-    title: "Before doors",
-    alt: "Pink spotlights spill onto an empty stage framed by amps and a red curtain.",
-  },
-  {
-    id: "rain",
-    title: "Rain delay",
-    alt: "A lone figure reflected in the pavement at a rain-blurred intersection.",
-  },
-  {
-    id: "river",
-    title: "At the water’s edge",
-    alt: "Two pairs of feet point toward the city lights reflected on the water at night.",
-  },
-];
+import { photos } from "./portfolio";
 
 const number = (n: number) => String(n).padStart(2, "0");
 
@@ -49,7 +32,7 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
   }
   return (
     <Modal
-      label="Between sets · Intervised photography"
+      label="Intervised photography"
       onClose={close}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") move(-1);
@@ -114,31 +97,6 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
   );
 }
 
-export function PhotoStack() {
-  const [open, show] = useState(false);
-  return (
-    <>
-      <button
-        className="photo-stack"
-        aria-label="View Intervised photography"
-        title="Open photo gallery"
-        aria-haspopup="dialog"
-        onClick={() => show(true)}
-      >
-        {photos.slice(0, 3).map(({ id }) => (
-          <img
-            key={id}
-            alt=""
-            src={"/art/" + id + ".webp"}
-            fetchPriority="low"
-          />
-        ))}
-      </button>
-      {open && <Viewer initial={0} close={() => show(false)} />}
-    </>
-  );
-}
-
 export function Gallery({ home = false }: { home?: boolean }) {
   const [current, set] = useState<number | null>(null);
   const Title = home ? "h2" : "h1";
@@ -147,13 +105,8 @@ export function Gallery({ home = false }: { home?: boolean }) {
       <Kicker>Intervised photography</Kicker>
       <div className="row section-title">
         <Title>
-          Between <em>sets</em>
+          Behind the <em>work</em>
         </Title>
-        {home && (
-          <Link className="text-link" to="/work">
-            View all work <ArrowRight />
-          </Link>
-        )}
       </div>
       <div className="frames">
         {photos.map(({ id, title, alt }, i) => (
@@ -161,27 +114,15 @@ export function Gallery({ home = false }: { home?: boolean }) {
             key={id}
             className="frame"
             aria-haspopup="dialog"
-            aria-label={"View " + number(i + 1) + " " + title}
+            aria-label={"View " + title}
             onClick={() => set(i)}
           >
             <img
-              src={"/art/" + id + ".webp"}
-              srcSet={
-                home
-                  ? undefined
-                  : "/art/" + id + ".webp 760w, /photos/" + id + ".webp 1800w"
-              }
-              sizes={
-                home
-                  ? undefined
-                  : "(max-width: 650px) 89vw, (max-width: 1600px) 32vw, 540px"
-              }
+              src={"/photos/" + id + "-small.webp"}
               alt={alt}
-              loading={home ? "lazy" : "eager"}
+              loading="lazy"
             />
-            <span className="frame-title">
-              <small>{number(i + 1)}</small> {title}
-            </span>
+            <span className="frame-title">{title}</span>
             <span className="circle">
               <Expand />
             </span>
