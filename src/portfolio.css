@@ -904,3 +904,65 @@ header .contact:hover {
   color: #d2deec;
   background: #10263b;
 }
+#founders {
+  scroll-margin-top: 7rem;
+}
+.people-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: clamp(1.5rem, 4vw, 4rem);
+  margin: 2rem 0;
+}
+.people-pair article > img {
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  border-radius: 1rem;
+}
+.people-pair h3 {
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  margin: 1rem 0 0.25rem;
+}
+.studio-group {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.studio-group > img,
+.studio-group > span {
+  width: clamp(5rem, 10vw, 8rem);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.7rem;
+  display: grid;
+  place-items: center;
+  background: #292529;
+  color: white;
+}
+.studio-credits {
+  margin: 1rem 0;
+}
+.studio-credits summary,
+.studio-credits a {
+  cursor: pointer;
+  display: block;
+  padding: 0.85rem 0;
+  color: inherit;
+}
+.studio-credits summary {
+  display: list-item;
+}
+.credit-scope,
+.studio-credits small {
+  display: block;
+  font: 400 0.95rem/1.5 system-ui;
+  letter-spacing: normal;
+  margin-top: 0.3rem;
+  text-transform: none;
+}
+.studio-group:is(:hover, :focus-visible),
+.studio-credits summary:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}

@@ -1,3 +1,4 @@
+import { Credits } from "../People";
 import { ArrowUpRight } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Back, Button, Kicker, Missing, Reel } from "../ui";
@@ -60,6 +61,7 @@ export default function Work() {
               <ProofViewer proof={projectProof[client.slug]} />
             )}
             <p>{client.detail}</p>
+            <Credits slug={client.slug} />
             <a className="text-link" href={client.link}>
               Visit the project site <ArrowUpRight size={18} />
             </a>

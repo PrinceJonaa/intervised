@@ -298,7 +298,7 @@ function useReflections() {
 
 export default function App() {
   useReflections();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   useEffect(() => {
     document.title = titleFor(pathname);
     const canonical = document.querySelector("link[rel=canonical]");
@@ -310,7 +310,7 @@ export default function App() {
       document.getElementById("founders")?.scrollIntoView();
     else window.scrollTo(0, 0);
     document.querySelector("main")?.focus({ preventScroll: true });
-  }, [pathname]);
+  }, [pathname, search, hash]);
   return (
     <div className={pathname === "/" ? "home" : ""}>
       <a className="skip" href="#content">
