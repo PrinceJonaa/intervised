@@ -1,3 +1,4 @@
+import { tracks } from "../tracks";
 import { useRef, useState, type FormEvent } from "react";
 import { useParams, Link, useSearchParams } from "react-router";
 import { Check, ArrowRight } from "lucide-react";
@@ -21,6 +22,9 @@ export default function Request() {
     custom = slug === "custom",
     contact = slug === "contact",
     session = service?.model === "session";
+  const review = contact
+    ? tracks.find(([name]) => name === params.get("review"))
+    : undefined;
   const [busy, setBusy] = useState(false),
     [done, setDone] = useState(""),
     [error, report] = useState("");
@@ -31,8 +35,40 @@ export default function Request() {
     if (busy) return;
     setBusy(true);
     report("");
+    const fields = new FormData(e.currentTarget);
+    if (review) {
+      const sample = String(fields.get("sample")).trim();
+      const role = String(fields.get("role")).trim();
+      const result = String(fields.get("result")).trim();
+      if (
+        !/^https:\/\//i.test(sample) ||
+        role.length < 10 ||
+        result.length < 10
+      ) {
+        report(
+          "Use an HTTPS link and at least ten characters for each explanation.",
+        );
+        setBusy(false);
+        return;
+      }
+      fields.set(
+        "details",
+        [
+          "Academy review request — " + review[0] + " / " + review[1],
+          "Sample: " + sample,
+          "Contribution: " + role,
+          "Check: " + review[3],
+          "Result: " + result,
+          fields.has("followup")
+            ? "Contact me about contributing."
+            : "Feedback only.",
+        ].join("\n"),
+      );
+      for (const field of ["sample", "role", "result", "followup"])
+        fields.delete(field);
+    }
     const data = {
-      ...Object.fromEntries(new FormData(e.currentTarget)),
+      ...Object.fromEntries(fields),
       slug,
       revision: service?.revision ?? 0,
     };
@@ -75,7 +111,13 @@ export default function Request() {
     );
   return (
     <div className="wrap page">
-      <Back to={service ? path(service) : "/"}>{service?.name || "Home"}</Back>
+      {review ? (
+        <Back to={"/academy?track=" + review[0]}>Academy</Back>
+      ) : (
+        <Back to={service ? path(service) : "/"}>
+          {service?.name || "Home"}
+        </Back>
+      )}
       <div className="split">
         <div>
           <Kicker>{service?.division || "Intervised"}</Kicker>
@@ -83,7 +125,9 @@ export default function Request() {
             {custom
               ? "Start a custom project"
               : contact
-                ? "Get in touch"
+                ? review
+                  ? "Request a review"
+                  : "Get in touch"
                 : session
                   ? "Request a session"
                   : "Request service"}
@@ -98,13 +142,30 @@ export default function Request() {
             {custom
               ? "Tell us where you want to go. Include a budget range and target date if you know them."
               : contact
-                ? "Ask a question or tell us how you’d like to participate."
+                ? review
+                  ? review[0] + " · " + review[1]
+                  : "Ask a question or tell us how you’d like to participate."
                 : service?.needs}
           </p>
-          <p className="fine">
-            An inquiry is free. We’ll confirm availability and send a quote
-            before you commit.
-          </p>
+          {review ? (
+            <>
+              <h2>Check your work</h2>
+              <p>{review[3]}</p>
+              <p>
+                Share only work you have permission to show. Use a view-only
+                link without passwords or private client material.
+              </p>
+              <p className="fine">
+                Your request goes to the studio inbox. Public credit requires a
+                separate review and your permission.
+              </p>
+            </>
+          ) : (
+            <p className="fine">
+              An inquiry is free. We’ll confirm availability and send a quote
+              before you commit.
+            </p>
+          )}
           <a className="text-link" href="mailto:contact@intervised.com">
             contact@intervised.com
           </a>
@@ -150,28 +211,75 @@ export default function Request() {
               />
             </label>
           )}
-          <label>
-            {custom
-              ? "Project goal"
-              : contact
-                ? "Your message"
-                : slug === "website-bug-fix"
-                  ? "Issue details"
-                  : "Project details"}
-            <textarea
-              name="details"
-              rows={5}
-              minLength={10}
-              maxLength={3000}
-              required
-              defaultValue={contact && topic ? topic.slice(0, 120) + " — " : ""}
-              placeholder={
-                contact
-                  ? "How can we help?"
-                  : "What would you like to accomplish?"
-              }
-            />
-          </label>
+          {review ? (
+            <>
+              <label>
+                Work sample link
+                <input
+                  type="url"
+                  required
+                  name="sample"
+                  maxLength={600}
+                  placeholder="https://"
+                />
+              </label>
+              <label>
+                What did you make yourself?
+                <textarea
+                  name="role"
+                  required
+                  minLength={10}
+                  maxLength={850}
+                  rows={3}
+                  placeholder="Describe your part and credit anyone who helped."
+                />
+              </label>
+              <label>
+                What happened when you tested it?
+                <textarea
+                  name="result"
+                  required
+                  minLength={10}
+                  maxLength={850}
+                  rows={3}
+                  placeholder="Include a specific result and anything still unresolved."
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  style={{ width: "auto" }}
+                  name="followup"
+                />{" "}
+                Contact me about contributing to a project
+              </label>
+            </>
+          ) : (
+            <label>
+              {custom
+                ? "Project goal"
+                : contact
+                  ? "Your message"
+                  : slug === "website-bug-fix"
+                    ? "Issue details"
+                    : "Project details"}
+              <textarea
+                name="details"
+                rows={5}
+                minLength={10}
+                maxLength={3000}
+                required
+                defaultValue={
+                  contact && topic ? topic.slice(0, 120) + " — " : ""
+                }
+                placeholder={
+                  contact
+                    ? "How can we help?"
+                    : "What would you like to accomplish?"
+                }
+              />
+            </label>
+          )}
           {custom && (
             <div className="duo">
               <label>
@@ -195,7 +303,13 @@ export default function Request() {
             </p>
           )}
           <button disabled={!interactive || busy} className="button">
-            {busy ? "Sending…" : contact ? "Send message" : "Submit request"}
+            {busy
+              ? "Sending…"
+              : review
+                ? "Send review request"
+                : contact
+                  ? "Send message"
+                  : "Submit request"}
             <ArrowRight />
           </button>
         </form>

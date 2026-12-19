@@ -1,45 +1,15 @@
+import { useSearchParams, Link } from "react-router";
 import { useState } from "react";
 import { Kicker, Button } from "../ui";
-const tracks = [
-  [
-    "Audio",
-    "Balance a mix",
-    "Use your own stems to create a 20-second mix. Match the loudness of a reference before you compare.",
-    "Listen on a second device. Which element disappears first?",
-  ],
-  [
-    "Visuals",
-    "Cut for a beat",
-    "Record three shots of an object you own. Try a wide, a detail and a reveal. Cut them against the same rhythm.",
-    "Play the cut silently. Can another viewer follow the action?",
-  ],
-  [
-    "Web",
-    "Test a layout",
-    "Build a single page for a fictional artist. Make the most important action easy to reach on a phone.",
-    "Try it at 320 pixels and navigate with a keyboard.",
-  ],
-  [
-    "Systems",
-    "Design a safe retry",
-    "Sketch a workflow that records a fictional request once, even when a connection drops.",
-    "Replay the same input twice. Can you prove only one record exists?",
-  ],
-  [
-    "Operations",
-    "Plan a handoff",
-    "Write restore instructions for a sample project and list the tools a new maintainer needs.",
-    "Ask a consenting peer to try the steps in isolation.",
-  ],
-  [
-    "Education",
-    "Teach one technique",
-    "Demonstrate a shortcut in a tool you know. Then create a different example for a learner.",
-    "Describe what support was useful and what to try later.",
-  ],
-];
+import { tracks } from "../tracks";
 export default function Academy() {
-  const [index, select] = useState(0),
+  const [params] = useSearchParams();
+  const [index, select] = useState(() =>
+      Math.max(
+        0,
+        tracks.findIndex(([t]) => t === params.get("track")),
+      ),
+    ),
     [name, goal, task, check] = tracks[index];
   return (
     <div className="wrap page">
@@ -70,6 +40,11 @@ export default function Academy() {
           <Button to={"/contact?topic=Training%20in%20" + name}>
             Ask about training
           </Button>
+          <p>
+            <Link className="text-link" to={"/contact?review=" + name}>
+              Request a work sample review ↗
+            </Link>
+          </p>
           <p className="fine">
             Practice only. This does not qualify or assign you to client work.
           </p>
