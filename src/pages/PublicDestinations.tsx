@@ -1,3 +1,4 @@
+import { Reviewer } from "../Reviewer";
 import { Link, useLocation } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 import { Gallery } from "../Photos";
@@ -29,7 +30,7 @@ const systems = [
 ];
 
 export default function PublicDestinations() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (pathname === "/photography")
     return (
       <div className="wrap page">
@@ -90,6 +91,8 @@ export default function PublicDestinations() {
         </div>
       </div>
     );
+  if (pathname === "/account" && new URLSearchParams(search).has("reviews"))
+    return <Reviewer />;
   if (pathname === "/account")
     return (
       <div className="wrap page">

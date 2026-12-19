@@ -67,8 +67,65 @@ async function hash(text: string) {
   );
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+// Session issuance belongs to the identity service. No public role or token creation.
+async function review(req: Request, env: Env) {
+  if (
+    req.method !== "POST" ||
+    !origins.has(req.headers.get("origin") || "") ||
+    req.headers.get("content-type") !== "application/json"
+  )
+    return reject(403, "Review access required.");
+  const token = req.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if (!token) return reject(403, "Review access required.");
+  const digest = await hash(token);
+  const grant =
+    "SELECT s.principal FROM review_sessions s JOIN academy_reviewers r ON r.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND r.active=1";
+  if (!(await env.DB.prepare(grant).bind(digest).first()))
+    return reject(403, "Review access required.");
+  const input = await bodyOf(req);
+  const eligible =
+    "i.service='contact' AND i.details GLOB 'Academy review request — *'";
+  if (input?.action === "list") {
+    const [rows] = await env.DB.batch([
+      env.DB.prepare(
+        `SELECT i.receipt,i.details,i.received_at,e.decision,e.reasoning,coalesce(e.version,0) AS version FROM inquiries i LEFT JOIN review_events e ON e.inquiry=i.id AND e.version=(SELECT max(version) FROM review_events WHERE inquiry=i.id) WHERE ${eligible} AND EXISTS (${grant}) ORDER BY e.version IS NOT NULL,i.received_at DESC LIMIT 50`,
+      ).bind(digest),
+    ]);
+    return response(200, { items: rows.results });
+  }
+  if (
+    input?.action !== "decide" ||
+    !valid(input.receipt, 15, 15) ||
+    !Number.isSafeInteger(input.version) ||
+    input.version < 0 ||
+    !["revision", "recognized"].includes(input.decision) ||
+    !valid(input.reasoning, 10, 1000)
+  )
+    return reject(400, "Provide a decision and supporting observations.");
+  const saved = await env.DB.prepare(
+    `INSERT INTO review_events(inquiry,version,reviewer,decision,reasoning)
+ SELECT i.id,?,auth.principal,?,? FROM inquiries i CROSS JOIN (${grant}) auth
+ WHERE i.receipt=? AND ${eligible} AND (SELECT coalesce(max(version),0) FROM review_events WHERE inquiry=i.id)=?
+ ON CONFLICT DO NOTHING RETURNING version`,
+  )
+    .bind(
+      input.version + 1,
+      input.decision,
+      input.reasoning.trim(),
+      digest,
+      input.receipt,
+      input.version,
+    )
+    .first();
+  return saved
+    ? response(200, { version: saved.version })
+    : reject(409, "Reload the queue before reviewing again.");
+}
 async function handle(req: Request, env: Env) {
   const route = new URL(req.url).pathname;
+  if (route === "/api/reviews") return review(req, env);
   if (route === "/api/health" && req.method === "GET") {
     await env.DB.prepare("SELECT id FROM inquiries WHERE 0").first();
     return response(200, { ok: true });
