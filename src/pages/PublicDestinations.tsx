@@ -1,3 +1,4 @@
+import { MemberSession } from "./MemberSession";
 import { Reviewer } from "../Reviewer";
 import { Link, useLocation } from "react-router";
 import { ArrowUpRight } from "lucide-react";
@@ -98,10 +99,7 @@ export default function PublicDestinations() {
       <div className="wrap page">
         <Kicker>Member access</Kicker>
         <h1>Account</h1>
-        <p className="lead">
-          Online member access is not available yet. If you have an active
-          project or need help with your files, contact the studio.
-        </p>
+        <MemberSession />
         <Button to="/contact?topic=Project%20support">
           Get project support
         </Button>

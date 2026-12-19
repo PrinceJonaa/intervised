@@ -6,6 +6,16 @@ import assert from "node:assert/strict";
 test("Private review authorization and stale writes", async (t) => {
   const mf = new Miniflare({
     modules: true,
+    serviceBindings: {
+      IDENTITY: async (req: { headers: { get(key: string): string | null } }) =>
+        new Response(
+          JSON.stringify({
+            principal: "tester",
+            mfa: req.headers.get("cookie") === "upstream=verified",
+            expires: Math.floor(Date.now() / 1000) + 600,
+          }),
+        ),
+    },
     compatibilityDate: "2026-06-01",
     script: readFileSync(".local/worker.mjs", "utf8"),
     d1Databases: ["DB"],
@@ -39,10 +49,13 @@ test("Private review authorization and stale writes", async (t) => {
   });
   const { receipt } = (await result.json()) as { receipt: string };
   await post({ slug: "contact", id: crypto.randomUUID().replaceAll("-", "") });
-  const token = "a".repeat(64);
-  const digest = Buffer.from(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
-  ).toString("hex");
+  let token = "a".repeat(64);
+  const session = (action: string, cookie: string) =>
+    mf.dispatchFetch(base + "/api/session", {
+      method: "POST",
+      headers: { origin: base, cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
   const list = { action: "list" };
   const review = (body: object, cookie = token, origin = base) =>
     mf.dispatchFetch(base + "/api/reviews", {
@@ -55,11 +68,16 @@ test("Private review authorization and stale writes", async (t) => {
       body: JSON.stringify(body),
     });
   assert.equal((await review(list)).status, 403);
+  assert.equal((await session("exchange", "upstream=verified")).status, 403);
+  await db.prepare("INSERT INTO studio_members VALUES ('tester',1)").run();
+  assert.equal((await session("exchange", "upstream=unverified")).status, 403);
+  const login = await session("exchange", "upstream=verified");
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie")!;
+  assert.match(cookie, /Secure; HttpOnly; SameSite=Strict/);
+  token = cookie.split(";")[0].split("=")[1];
+  assert.equal((await review(list)).status, 403);
   await db.prepare("INSERT INTO academy_reviewers VALUES ('tester',1)").run();
-  await db
-    .prepare("INSERT INTO review_sessions VALUES (?, 'tester',unixepoch()+600)")
-    .bind(digest)
-    .run();
   assert.equal((await review(list, "b".repeat(64))).status, 403);
   assert.equal((await review(list, token, "https://example.org")).status, 403);
   const queue = (await (await review(list)).json()) as { items: object[] };
@@ -92,4 +110,7 @@ test("Private review authorization and stale writes", async (t) => {
   await db.prepare("UPDATE academy_reviewers SET active=0").run();
   assert.equal((await review(list)).status, 403);
   assert.equal((await review({ ...action, version: 2 })).status, 403);
+  await db.prepare("UPDATE academy_reviewers SET active=1").run();
+  assert.equal((await session("logout", "__Host-review=" + token)).status, 200);
+  assert.equal((await review(list)).status, 403);
 });

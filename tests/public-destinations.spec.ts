@@ -121,7 +121,7 @@ test("public systems launch actual tools, access stays honest", async ({
   await expect(page.getByRole("button", { name: "Kick 2" })).toBeVisible();
   await page.goto("/account");
   await expect(
-    page.getByText(/member access is not available yet/),
+    page.getByText(/Continue with studio account/),
   ).toBeVisible();
   await page.getByRole("link", { name: "Get project support" }).click();
   await expect(page).toHaveURL(/\/contact\?topic=Project/);

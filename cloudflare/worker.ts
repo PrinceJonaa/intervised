@@ -7,6 +7,7 @@ type Statement = {
   first(): Promise<Record<string, unknown> | null>;
 };
 type Env = {
+  IDENTITY?: { fetch(url: string, init: RequestInit): Promise<Response> };
   DB: {
     prepare(query: string): Statement;
     batch(
@@ -67,7 +68,86 @@ async function hash(text: string) {
   );
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Session issuance belongs to the identity service. No public role or token creation.
+// The private identity binding verifies the upstream session and MFA independently.
+async function studioSession(req: Request, env: Env) {
+  if (
+    req.method !== "POST" ||
+    !origins.has(req.headers.get("origin") || "") ||
+    req.headers.get("content-type") !== "application/json"
+  )
+    return reject(403, "Access denied.");
+  const action = (await bodyOf(req))?.action;
+  const old = req.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const digest = old ? await hash(old) : "";
+  const cookie = (token: string, seconds: number) => {
+    const result = response(200, { signedIn: !!token });
+    result.headers.set(
+      "Set-Cookie",
+      "__Host-review=" +
+        token +
+        "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=" +
+        seconds,
+    );
+    return result;
+  };
+  if (action === "logout") {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM member_sessions WHERE digest=?").bind(digest),
+    ]);
+    return cookie("", 0);
+  }
+  if (action === "status") {
+    const member = await env.DB.prepare(
+      "SELECT EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
+    )
+      .bind(digest)
+      .first();
+    return response(200, {
+      signedIn: !!member,
+      reviewer: member?.reviewer === 1,
+    });
+  }
+  if (action !== "exchange" || !env.IDENTITY)
+    return reject(403, "Studio sign-in unavailable.");
+  const verified = await env.IDENTITY.fetch(
+    "https://identity.internal/session",
+    {
+      headers: { cookie: req.headers.get("cookie") || "" },
+      redirect: "manual",
+    },
+  );
+  if (verified.status !== 200)
+    return reject(403, "Sign in with your studio account first.");
+  const identity = (await verified.json()) as {
+    principal: string;
+    mfa: boolean;
+    expires: number;
+  };
+  const ttl = Math.min(900, identity.expires - Math.floor(Date.now() / 1000));
+  if (
+    !valid(identity.principal, 1, 200) ||
+    identity.mfa !== true ||
+    !Number.isSafeInteger(identity.expires) ||
+    ttl < 1
+  )
+    return reject(403, "Studio verification required.");
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  const [, created] = await env.DB.batch([
+    env.DB.prepare(
+      "DELETE FROM member_sessions WHERE digest=? OR expires<=unixepoch()",
+    ).bind(digest),
+    env.DB.prepare(
+      "INSERT INTO member_sessions SELECT ?,principal,unixepoch()+? FROM studio_members WHERE principal=? AND active=1 RETURNING principal",
+    ).bind(await hash(token), ttl, identity.principal),
+  ]);
+  return created.results.length
+    ? cookie(token, ttl)
+    : reject(403, "Membership required.");
+}
 async function review(req: Request, env: Env) {
   if (
     req.method !== "POST" ||
@@ -81,7 +161,7 @@ async function review(req: Request, env: Env) {
   if (!token) return reject(403, "Review access required.");
   const digest = await hash(token);
   const grant =
-    "SELECT s.principal FROM review_sessions s JOIN academy_reviewers r ON r.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND r.active=1";
+    "SELECT s.principal FROM member_sessions s JOIN studio_members m ON m.principal=s.principal AND m.active=1 JOIN academy_reviewers r ON r.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND r.active=1";
   if (!(await env.DB.prepare(grant).bind(digest).first()))
     return reject(403, "Review access required.");
   const input = await bodyOf(req);
@@ -125,6 +205,7 @@ async function review(req: Request, env: Env) {
 }
 async function handle(req: Request, env: Env) {
   const route = new URL(req.url).pathname;
+  if (route === "/api/session") return studioSession(req, env);
   if (route === "/api/reviews") return review(req, env);
   if (route === "/api/health" && req.method === "GET") {
     await env.DB.prepare("SELECT id FROM inquiries WHERE 0").first();

@@ -19,11 +19,6 @@ CREATE TABLE IF NOT EXISTS academy_reviewers (
   principal TEXT PRIMARY KEY,
   active INTEGER NOT NULL CHECK(active IN (0,1))
 ) STRICT;
-CREATE TABLE IF NOT EXISTS review_sessions (
-  digest TEXT PRIMARY KEY CHECK(length(digest)=64),
-  principal TEXT NOT NULL REFERENCES academy_reviewers(principal),
-  expires INTEGER NOT NULL
-) STRICT;
 CREATE TABLE IF NOT EXISTS review_events (
   inquiry TEXT NOT NULL REFERENCES inquiries(id),
   version INTEGER NOT NULL,
@@ -32,4 +27,13 @@ CREATE TABLE IF NOT EXISTS review_events (
   reasoning TEXT NOT NULL,
   recorded INTEGER NOT NULL DEFAULT (unixepoch()),
   PRIMARY KEY(inquiry,version)
+) STRICT;
+CREATE TABLE IF NOT EXISTS studio_members (
+ principal TEXT PRIMARY KEY,
+ active INTEGER NOT NULL CHECK(active IN (0,1))
+) STRICT;
+CREATE TABLE IF NOT EXISTS member_sessions (
+ digest TEXT PRIMARY KEY CHECK(length(digest)=64),
+ principal TEXT NOT NULL REFERENCES studio_members(principal),
+ expires INTEGER NOT NULL
 ) STRICT;
