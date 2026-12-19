@@ -1,4 +1,4 @@
-import { People } from "../People";
+import { People, hasProfile } from "../People";
 import { useSearchParams } from "react-router";
 import { Button, Kicker } from "../ui";
 import { Link } from "react-router";
@@ -6,12 +6,7 @@ import { divisions } from "../model";
 import { ArrowUpRight } from "lucide-react";
 export default function About() {
   const [query] = useSearchParams();
-  if (
-    ["prince-jona", "reina-hondo", "black-boy-band", "isms"].includes(
-      query.get("profile") ?? "",
-    )
-  )
-    return <People />;
+  if (hasProfile(query.get("profile"))) return <People />;
   return (
     <div className="wrap page">
       <div className="split">

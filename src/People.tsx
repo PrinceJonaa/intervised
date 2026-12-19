@@ -1,3 +1,6 @@
+import { publishedCredits } from "./publicCredits";
+import { ProofViewer } from "./ProofViewer";
+import { projectProof } from "./proof";
 import { Link, useSearchParams } from "react-router";
 import { featuredProjects } from "./portfolio";
 import { Kicker } from "./ui";
@@ -10,7 +13,7 @@ const founders = [
     image: "band-jacket",
     bio: "Jona founded Intervised in New York City. As an artist, producer and developer, he works on both sides of a release, from recording vocals to building the site where listeners discover the record.",
     detail:
-      "For Heartz4Sale, Jona brought music, video and booking together. For Black Boy Band, he turned the band’s catalog into television channels that fans can explore.",
+      "His work starts with a question he also faces as a recording artist. Once someone hears a song, how do they find the rest of the music or book a show?",
   },
   {
     id: "reina-hondo",
@@ -38,7 +41,9 @@ const groups = [
       "Intervised built an earlier version of the group’s website. This credit covers that original build.",
   },
 ];
-const credits = [
+export const hasProfile = (id: string | null) =>
+  [...founders, ...groups].some((p) => p.id === id);
+const credits = publishedCredits([...founders, ...groups], featuredProjects, [
   {
     person: "prince-jona",
     project: "heartz4sale",
@@ -54,7 +59,7 @@ const credits = [
     project: "black-boy-band",
     scope: "Featured artists",
   },
-];
+]);
 const profile = (id: string) => "/about?profile=" + id;
 
 export function Credits({ slug }: { slug: string }) {
@@ -93,7 +98,9 @@ export function People() {
           <div>
             <Kicker>{selected.role}</Kicker>
             <h1>{selected.name}</h1>
-            {"bio" in selected && typeof selected.bio === "string" && <p className="lead">{selected.bio}</p>}
+            {"bio" in selected && typeof selected.bio === "string" && (
+              <p className="lead">{selected.bio}</p>
+            )}
             <p>{selected.detail}</p>
           </div>
           {selected.id !== "isms" && (
@@ -113,27 +120,34 @@ export function People() {
           )}
         </div>
         {credits.some((c) => c.person === selected.id) && (
-          <div className="ways rule">
+          <section className="rule">
             <h2>Selected credits</h2>
-            {credits
-              .filter((c) => c.person === selected.id)
-              .map((c) => {
-                const project = featuredProjects.find(
-                  (p) => p.slug === c.project,
-                );
-                return (
-                  project && (
-                    <Link key={c.project} to={"/work/" + c.project}>
-                      <span>
-                        {project.title}
-                        <small className="credit-scope">{c.scope}</small>
-                      </span>
-                      ↗
-                    </Link>
-                  )
-                );
-              })}
-          </div>
+            <div className="people-pair">
+              {credits
+                .filter((c) => c.person === selected.id)
+                .map((c) => {
+                  const project = featuredProjects.find(
+                    (p) => p.slug === c.project,
+                  );
+                  return (
+                    project && (
+                      <article key={c.project}>
+                        <Link className="text-link" to={"/work/" + c.project}>
+                          <span>
+                            {project.title}
+                            <small className="credit-scope">{c.scope}</small>
+                          </span>
+                          ↗
+                        </Link>
+                        {projectProof[c.project] && (
+                          <ProofViewer proof={projectProof[c.project]} />
+                        )}
+                      </article>
+                    )
+                  );
+                })}
+            </div>
+          </section>
         )}
         <Link className="text-link rule" to="/work-with-us">
           Work with us ↗

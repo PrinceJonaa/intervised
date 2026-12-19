@@ -30,3 +30,18 @@ for (const width of [320, 1440])
       ).toBeLessThanOrEqual(width);
     }
   });
+test("Open evidence directly from a profile and close with Escape", async ({
+  page,
+}) => {
+  await page.goto("/about?profile=prince-jona");
+  for (const title of ["Home to booking", "Music channel"]) {
+    await page.getByRole("button", { name: title }).click();
+    const video = page.getByRole("dialog").locator("video");
+    await expect(video).toBeVisible();
+    await expect
+      .poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState))
+      .toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
