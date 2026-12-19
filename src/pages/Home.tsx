@@ -77,10 +77,10 @@ export default function Home() {
         <section className="studio-pair">
           <div>
             <Kicker>How we work</Kicker>
-            <h2>Meet Intervised</h2>
+            <h2>{films.studio.title}</h2>
             <p>
-              See how a song can become a release, with audio, artwork and a
-              place for it to live online.
+              See one Black Boy Band portrait go from the camera original to
+              the finished edit, then explore the band’s music page.
             </p>
           </div>
           <div className="art-link film-card">

@@ -389,7 +389,7 @@ test("studio explainer, band film and gallery tile play on demand", async ({
   page,
 }) => {
   for (const [path, button, duration] of [
-    ["/", "Watch the studio explainer", 32],
+    ["/", "Watch the studio explainer", 24],
     ["/work/black-boy-band", "Watch the Black Boy Band film", 12],
     ["/", "Play gallery session clip", 4],
   ] as const) {

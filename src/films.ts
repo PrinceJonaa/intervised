@@ -1,22 +1,22 @@
 export const films = {
   reel: {
-    title: "Live & on set",
+    title: "In the Room",
     action: "Play studio reel",
-    duration: "00:15",
+    duration: "00:16",
     src: "/reel.mp4",
     poster: "/photos/band-live-small.webp",
     description:
-      "Live music, portraits and behind-the-scenes photography from the studio archive.",
+      "Performance, recording and portrait photography from the studio archive, set to “Nothing New” from the Step Dad beat pack.",
     captions: "/reel.vtt",
   },
   studio: {
-    title: "Meet Intervised",
+    title: "The World Around It",
     action: "Watch the studio explainer",
-    duration: "00:32",
+    duration: "00:24",
     src: "/clips/meet-intervised.mp4",
     poster: "/photos/red-stoop-small.webp",
     description:
-      "Follow an illustrative release through audio, visuals, web and systems. The film uses Intervised’s archive photographs, an original instrumental score and on-screen text.",
+      "Follow one Black Boy Band portrait from the camera original to the finished edit and the band’s music page. Set to “December Rain” from the Step Dad beat pack.",
     captions: "/clips/meet-intervised.vtt",
   },
   band: {
