@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 test("Private review authorization and stale writes", async (t) => {
   const mf = new Miniflare({
     modules: true,
+    r2Buckets: ["MEDIA"],
     serviceBindings: {
       IDENTITY: async (req: { headers: { get(key: string): string | null } }) =>
         new Response(
@@ -76,6 +77,63 @@ test("Private review authorization and stale writes", async (t) => {
   const cookie = login.headers.get("set-cookie")!;
   assert.match(cookie, /Secure; HttpOnly; SameSite=Strict/);
   token = cookie.split(";")[0].split("=")[1];
+  const media = async (body: object, cookie = token) => {
+    const encoded = new Response(
+      body instanceof FormData ? body : JSON.stringify(body),
+    );
+    return mf.dispatchFetch(base + "/api/media", {
+      method: "POST",
+      headers: {
+        origin: base,
+        cookie: "__Host-review=" + cookie,
+        ...(body instanceof FormData
+          ? { "Content-Type": encoded.headers.get("content-type")! }
+          : { "content-type": "application/json" }),
+      },
+      body: Buffer.from(await encoded.arrayBuffer()),
+    });
+  };
+  const jpg = Buffer.from([255, 216, 255, 224, 0, 2, 255, 217]);
+  const checksum = Buffer.from(
+    await crypto.subtle.digest("SHA-256", jpg),
+  ).toString("hex");
+  const photo = new FormData();
+  for (const k of ["original", "thumbnail", "preview"])
+    photo.set(k, new Blob([jpg], { type: "image/jpeg" }), k + ".jpg");
+  photo.set("title", "Test");
+  photo.set("alt", "Test image");
+  photo.set("checksum", checksum);
+  assert.equal((await media(photo, "b".repeat(64))).status, 403);
+  for (let i = 0; i < 2; i++) {
+    const uploaded = await media(photo);
+    assert.equal(uploaded.status, 200, await uploaded.clone().text());
+    assert.equal(
+      ((await uploaded.json()) as { items: object[] }).items.length,
+      1,
+    );
+  }
+  const storage = (await mf.getR2Bucket("MEDIA")) as unknown as {
+    list(): Promise<{ objects: { key: string }[] }>;
+    get(key: string): Promise<Blob>;
+  };
+  const objects = (await storage.list()).objects;
+  assert.equal(objects.length, 3);
+  const master = await storage.get(
+    objects.find((o) => o.key.endsWith("/original"))!.key,
+  );
+  assert.deepEqual(Buffer.from(await master!.arrayBuffer()), jpg);
+  assert.equal((await media({ action: "preview", checksum })).status, 200);
+  assert.equal((await media({ action: "request", checksum })).status, 200);
+  assert.equal((await media({ action: "withdraw", checksum })).status, 200);
+  photo.set("checksum", "0".repeat(64));
+  assert.equal((await media(photo)).status, 400);
+  await db.prepare("INSERT INTO studio_members VALUES ('second',1)").run();
+  await db.prepare("UPDATE member_sessions SET principal='second'").run();
+  assert.equal((await media({ action: "preview", checksum })).status, 404);
+  assert.deepEqual(await (await media({ action: "list" })).json(), {
+    items: [],
+  });
+  await db.prepare("UPDATE member_sessions SET principal='tester'").run();
   const workspace = (data: object) =>
     mf.dispatchFetch(base + "/api/session", {
       method: "POST",

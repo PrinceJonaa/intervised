@@ -7,6 +7,14 @@ type Statement = {
   first(): Promise<Record<string, unknown> | null>;
 };
 type Env = {
+  MEDIA?: {
+    put(
+      key: string,
+      value: Uint8Array,
+      options: { onlyIf: { etagDoesNotMatch: string } },
+    ): Promise<unknown>;
+    get(key: string): Promise<{ body: ReadableStream } | null>;
+  };
   IDENTITY?: { fetch(url: string, init: RequestInit): Promise<Response> };
   DB: {
     prepare(query: string): Statement;
@@ -277,8 +285,141 @@ async function review(req: Request, env: Env) {
     ? response(200, { version: saved.version })
     : reject(409, "Reload the queue before reviewing again.");
 }
+async function media(req: Request, env: Env) {
+  if (req.method !== "POST" || !origins.has(req.headers.get("origin") || ""))
+    return reject(403, "Sign in required.");
+  const token = req.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
+  if (!token) return reject(403, "Sign in required.");
+  const digest = await hash(token);
+  const owner =
+    "SELECT m.principal FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1";
+  const user = await env.DB.prepare(owner).bind(digest).first();
+  if (!user) return reject(403, "Sign in required.");
+  const bucket = env.MEDIA;
+  if (!bucket) return reject(503, "Private storage is unavailable.");
+  const principal = String(user.principal);
+  const type = req.headers.get("content-type") || "";
+  if (type.startsWith("multipart/form-data;")) {
+    const size = Number(req.headers.get("content-length"));
+    if (!req.body || size > 14 * 1024 * 1024)
+      return reject(413, "Use a smaller photo.");
+    const reader = req.body.getReader();
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let count = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      count += value.byteLength;
+      if (count > 14 * 1024 * 1024) {
+        await reader.cancel();
+        return reject(413, "Use a smaller photo.");
+      }
+      chunks.push(value.slice());
+    }
+    const form = await new Response(new Blob(chunks), {
+      headers: { "Content-Type": type },
+    }).formData();
+    const title = form.get("title"),
+      alt = form.get("alt");
+    if (!valid(title, 1, 120) || !valid(alt, 1, 500))
+      return reject(400, "Add a title and image description.");
+    const objects = [];
+    for (const [key, limit] of [
+      ["original", 12582912],
+      ["preview", 1048576],
+      ["thumbnail", 131072],
+    ] as const) {
+      const file = form.get(key);
+      if (!file || typeof file === "string" || !file.size || file.size > limit)
+        return reject(413, "Check the photo size.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const jpeg =
+        bytes[0] === 255 &&
+        bytes[1] === 216 &&
+        bytes[2] === 255 &&
+        bytes.at(-2) === 255 &&
+        bytes.at(-1) === 217;
+      const png = [137, 80, 78, 71, 13, 10, 26, 10].every(
+        (n, i) => bytes[i] === n,
+      );
+      if (
+        !(jpeg && file.type === "image/jpeg") &&
+        !(key === "original" && png && file.type === "image/png")
+      )
+        return reject(415, "Unsupported photo.");
+      objects.push({ key, bytes });
+    }
+    const checksum = Array.from(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", objects[0].bytes)),
+      (b) => b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (checksum !== form.get("checksum"))
+      return reject(400, "File check failed.");
+    const prefix = "private/" + (await hash(principal)) + "/" + checksum + "/";
+    for (const obj of objects)
+      await bucket.put(prefix + obj.key, obj.bytes, {
+        onlyIf: { etagDoesNotMatch: "*" },
+      });
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO photo_drafts(owner,checksum,title,alt,bytes,object_prefix) SELECT principal,?,?,?,?,? FROM (${owner}) WHERE principal=? ON CONFLICT DO NOTHING`,
+      ).bind(
+        checksum,
+        title.trim(),
+        alt.trim(),
+        objects[0].bytes.length,
+        prefix,
+        digest,
+        principal,
+      ),
+    ]);
+  } else if (type === "application/json") {
+    const data = await bodyOf(req);
+    if (data?.action === "request" || data?.action === "withdraw") {
+      if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid photo.");
+      const request = data.action === "request";
+      const row = await env.DB.prepare(
+        `UPDATE photo_drafts SET state=? WHERE owner=(${owner}) AND checksum=? AND state=? RETURNING checksum`,
+      )
+        .bind(
+          request ? "requested" : "draft",
+          digest,
+          data.checksum,
+          request ? "draft" : "requested",
+        )
+        .first();
+      if (!row) return reject(409, "Refresh your drafts.");
+    } else if (data?.action === "preview") {
+      if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid photo.");
+      const row = await env.DB.prepare(
+        `SELECT object_prefix FROM photo_drafts WHERE owner=(${owner}) AND checksum=?`,
+      )
+        .bind(digest, data.checksum)
+        .first();
+      const obj =
+        row && (await bucket.get(String(row.object_prefix) + "preview"));
+      if (!obj) return reject(404, "Preview unavailable.");
+      return new Response(obj.body, {
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    } else if (data?.action !== "list") return reject(400, "Unknown action.");
+  } else return reject(415, "Unsupported format.");
+  const [rows] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT checksum,title,alt,state,bytes FROM photo_drafts WHERE owner=(${owner}) ORDER BY created DESC`,
+    ).bind(digest),
+  ]);
+  return response(200, { items: rows.results });
+}
 async function handle(req: Request, env: Env) {
   const route = new URL(req.url).pathname;
+  if (route === "/api/media") return media(req, env);
   if (route === "/api/session") return studioSession(req, env);
   if (route === "/api/reviews") return review(req, env);
   if (route === "/api/health" && req.method === "GET") {

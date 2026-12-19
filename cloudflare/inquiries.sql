@@ -59,3 +59,14 @@ CREATE TABLE IF NOT EXISTS assignment_log (
  manager TEXT NOT NULL REFERENCES studio_members(principal),
  created INTEGER NOT NULL DEFAULT (unixepoch())
 ) STRICT;
+CREATE TABLE IF NOT EXISTS photo_drafts (
+ owner TEXT NOT NULL REFERENCES studio_members(principal),
+ checksum TEXT NOT NULL,
+ title TEXT NOT NULL,
+ alt TEXT NOT NULL,
+ bytes INTEGER NOT NULL,
+ object_prefix TEXT NOT NULL,
+ state TEXT NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','requested')),
+ created INTEGER NOT NULL DEFAULT (unixepoch()),
+ PRIMARY KEY(owner,checksum)
+) STRICT;

@@ -1,3 +1,4 @@
+import { PhotoDrafts } from "./PhotoDrafts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 type Item = {
@@ -63,6 +64,7 @@ export function Workspace() {
           "Assignments",
           "Projects",
           "Tools",
+          "Media",
           "Contributions",
           "Capabilities",
         ].map((name) => (
@@ -80,6 +82,8 @@ export function Workspace() {
           <p>Updating workspace…</p>
         ) : error ? (
           <p>Couldn’t confirm your workspace. Refresh or sign in again.</p>
+        ) : tab === "Media" ? (
+          <PhotoDrafts />
         ) : tab === "Tools" ? (
           <div className="ways">
             <Link to="/academy">Academy exercises ↗</Link>
