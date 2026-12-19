@@ -1,3 +1,4 @@
+import { Workspace } from "./Workspace";
 import { useState } from "react";
 import { Link } from "react-router";
 export function MemberSession() {
@@ -56,13 +57,7 @@ export function MemberSession() {
           </Link>
         </p>
       )}
-      {state === "member" && (
-        <p>
-          <Link className="text-link" to="/academy">
-            Open Academy ↗
-          </Link>
-        </p>
-      )}
+      {state !== "guest" && !busy && <Workspace />}
       <button className="button" disabled={busy} onClick={change}>
         {state === "guest"
           ? "Continue with studio account"

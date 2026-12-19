@@ -37,3 +37,13 @@ CREATE TABLE IF NOT EXISTS member_sessions (
  principal TEXT NOT NULL REFERENCES studio_members(principal),
  expires INTEGER NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS workspace_items (
+ id TEXT PRIMARY KEY,
+ principal TEXT NOT NULL REFERENCES studio_members(principal),
+ kind TEXT NOT NULL CHECK(kind IN ('Projects','Assignments','Contributions','Capabilities')),
+ title TEXT NOT NULL,
+ details TEXT NOT NULL,
+ progress TEXT CHECK(progress IN ('Assigned','In progress','Ready for review')),
+ CHECK((kind='Assignments')=(progress IS NOT NULL))
+) STRICT;
+CREATE INDEX IF NOT EXISTS workspace_owner ON workspace_items(principal,kind);

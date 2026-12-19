@@ -76,7 +76,8 @@ async function studioSession(req: Request, env: Env) {
     req.headers.get("content-type") !== "application/json"
   )
     return reject(403, "Access denied.");
-  const action = (await bodyOf(req))?.action;
+  const input = await bodyOf(req);
+  const action = input?.action;
   const old = req.headers
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -97,6 +98,36 @@ async function studioSession(req: Request, env: Env) {
       env.DB.prepare("DELETE FROM member_sessions WHERE digest=?").bind(digest),
     ]);
     return cookie("", 0);
+  }
+  if (action === "workspace" || action === "advance") {
+    const owner =
+      "SELECT s.principal FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1";
+    if (!(await env.DB.prepare(owner).bind(digest).first()))
+      return reject(403, "Sign in again.");
+    if (action === "advance") {
+      if (
+        !valid(input.id, 1, 128) ||
+        !["Assigned", "In progress"].includes(input.progress)
+      )
+        return reject(400, "Invalid task.");
+      const updated = await env.DB.prepare(
+        `UPDATE workspace_items SET progress=? WHERE principal=(${owner}) AND kind='Assignments' AND id=? AND progress=? RETURNING id`,
+      )
+        .bind(
+          input.progress === "Assigned" ? "In progress" : "Ready for review",
+          digest,
+          input.id,
+          input.progress,
+        )
+        .first();
+      if (!updated) return reject(409, "Refresh your assignments.");
+    }
+    const [items] = await env.DB.batch([
+      env.DB.prepare(
+        `SELECT id,kind,title,details,progress FROM workspace_items WHERE principal=(${owner}) ORDER BY title,id`,
+      ).bind(digest),
+    ]);
+    return response(200, { items: items.results });
   }
   if (action === "status") {
     const member = await env.DB.prepare(

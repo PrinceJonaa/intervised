@@ -76,6 +76,47 @@ test("Private review authorization and stale writes", async (t) => {
   const cookie = login.headers.get("set-cookie")!;
   assert.match(cookie, /Secure; HttpOnly; SameSite=Strict/);
   token = cookie.split(";")[0].split("=")[1];
+  const workspace = (data: object) =>
+    mf.dispatchFetch(base + "/api/session", {
+      method: "POST",
+      headers: {
+        origin: base,
+        cookie: "__Host-review=" + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+  await db.prepare("INSERT INTO studio_members VALUES ('other',1)").run();
+  await db
+    .prepare(
+      "INSERT INTO workspace_items VALUES ('a','tester','Assignments','Mix','Audio','Assigned'),('b','other','Assignments','Hidden','Private','Assigned'),('c','tester','Capabilities','Editing','Cut',NULL)",
+    )
+    .run();
+  const read = { action: "workspace", principal: "other" };
+  const rows = (await (await workspace(read)).json()) as {
+    items: { id: string }[];
+  };
+  assert.deepEqual(
+    rows.items.map((i) => i.id),
+    ["c", "a"],
+  );
+  const advance = { action: "advance", id: "a", progress: "Assigned" };
+  for (const id of ["b", "c"])
+    assert.equal((await workspace({ ...advance, id })).status, 409);
+  assert.equal((await workspace(advance)).status, 200);
+  assert.equal((await workspace(advance)).status, 409);
+  assert.equal(
+    (await workspace({ ...advance, progress: "In progress" })).status,
+    200,
+  );
+  assert.equal(
+    (
+      await db
+        .prepare("SELECT progress FROM workspace_items WHERE id='a'")
+        .first()
+    )?.progress,
+    "Ready for review",
+  );
   assert.equal((await review(list)).status, 403);
   await db.prepare("INSERT INTO academy_reviewers VALUES ('tester',1)").run();
   assert.equal((await review(list, "b".repeat(64))).status, 403);
@@ -112,5 +153,6 @@ test("Private review authorization and stale writes", async (t) => {
   assert.equal((await review({ ...action, version: 2 })).status, 403);
   await db.prepare("UPDATE academy_reviewers SET active=1").run();
   assert.equal((await session("logout", "__Host-review=" + token)).status, 200);
+  assert.equal((await workspace(read)).status, 403);
   assert.equal((await review(list)).status, 403);
 });
