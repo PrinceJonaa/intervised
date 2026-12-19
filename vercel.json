@@ -7,6 +7,11 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    {
+      "source": "/beats",
+      "destination": "/catalog/product/step-dad",
+      "permanent": true
+    },
     { "source": "/work/the-isms", "destination": "/work", "permanent": false },
     {
       "source": "/:path*",

@@ -4,7 +4,7 @@ import { prerender } from "react-dom/static";
 import { StaticRouter } from "react-router";
 import { catalog } from "../src/catalog.ts";
 import { divisions } from "../src/model.ts";
-import { labels, titleFor } from "../src/metadata.ts";
+import { canonicalFor, labels, titleFor } from "../src/metadata.ts";
 import App from "../src/App.tsx";
 import articles from "../src/articles.json" with { type: "json" };
 
@@ -62,13 +62,20 @@ for (const path of [...paths, "/404"]) {
         path.startsWith("/field")),
   );
   const section = path.split("/")[1];
-  const moduleName =
-    (
-      { terms: "policy", privacy: "policy", contact: "request" } as Record<
-        string,
-        string
-      >
-    )[section] || section;
+  const moduleName = path.startsWith("/catalog/product/")
+    ? "beats"
+    : (
+        {
+          terms: "policy",
+          privacy: "policy",
+          contact: "request",
+          catalog: "publicdestinations",
+          photography: "publicdestinations",
+          systems: "publicdestinations",
+          account: "publicdestinations",
+          "work-with-us": "publicdestinations",
+        } as Record<string, string>
+      )[section] || section;
   const chunk = assets.find(
     (name) =>
       name.toLowerCase().startsWith(moduleName + "-") && name.endsWith(".js"),
@@ -84,21 +91,21 @@ for (const path of [...paths, "/404"]) {
       ? '<link rel="modulepreload" href="/assets/' + chunk + '" crossorigin>'
       : "",
     "<title>" + title + "</title>",
-    '<link rel="canonical" href="' + base + path + '">',
+    '<link rel="canonical" href="' + base + canonicalFor(path) + '">',
     '<meta name="description" content="' + desc + '">',
     '<meta property="og:title" content="' + title + '">',
     '<meta property="og:description" content="' + desc + '">',
     '<meta property="og:type" content="' +
       (article ? "article" : "website") +
       '">',
-    '<meta property="og:url" content="' + base + path + '">',
+    '<meta property="og:url" content="' + base + canonicalFor(path) + '">',
     '<meta property="og:image" content="' +
       base +
       "/photos/" +
       (path.startsWith("/work") ? "band-live" : "red-stoop") +
       '.webp">',
     '<meta name="twitter:card" content="summary_large_image">',
-    path.startsWith("/request/") || path === "/404"
+    path.startsWith("/request/") || path === "/404" || path === "/account"
       ? '<meta name="robots" content="noindex">'
       : "",
   ].join("\n");
@@ -115,7 +122,7 @@ writeFileSync(
   "dist/sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     paths
-      .filter((p) => !p.startsWith("/request/"))
+      .filter((p) => !p.startsWith("/request/") && p !== "/account")
       .map((p) => "<url><loc>" + base + p + "</loc></url>")
       .join("\n") +
     "\n</urlset>\n",

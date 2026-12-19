@@ -1,10 +1,26 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation } from "react-router";
-import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  X,
+  House,
+  Briefcase,
+  ShoppingBag,
+  Workflow,
+  UserRound,
+} from "lucide-react";
 import { divisions } from "./model";
 import { Brand, Missing, icons } from "./ui";
 import Home from "./pages/Home";
-import { titleFor } from "./metadata";
+import { canonicalFor, titleFor } from "./metadata";
 
 const Services = lazy(() => import("./pages/Services")),
   Request = lazy(() => import("./pages/Request")),
@@ -16,10 +32,16 @@ const Services = lazy(() => import("./pages/Services")),
   Careers = lazy(() => import("./pages/Careers")),
   Lab = lazy(() => import("./pages/Lab")),
   Field = lazy(() => import("./pages/Field")),
-  Policy = lazy(() => import("./pages/Policy"));
+  Policy = lazy(() => import("./pages/Policy")),
+  PublicDestinations = lazy(() => import("./pages/PublicDestinations"));
 const pages = {
   Work: "/work",
-  Beats: "/beats",
+  Home: "/",
+  Photography: "/photography",
+  Catalog: "/catalog",
+  Systems: "/systems",
+  Account: "/account",
+  "Work with us": "/work-with-us",
   About: "/about",
   Journal: "/journal",
   Academy: "/academy",
@@ -28,6 +50,72 @@ const pages = {
   "The Field": "/field",
   Contact: "/contact",
 };
+const menuGroups = [
+  {
+    title: "Explore",
+    links: [
+      ["Home", "/"],
+      ["Work", "/work"],
+      ["Photography", "/photography"],
+      ["Catalog", "/catalog"],
+    ],
+  },
+  {
+    title: "Create",
+    links: [
+      ["Services", "/services"],
+      ["Systems", "/systems"],
+      ["Start a project", "/request/custom"],
+    ],
+  },
+  {
+    title: "Develop",
+    links: [
+      ["Lab", "/lab"],
+      ["Academy", "/academy"],
+      ["Journal", "/journal"],
+      ["The Field", "/field"],
+    ],
+  },
+  {
+    title: "Connect",
+    links: [
+      ["About", "/about"],
+      ["Work with us", "/work-with-us"],
+      ["Careers", "/careers"],
+      ["Contact", "/contact"],
+      ["Account", "/account"],
+    ],
+  },
+] as const;
+
+function MobileNav() {
+  const { pathname } = useLocation();
+  const items = [
+    { label: "Home", to: "/", Icon: House },
+    { label: "Work", to: "/work", Icon: Briefcase },
+    { label: "Catalog", to: "/catalog", Icon: ShoppingBag },
+    { label: "Systems", to: "/systems", Icon: Workflow },
+    { label: "Account", to: "/account", Icon: UserRound },
+  ];
+  return (
+    <nav className="mobile-nav" aria-label="Mobile primary">
+      {items.map(({ label, to, Icon }) => {
+        const current =
+          pathname === to ||
+          (to !== "/" && pathname.startsWith(to + "/")) ||
+          (to === "/work" && pathname === "/photography") ||
+          (to === "/catalog" && pathname === "/beats");
+        return (
+          <Link key={to} to={to} aria-current={current ? "page" : undefined}>
+            <Icon size={19} aria-hidden="true" />
+            <span>{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 function Header() {
   const [menu, toggle] = useState("");
   useEffect(() => {
@@ -53,6 +141,9 @@ function Header() {
         <div className="wrap row">
           <Brand />
           <nav className="nav" aria-label="Primary">
+            <NavLink to="/" end>
+              Home
+            </NavLink>
             <NavLink to="/work">Work</NavLink>
             <div className="nav-services">
               <NavLink to="/services">Services</NavLink>
@@ -60,12 +151,15 @@ function Header() {
                 aria-label="Service divisions"
                 id="divisions"
                 aria-expanded={menu === "divisions"}
+                aria-controls={
+                  menu === "divisions" ? "division-popup" : undefined
+                }
                 onClick={() => toggle(menu === "divisions" ? "" : "divisions")}
               >
                 <ChevronDown size={15} />
               </button>
               {menu === "divisions" && (
-                <div className="popup divisions">
+                <div className="popup divisions" id="division-popup">
                   {divisions.map((d) => {
                     const Icon = icons[d];
                     return (
@@ -81,7 +175,7 @@ function Header() {
                 </div>
               )}
             </div>
-            <NavLink to="/beats">Beats</NavLink>
+            <NavLink to="/catalog">Catalog</NavLink>
             <NavLink to="/about">About</NavLink>
           </nav>
           <div className="tools">
@@ -93,6 +187,7 @@ function Header() {
               id="menu"
               aria-label={menu === "menu" ? "Close menu" : "Open menu"}
               aria-expanded={menu === "menu"}
+              aria-controls={menu === "menu" ? "expanded-menu" : undefined}
               onClick={() => toggle(menu === "menu" ? "" : "menu")}
             >
               {menu === "menu" ? (
@@ -111,42 +206,36 @@ function Header() {
               )}
             </button>
             {menu === "menu" && (
-              <nav className="popup" aria-label="Explore">
-                <Link to="/request/custom">
-                  Start a project <ArrowUpRight />
-                </Link>
-                <Link to="/work">
-                  Work <ArrowUpRight />
-                </Link>
-                <Link to="/services">
-                  Services <ArrowUpRight />
-                </Link>
-                <Link to="/beats">
-                  Beats <ArrowUpRight />
-                </Link>
-                <Link to="/about">
-                  About <ArrowUpRight />
-                </Link>
-                <div className="menu-secondary">
-                  {Object.entries(pages)
-                    .filter(
-                      ([label]) =>
-                        label !== "Work" &&
-                        label !== "About" &&
-                        label !== "Beats",
-                    )
-                    .map(([name, to]) => (
-                      <Link key={to} to={to}>
+              <nav
+                className="popup grouped-menu"
+                id="expanded-menu"
+                aria-label="Explore"
+              >
+                {menuGroups.map(({ title, links }) => (
+                  <section key={title} aria-label={title}>
+                    <h2>{title}</h2>
+                    {links.map(([name, to]) => (
+                      <NavLink key={to} to={to} end={to === "/"}>
                         {name}
-                      </Link>
+                        <ArrowUpRight aria-hidden="true" />
+                      </NavLink>
                     ))}
-                </div>
+                  </section>
+                ))}
               </nav>
             )}
           </div>
         </div>
       </header>
-      {menu && <div className="dismiss" onClick={() => toggle("")} />}
+      {menu && (
+        <div
+          className="dismiss"
+          onClick={() => {
+            document.getElementById(menu)?.focus();
+            toggle("");
+          }}
+        />
+      )}
     </>
   );
 }
@@ -213,7 +302,10 @@ export default function App() {
   useEffect(() => {
     document.title = titleFor(pathname);
     const canonical = document.querySelector("link[rel=canonical]");
-    canonical?.setAttribute("href", "https://www.intervised.com" + pathname);
+    canonical?.setAttribute(
+      "href",
+      "https://www.intervised.com" + canonicalFor(pathname),
+    );
     if (location.hash === "#founders")
       document.getElementById("founders")?.scrollIntoView();
     else window.scrollTo(0, 0);
@@ -238,7 +330,21 @@ export default function App() {
             <Route path="services/:slug?" element={<Services />} />
             <Route path="request/:slug" element={<Request key={pathname} />} />
             <Route path="contact" element={<Request key="contact" />} />
-            <Route path="beats" element={<Beats />} />
+            <Route
+              path="beats"
+              element={<Navigate replace to="/catalog/product/step-dad" />}
+            />
+            <Route path="catalog/product/step-dad" element={<Beats />} />
+            {[
+              "catalog",
+              "catalog/beats",
+              "photography",
+              "systems",
+              "account",
+              "work-with-us",
+            ].map((path) => (
+              <Route key={path} path={path} element={<PublicDestinations />} />
+            ))}
             <Route path="work/:slug?" element={<Work />} />
             <Route path="about" element={<About />} />
             <Route path="journal/:slug?" element={<Journal />} />
@@ -253,6 +359,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
+      <MobileNav />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand, Play } from "lucide-react";
 import { Kicker, Modal } from "./ui";
+import { Link } from "react-router";
 
 import { photos } from "./portfolio";
 
@@ -97,7 +98,13 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
   );
 }
 
-export function Gallery({ home = false }: { home?: boolean }) {
+export function Gallery({
+  home = false,
+  editorial = false,
+}: {
+  home?: boolean;
+  editorial?: boolean;
+}) {
   const [current, set] = useState<number | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
@@ -115,29 +122,47 @@ export function Gallery({ home = false }: { home?: boolean }) {
       <Kicker>Intervised photography</Kicker>
       <div className="row section-title">
         <Title>
-          Behind the <em>work</em>
+          {editorial ? (
+            "Photography"
+          ) : (
+            <>
+              Behind the <em>work</em>
+            </>
+          )}
         </Title>
-        <div className="photo-controls">
-          <button
-            type="button"
-            aria-label="Scroll photos left"
-            onClick={() => scroll(-1)}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <button
-            type="button"
-            aria-label="Scroll photos right"
-            onClick={() => scroll(1)}
-          >
-            <ArrowRight size={18} />
-          </button>
-        </div>
+        {!editorial && (
+          <div className="photo-controls">
+            <button
+              type="button"
+              aria-label="Scroll photos left"
+              onClick={() => scroll(-1)}
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll photos right"
+              onClick={() => scroll(1)}
+            >
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
       </div>
-      <div className="frames scroll-frames" ref={strip}>
+      {editorial && (
+        <p className="lead">
+          Portraits, performances and the spaces where the work happens.
+        </p>
+      )}
+      <div
+        className={
+          editorial ? "frames editorial-frames" : "frames scroll-frames"
+        }
+        ref={strip}
+      >
         {photos.map(({ id, title, alt, position }, i) => (
           <div className="archive-item" key={id}>
-            {i === 2 && (
+            {!editorial && i === 2 && (
               <button
                 className="frame clip-tile"
                 aria-haspopup="dialog"
@@ -175,6 +200,11 @@ export function Gallery({ home = false }: { home?: boolean }) {
           </div>
         ))}
       </div>
+      {!editorial && (
+        <Link className="text-link gallery-link" to="/photography">
+          Explore photography <ArrowRight aria-hidden="true" />
+        </Link>
+      )}
       {clipOpen && (
         <Modal label="Gallery session clip" onClose={() => setClipOpen(false)}>
           <p className="modal-heading">Gallery session clip</p>

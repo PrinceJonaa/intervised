@@ -34,6 +34,9 @@ export default function Beats() {
   }
   return (
     <div className="wrap page">
+      <Link className="text-link" to="/catalog/beats">
+        All beat packs
+      </Link>
       <div className="beat-layout">
         <div className="beat-info">
           <Kicker>Instrumentals</Kicker>

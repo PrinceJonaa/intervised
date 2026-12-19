@@ -64,7 +64,7 @@ export default function Home() {
           </div>
           <Cards items={catalog.slice(0, 4)} />
         </section>
-        <Link className="home-beats" to="/beats">
+        <Link className="home-beats" to="/catalog/product/step-dad">
           <img src={beatPack.artwork} alt="" loading="lazy" />
           <div>
             <Kicker>Beat pack</Kicker>
@@ -79,8 +79,8 @@ export default function Home() {
             <Kicker>How we work</Kicker>
             <h2>{films.studio.title}</h2>
             <p>
-              See one Black Boy Band portrait go from the camera original to
-              the finished edit, then explore the band’s music page.
+              See one Black Boy Band portrait go from the camera original to the
+              finished edit, then explore the band’s music page.
             </p>
           </div>
           <div className="art-link film-card">

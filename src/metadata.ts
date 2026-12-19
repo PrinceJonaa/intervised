@@ -1,7 +1,13 @@
 import { catalog } from "./catalog";
 export const labels: Record<string, string> = {
   "/": "Creative & technical studio in NYC",
-  "/beats": "Step Dad Beats",
+  "/catalog": "Catalog",
+  "/catalog/beats": "Beats",
+  "/catalog/product/step-dad": "Step Dad Beats",
+  "/photography": "Photography",
+  "/systems": "Systems",
+  "/account": "Account",
+  "/work-with-us": "Work with us",
   "/work": "Selected work",
   "/work/heartz4sale": "Heartz4Sale",
   "/work/black-boy-band": "Black Boy Band",
@@ -26,6 +32,9 @@ export const labels: Record<string, string> = {
   "/field/care": "Care",
   "/field/enough": "Enough",
 };
+export function canonicalFor(path: string) {
+  return path === "/beats" ? "/catalog/product/step-dad" : path;
+}
 export function titleFor(path: string) {
   if (path === "/") return "Intervised — " + labels["/"];
   const slug = path.split("/").pop() || "";

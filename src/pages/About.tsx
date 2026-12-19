@@ -24,7 +24,7 @@ export default function About() {
             We work remotely and in person in New York City, depending on the
             project and availability.
           </p>
-          <Button to="/contact">Work with us</Button>
+          <Button to="/work-with-us">Work with us</Button>
         </div>
         <img
           className="wide"
