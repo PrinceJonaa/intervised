@@ -1,6 +1,8 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, Search, MapPin, Clock, X } from "lucide-react";
 import { divisions } from "../model";
+import { serviceProof } from "../proof";
+import { ProofViewer } from "../ProofViewer";
 import {
   Back,
   Button,
@@ -60,7 +62,11 @@ export default function Services() {
             <p className="fine">Pricing by request. {s.terms}</p>
           </div>
           <div className="scope">
-            <ServiceArtwork service={s} />
+            {serviceProof[s.slug] ? (
+              <ProofViewer proof={serviceProof[s.slug]} />
+            ) : (
+              <ServiceArtwork service={s} />
+            )}
             <h2>What’s included</h2>
             <p>{s.deliverable}</p>
             <h3>What we’ll need</h3>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { type Service, path } from "./model";
 import { films, type Film } from "./films";
+import { serviceProof } from "./proof";
 export { catalog } from "./catalog";
 export const icons = {
   Audio: AudioLines,
@@ -88,6 +89,7 @@ const servicePhotos: Record<string, string> = {
   "landing-page": "band-stoop",
 };
 export function servicePhoto(division: Service["division"], slug: string) {
+  if (serviceProof[slug]) return serviceProof[slug].poster;
   const name =
     servicePhotos[slug] ??
     (division === "Audio"

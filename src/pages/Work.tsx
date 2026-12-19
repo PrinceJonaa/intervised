@@ -5,6 +5,8 @@ import { featuredProjects } from "../portfolio";
 import { films } from "../films";
 import { Projects } from "../Projects";
 import { Gallery } from "../Photos";
+import { projectProof } from "../proof";
+import { ProofViewer } from "../ProofViewer";
 const work = [
   [
     "studio-signal",
@@ -54,6 +56,9 @@ export default function Work() {
               </div>
             )}
             <h2>About the project</h2>
+            {projectProof[client.slug] && (
+              <ProofViewer proof={projectProof[client.slug]} />
+            )}
             <p>{client.detail}</p>
             <a className="text-link" href={client.link}>
               Visit the project site <ArrowUpRight size={18} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Expand, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Expand, Pause, Play } from "lucide-react";
 import { Kicker, Modal } from "./ui";
 import { Link } from "react-router";
 
@@ -108,8 +108,82 @@ export function Gallery({
   const [current, set] = useState<number | null>(null);
   const [clipOpen, setClipOpen] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
+  const [auto, setAuto] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [interacting, setInteracting] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const direction = useRef(1);
+  useEffect(() => {
+    if (!home || editorial) return;
+    const row = strip.current;
+    if (!row) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (
+      navigator as Navigator & {
+        connection?: EventTarget & { saveData?: boolean };
+      }
+    ).connection;
+    const allowedNow = () => !motion.matches && !connection?.saveData;
+    setAuto(allowedNow());
+    const update = () => {
+      setAllowed(allowedNow() && !document.hidden);
+      if (!allowedNow()) setAuto(false);
+    };
+    update();
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.35),
+      { threshold: [0, 0.35, 1] },
+    );
+    observer.observe(row);
+    motion.addEventListener("change", update);
+    connection?.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", update);
+      connection?.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [home, editorial]);
+  const moving =
+    auto &&
+    allowed &&
+    inView &&
+    !interacting &&
+    !focused &&
+    current === null &&
+    !clipOpen;
+  useEffect(() => {
+    if (!moving || !strip.current) return;
+    const row = strip.current;
+    let id = 0,
+      last = 0,
+      position = row.scrollLeft;
+    const tick = (now: number) => {
+      if (last) {
+        const max = row.scrollWidth - row.clientWidth;
+        position += direction.current * Math.min(now - last, 32) * 0.023;
+        if (position >= max) {
+          position = max;
+          direction.current = -1;
+        }
+        if (position <= 0) {
+          position = 0;
+          direction.current = 1;
+        }
+        row.scrollLeft = position;
+      }
+      last = now;
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [moving]);
   const Title = home ? "h2" : "h1";
   function scroll(direction: number) {
+    setAuto(false);
     const row = strip.current;
     if (!row) return;
     const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -156,9 +230,18 @@ export function Gallery({
       )}
       <div
         className={
-          editorial ? "frames editorial-frames" : "frames scroll-frames"
+          editorial
+            ? "frames editorial-frames"
+            : "frames scroll-frames" + (moving ? " auto-motion" : "")
         }
         ref={strip}
+        onMouseEnter={() => setInteracting(true)}
+        onMouseLeave={() => setInteracting(false)}
+        onTouchStart={() => setAuto(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+        }}
       >
         {photos.map(({ id, title, alt, position }, i) => (
           <div className="archive-item" key={id}>
@@ -201,9 +284,26 @@ export function Gallery({
         ))}
       </div>
       {!editorial && (
-        <Link className="text-link gallery-link" to="/photography">
-          Explore photography <ArrowRight aria-hidden="true" />
-        </Link>
+        <div className="gallery-actions">
+          <Link className="text-link gallery-link" to="/photography">
+            Explore photography <ArrowRight aria-hidden="true" />
+          </Link>
+          {home && allowed && (
+            <button
+              type="button"
+              className="gallery-motion-toggle"
+              aria-label={
+                auto
+                  ? "Pause automatic photography scroll"
+                  : "Play automatic photography scroll"
+              }
+              onClick={() => setAuto(!auto)}
+            >
+              {auto ? <Pause size={17} /> : <Play size={17} />}
+              <span>{auto ? "Pause" : "Play"}</span>
+            </button>
+          )}
+        </div>
       )}
       {clipOpen && (
         <Modal label="Gallery session clip" onClose={() => setClipOpen(false)}>
