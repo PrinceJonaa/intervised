@@ -119,6 +119,40 @@ test("Private review authorization and stale writes", async (t) => {
   );
   assert.equal((await review(list)).status, 403);
   await db.prepare("INSERT INTO academy_reviewers VALUES ('tester',1)").run();
+  const assign = {
+    action: "assign",
+    id: crypto.randomUUID(),
+    label: "Member B",
+    title: "Review mix",
+    details: "Listen on headphones",
+  };
+  assert.equal((await workspace(assign)).status, 403);
+  await db
+    .prepare(
+      "INSERT INTO assignment_grants VALUES ('tester','other','Member B')",
+    )
+    .run();
+  assert.equal((await workspace({ ...assign, label: "Unknown" })).status, 409);
+  const created = await workspace(assign);
+  assert.equal(created.status, 200);
+  const queueData = (await created.json()) as { tasks: { title: string }[] };
+  assert.deepEqual(
+    queueData.tasks.map((t) => t.title),
+    ["Review mix"],
+  );
+  assert.equal((await workspace(assign)).status, 409);
+  assert.equal(
+    (
+      await db
+        .prepare(
+          "SELECT principal FROM workspace_items WHERE title='Review mix'",
+        )
+        .first()
+    )?.principal,
+    "other",
+  );
+  await db.prepare("DELETE FROM assignment_grants").run();
+  assert.equal((await workspace({ action: "team" })).status, 403);
   assert.equal((await review(list, "b".repeat(64))).status, 403);
   assert.equal((await review(list, token, "https://example.org")).status, 403);
   const queue = (await (await review(list)).json()) as { items: object[] };

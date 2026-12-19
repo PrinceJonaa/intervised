@@ -99,6 +99,48 @@ async function studioSession(req: Request, env: Env) {
     ]);
     return cookie("", 0);
   }
+  if (action === "team" || action === "assign") {
+    const scope =
+      "SELECT g.manager,g.member,g.label FROM assignment_grants g JOIN member_sessions s ON s.principal=g.manager JOIN studio_members a ON a.principal=g.manager JOIN studio_members b ON b.principal=g.member WHERE a.active=1 AND b.active=1 AND s.digest=? AND s.expires>unixepoch()";
+    if (!(await env.DB.prepare(scope).bind(digest).first()))
+      return reject(403, "Assignment access required.");
+    if (action === "assign") {
+      if (
+        !valid(input.label, 1, 120) ||
+        !valid(input.title, 1, 120) ||
+        !valid(input.details, 1, 2000) ||
+        !valid(input.id, 36, 36) ||
+        !/^[a-f0-9-]{36}$/.test(input.id)
+      )
+        return reject(400, "Check assignment fields.");
+      const id = "task-" + input.id;
+      const [write] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO workspace_items(id,principal,kind,title,details,progress) SELECT ?,member,'Assignments',?,?,'Assigned' FROM (${scope}) WHERE label=? ON CONFLICT DO NOTHING RETURNING id`,
+        ).bind(
+          id,
+          input.title.trim(),
+          input.details.trim(),
+          digest,
+          input.label,
+        ),
+        env.DB.prepare(
+          `INSERT INTO assignment_log(id,manager) SELECT ?,manager FROM (${scope}) WHERE label=? AND changes()=1`,
+        ).bind(id, digest, input.label),
+      ]);
+      if (!write.results.length)
+        return reject(409, "Check the queue before retrying.");
+    }
+    const [people, tasks] = await env.DB.batch([
+      env.DB.prepare(`SELECT label FROM (${scope}) ORDER BY label`).bind(
+        digest,
+      ),
+      env.DB.prepare(
+        `SELECT g.label,w.title,w.details,w.progress,w.id FROM (${scope}) g JOIN workspace_items w ON w.principal=g.member JOIN assignment_log l ON l.id=w.id AND l.manager=g.manager WHERE w.kind='Assignments' ORDER BY l.created DESC,w.id`,
+      ).bind(digest),
+    ]);
+    return response(200, { people: people.results, tasks: tasks.results });
+  }
   if (action === "workspace" || action === "advance") {
     const owner =
       "SELECT s.principal FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1";
@@ -131,12 +173,13 @@ async function studioSession(req: Request, env: Env) {
   }
   if (action === "status") {
     const member = await env.DB.prepare(
-      "SELECT EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
+      "SELECT EXISTS(SELECT 1 FROM assignment_grants g WHERE g.manager=m.principal) AS manager, EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
     )
       .bind(digest)
       .first();
     return response(200, {
       signedIn: !!member,
+      manager: member?.manager === 1,
       reviewer: member?.reviewer === 1,
     });
   }

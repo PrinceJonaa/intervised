@@ -47,3 +47,15 @@ CREATE TABLE IF NOT EXISTS workspace_items (
  CHECK((kind='Assignments')=(progress IS NOT NULL))
 ) STRICT;
 CREATE INDEX IF NOT EXISTS workspace_owner ON workspace_items(principal,kind);
+CREATE TABLE IF NOT EXISTS assignment_grants (
+ manager TEXT NOT NULL REFERENCES studio_members(principal),
+ member TEXT NOT NULL REFERENCES studio_members(principal),
+ label TEXT NOT NULL,
+ PRIMARY KEY(manager,member),
+ UNIQUE(manager,label)
+) STRICT;
+CREATE TABLE IF NOT EXISTS assignment_log (
+ id TEXT PRIMARY KEY REFERENCES workspace_items(id),
+ manager TEXT NOT NULL REFERENCES studio_members(principal),
+ created INTEGER NOT NULL DEFAULT (unixepoch())
+) STRICT;
