@@ -140,3 +140,45 @@ CREATE TABLE IF NOT EXISTS commercial_history (
  PRIMARY KEY(receipt,version)
 ) STRICT;
 CREATE VIEW IF NOT EXISTS commercial_current AS SELECT * FROM commercial_history h WHERE h.version=(SELECT max(version) FROM commercial_history WHERE receipt=h.receipt);
+
+CREATE TABLE IF NOT EXISTS client_grants (
+ receipt TEXT NOT NULL REFERENCES inquiries(receipt),
+ version INTEGER NOT NULL,
+ client TEXT NOT NULL REFERENCES studio_members(principal),
+ sponsor TEXT NOT NULL REFERENCES finance_access(principal),
+ active INTEGER NOT NULL CHECK(active IN (0,1)),
+ recorded INTEGER NOT NULL DEFAULT(unixepoch()),
+ PRIMARY KEY(receipt,version)
+) STRICT;
+CREATE VIEW IF NOT EXISTS current_grants AS SELECT * FROM client_grants g WHERE version=(SELECT max(version) FROM client_grants WHERE receipt=g.receipt);
+CREATE TABLE IF NOT EXISTS square_events (
+ event_id TEXT PRIMARY KEY,
+ payment TEXT NOT NULL,
+ receipt TEXT NOT NULL,
+ version INTEGER NOT NULL,
+ recorded INTEGER NOT NULL DEFAULT(unixepoch()),
+ FOREIGN KEY(receipt,version) REFERENCES commercial_history(receipt,version)
+) STRICT;
+CREATE TABLE IF NOT EXISTS identity_events (
+ id INTEGER PRIMARY KEY, principal TEXT NOT NULL, actor TEXT NOT NULL, operation TEXT NOT NULL, recorded INTEGER NOT NULL DEFAULT(unixepoch())
+) STRICT;
+CREATE TABLE IF NOT EXISTS releases (
+ request_id TEXT NOT NULL REFERENCES photo_requests(id),
+ version INTEGER NOT NULL,
+ editor TEXT NOT NULL,
+ recorded INTEGER NOT NULL DEFAULT(unixepoch()),
+ PRIMARY KEY(request_id,version)
+) STRICT;
+CREATE VIEW IF NOT EXISTS published_images AS SELECT q.* FROM editorial_queue q JOIN releases r ON q.id=r.request_id AND q.version=r.version WHERE q.decision='staged';
+CREATE TABLE IF NOT EXISTS used_assertions (
+ digest TEXT PRIMARY KEY,
+ expires INTEGER NOT NULL
+) STRICT;
+CREATE TABLE IF NOT EXISTS content_versions (
+ slug TEXT NOT NULL, version INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+ operation TEXT NOT NULL CHECK(operation IN ('draft','publish','rollback')),
+ live INTEGER, actor TEXT NOT NULL REFERENCES studio_owners(principal), recorded INTEGER NOT NULL DEFAULT(unixepoch()),
+ PRIMARY KEY(slug,version)
+) STRICT;
+CREATE VIEW IF NOT EXISTS content_head AS SELECT * FROM content_versions v WHERE version=(SELECT max(version) FROM content_versions WHERE slug=v.slug);
+CREATE VIEW IF NOT EXISTS released_posts AS SELECT v.slug,v.kind,v.title,v.body,v.version FROM content_head h JOIN content_versions v ON h.slug=v.slug AND h.live=v.version AND v.operation='publish';

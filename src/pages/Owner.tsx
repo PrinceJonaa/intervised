@@ -1,3 +1,4 @@
+import { Content } from "./Content";
 import { Commerce } from "./Commerce";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
@@ -454,6 +455,7 @@ export default function Owner({
           {tab === "Media" && (
             <>
               {editor && <Editorial />}
+              <Content />
               <h3>My uploads</h3>
               <Clips />
               <PhotoDrafts />

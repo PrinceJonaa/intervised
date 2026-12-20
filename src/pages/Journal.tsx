@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import articles from "../articles.json" with { type: "json" };
 import { Link, useParams } from "react-router";
@@ -15,6 +16,7 @@ export default function Journal() {
         <Kicker>Studio writing</Kicker>
         <h1>Journal</h1>
         <p>Essays on sound, technology and faith.</p>
+        <Releases />
         {entries.map((post, i) => (
           <Link
             key={post.slug}
@@ -54,5 +56,50 @@ export default function Journal() {
       </Markdown>
       <Back to="/journal">Journal</Back>
     </article>
+  );
+}
+
+function Releases() {
+  const [feed, set] = useState<{
+    images: { id: string; alt: string; title: string }[];
+    posts: { slug: string; kind: string; title: string; body: string }[];
+  }>();
+  useEffect(() => {
+    const stop = new AbortController();
+    fetch("/api/releases", { cache: "no-store", signal: stop.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.images) && Array.isArray(data?.posts))
+          set(data);
+      })
+      .catch(() => {});
+    return () => stop.abort();
+  }, []);
+  if (!feed) return null;
+  return (
+    <>
+      {feed.posts.map((x) => (
+        <article
+          key={x.slug}
+          className="rule"
+          style={{ overflowWrap: "anywhere" }}
+        >
+          <Kicker>{x.kind}</Kicker>
+          <h2>{x.title}</h2>
+          <p style={{ whiteSpace: "pre-wrap" }}>{x.body}</p>
+        </article>
+      ))}
+      {feed.images.map((x) => (
+        <figure key={x.id}>
+          <img
+            className="wide"
+            loading="lazy"
+            alt={x.alt}
+            src={"/api/releases?image=" + encodeURIComponent(x.id)}
+          />
+          <figcaption>{x.title}</figcaption>
+        </figure>
+      ))}
+    </>
   );
 }

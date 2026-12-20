@@ -1,4 +1,11 @@
-import { totals, type Deal } from "../src/commercial.ts";
+import { prerequisites } from "../src/commercial.ts";
+import {
+  balances,
+  categories,
+  type Entry,
+  totals,
+  type Deal,
+} from "../src/commercial.ts";
 import type { Env } from "./worker.ts";
 type Input = Record<string, string>;
 function check(ok: unknown, message: string): asserts ok {
@@ -19,20 +26,20 @@ function cents(s: string) {
   const [a, b = ""] = s.split(".");
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
-async function square(env: Env, path: string, body?: object) {
+async function square(env: Env, path: string, body?: object, remove = false) {
   check(
     env.SQUARE_SANDBOX_TOKEN && env.SQUARE_LOCATION,
     "Square Sandbox is not configured.",
   );
   const res = await fetch("https://connect.squareupsandbox.com/v2/" + path, {
-    method: body ? "POST" : "GET",
+    method: remove ? "DELETE" : body ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + env.SQUARE_SANDBOX_TOKEN,
       "Square-Version": "2026-12-16",
       "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
-    redirect: "error",
+    redirect: "manual",
   });
   check(res.ok, "Square Sandbox could not confirm this request.");
   return res.json();
@@ -52,7 +59,10 @@ export async function transition(
     const total = cents(p.total),
       deposit = cents(p.deposit);
     check(total > 0 && deposit <= total, "Check the quote and deposit.");
+    check(!p.allowance || /^\d{1,6}$/.test(p.allowance), "Invalid allowance.");
     return {
+      allowance: Number(p.allowance || 0),
+      used: 0,
       receipt: p.receipt,
       version: (old?.version ?? 0) + 1,
       revision: (old?.revision ?? 0) + 1,
@@ -66,8 +76,19 @@ export async function transition(
   check(old, "Create a quote first.");
   const d = structuredClone(old);
   d.version++;
-  check(!d.cancelled || a === "verify", "This agreement is cancelled.");
+  check(
+    !d.cancelled || a === "verify" || a === "entry",
+    "This agreement is cancelled.",
+  );
+  check(
+    !d.closed || ["verify", "entry", "handoff", "closeLink"].includes(a),
+    "Project closed.",
+  );
   if (a === "cancel") {
+    check(
+      !d.bills.some((b) => b.url && !b.payment && !b.closed),
+      "Close open Square links first.",
+    );
     d.cancelled = field(p.reason);
     return d;
   }
@@ -78,7 +99,95 @@ export async function transition(
   }
   check(d.acceptance, "Record acceptance first.");
   const t = totals(d);
-  if (a === "invoice") {
+  if (a === "resource") {
+    const reference = field(p.reference, 120);
+    const prior = d.resources?.filter((r) => r.reference === reference).at(-1);
+    const state =
+      prior?.state === "Offered"
+        ? "Received"
+        : prior?.state === "Received"
+          ? "Used"
+          : prior
+            ? ""
+            : "Offered";
+    check(
+      !d.ended && state && state === p.state,
+      "Record offer, receipt and use in order.",
+    );
+    (d.resources ??= []).push({
+      reference,
+      state,
+      evidence: field(p.evidence),
+      dependency: prior?.dependency ?? field(p.dependency),
+    });
+  } else if (a === "change") {
+    const kind = p.kind;
+    check(
+      !d.ended && ["Use", "Extra", "Renew", "End"].includes(kind),
+      "Check the service term.",
+    );
+    const units = kind === "End" ? 0 : Number(field(p.units, 6));
+    check(
+      kind === "End" || (Number.isSafeInteger(units) && units > 0),
+      "Enter service units.",
+    );
+    const amount = kind === "Extra" || kind === "Renew" ? cents(p.amount) : 0;
+    const approval = field(p.approval);
+    check(
+      !d.changes?.some((c) => c.approval === approval),
+      "Duplicate evidence.",
+    );
+    if (kind === "Use") {
+      check(
+        (d.used ?? 0) + units <= (d.allowance ?? 0),
+        "No allowance. Approve extra scope first.",
+      );
+      d.used = (d.used ?? 0) + units;
+    } else if (kind === "End") d.ended = true;
+    else {
+      d.allowance = (d.allowance ?? 0) + units;
+      d.total += amount;
+      d.revision++;
+    }
+    (d.changes ??= []).push({
+      kind,
+      units,
+      amount,
+      approval,
+      scope: field(p.scope),
+    });
+  } else if (a === "entry") {
+    const category = field(p.category, 40) as Entry["category"];
+    const reference = field(p.reference, 120);
+    check(
+      categories.includes(category) &&
+        !d.entries?.some((e) => e.reference === reference),
+      "Unknown category or duplicate reference.",
+    );
+    const amount = cents(p.amount);
+    check(amount > 0, "Enter a positive amount.");
+    (d.entries ??= []).push({
+      category,
+      amount,
+      evidence: field(p.evidence),
+      reference,
+    });
+    const b = balances(d);
+    if (category.endsWith("proposal") || category === "Restricted")
+      check(b.available >= 0, "This exceeds uncommitted collections.");
+    if (category === "Earned")
+      check(b.earned! <= d.total, "Check earned amount.");
+    if (category === "Chargeback")
+      check(b.reversed <= t.net, "Check collection amount.");
+  } else if (a === "handoff") {
+    check(d.delivery && !d.handoff, "Record delivery before handoff.");
+    d.handoff = {
+      artifacts: field(p.artifacts),
+      rights: field(p.rights),
+      instructions: field(p.instructions),
+      operator: field(p.operator, 200),
+    };
+  } else if (a === "invoice") {
     const amount = cents(p.amount);
     check(
       amount > 0 && amount <= d.total - t.invoiced,
@@ -97,19 +206,55 @@ export async function transition(
       refund: 0,
     });
   } else if (a === "book") {
-    check(t.net >= d.deposit, "Verify the deposit before booking.");
+    check(!d.ended, "Term ended.");
     check(
-      !d.delivery &&
+      t.net - balances(d).reversed >= d.deposit,
+      "Verify the deposit before booking.",
+    );
+    check(
+      !d.started &&
+        !d.delivery &&
         Date.parse(p.end) > Date.parse(p.start) &&
         p.start.endsWith("Z") &&
         p.end.endsWith("Z"),
       "Check booking times.",
     );
+    delete d.readiness;
     d.start = new Date(p.start).toISOString();
     d.end = new Date(p.end).toISOString();
     d.project = field(p.project, 150);
+  } else if (a === "ready") {
+    check(d.project && !d.delivery && !d.ended, "Book active work first.");
+    d.readiness = Object.fromEntries(
+      prerequisites.map((k) => [k, field(p[k], 400)]),
+    );
+    delete d.blocked;
+  } else if (a === "block") {
+    check(d.project && !d.delivery, "Choose active work.");
+    d.blocked = field(p.reason);
+    delete d.readiness;
+  } else if (a === "startWork") {
+    check(
+      d.readiness &&
+        !d.started &&
+        !d.delivery &&
+        !d.ended &&
+        !d.blocked &&
+        t.net - balances(d).reversed >= d.deposit,
+      "Confirm readiness and deposit first.",
+    );
+    d.started = new Date().toISOString();
+  } else if (a === "verifyDelivery") {
+    check(d.delivery && !d.verified, "Record delivery first.");
+    d.verified = field(p.evidence);
+  } else if (a === "closeProject") {
+    check(d.verified, "Verify delivery first.");
+    d.closed = new Date().toISOString();
   } else if (a === "deliver") {
-    check(d.project && !d.delivery, "Book a project first.");
+    check(
+      d.project && d.started && d.readiness && !d.blocked && !d.delivery,
+      "Start ready work first.",
+    );
     d.delivery = field(p.delivery);
   } else {
     const b = d.bills.find((x) => x.number === p.number);
@@ -132,8 +277,26 @@ export async function transition(
         l?.order_id && l.url?.startsWith("https://"),
         "Incomplete Square response.",
       );
+      b.linkId = l.id;
       b.order = l.order_id;
       b.url = l.url;
+    } else if (a === "closeLink") {
+      check(
+        b.url && !b.payment && !b.closed && b.linkId,
+        "Check this link in Square first.",
+      );
+      const closed = await api(
+        env,
+        "online-checkout/payment-links/" + encodeURIComponent(b.linkId),
+        undefined,
+        true,
+      );
+      check(
+        closed?.id === b.linkId && closed.cancelled_order_id === b.order,
+        "Could not confirm closure.",
+      );
+      b.closed = true;
+      delete b.url;
     } else if (a === "verify") {
       const id = field(p.payment, 100);
       check(
@@ -184,7 +347,7 @@ export async function mirror(d: Deal, env: Env) {
       ".supabase.co/rest/v1/studio_commercial_versions",
     {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       headers: {
         apikey: env.REPORTING_SECRET,
         "Content-Type": "application/json",

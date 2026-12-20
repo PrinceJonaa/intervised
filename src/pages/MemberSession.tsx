@@ -3,6 +3,7 @@ import { Assignments } from "./Assignments";
 import { Workspace } from "./Workspace";
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
+const Client = lazy(() => import("./Client"));
 const Owner = lazy(() => import("./Owner"));
 export function MemberSession() {
   const [owner, own] = useState(false);
@@ -11,7 +12,7 @@ export function MemberSession() {
   const [state, set] = useState<"guest" | "member" | "reviewer">("guest");
   const [busy, wait] = useState(false),
     [notice, say] = useState("");
-  async function change() {
+  async function change(all = false) {
     const logout = state !== "guest";
     wait(true);
     try {
@@ -26,7 +27,7 @@ export function MemberSession() {
         return response.json();
       };
       if (logout) {
-        const result = await call("logout");
+        const result = await call(all ? "revokeSessions" : "logout");
         if (result.signedIn !== false) throw Error();
         set("guest");
         say("Studio session ended.");
@@ -80,7 +81,17 @@ export function MemberSession() {
           {state !== "guest" && !busy && <Workspace />}
         </>
       )}
-      <button className="button" disabled={busy} onClick={change}>
+      {state !== "guest" && !busy && (
+        <>
+          <Suspense fallback={null}>
+            <Client />
+          </Suspense>
+          <button className="button" onClick={() => change(true)}>
+            Sign out all studio sessions
+          </button>
+        </>
+      )}
+      <button className="button" disabled={busy} onClick={() => change()}>
         {state === "guest"
           ? "Continue with studio account"
           : "Sign out of studio"}

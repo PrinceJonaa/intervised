@@ -1,6 +1,7 @@
+import { prerequisites } from "../commercial";
 import { createPortal } from "react-dom";
 import { useState, type FormEvent } from "react";
-import { totals, type Deal } from "../commercial";
+import { balances, categories, totals, type Deal } from "../commercial";
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     n / 100,
@@ -11,7 +12,12 @@ type Version = {
   action: string;
   recorded: number;
 };
-type Result = { history: Version[]; sandbox: boolean; reporting: boolean };
+type Result = {
+  grant?: { client: string; active: number; version: number };
+  history: Version[];
+  sandbox: boolean;
+  reporting: boolean;
+};
 export function Commerce({
   messages,
   projects,
@@ -24,7 +30,8 @@ export function Commerce({
     [busy, wait] = useState(false),
     [note, say] = useState("");
   const d = result?.history[0]?.snapshot,
-    t = d && totals(d);
+    t = d && totals(d),
+    b = d && balances(d);
   async function run(step: string, fields: object = {}) {
     wait(true);
     say("");
@@ -37,6 +44,7 @@ export function Commerce({
           ...fields,
           action: "owner",
           operation: "commercial",
+          grantVersion: result?.grant?.version ?? 0,
           step,
           receipt: id,
           version: d?.version ?? 0,
@@ -190,6 +198,225 @@ export function Commerce({
                 {money(t.outstanding)} · Received {money(t.received)} · Refunded{" "}
                 {money(t.refunded)} · Net collected {money(t.net)}
               </p>
+              {d.acceptance && !d.cancelled && (
+                <details>
+                  <summary>Service term and enabling resources</summary>
+                  <p>
+                    {d.used ?? 0} of {d.allowance ?? 0} units used ·{" "}
+                    {d.ended ? "Ended" : "Active"}
+                  </p>
+                  {d.changes?.map((c) => (
+                    <p key={c.approval}>
+                      {c.kind} · {c.scope} · {c.units} units · {money(c.amount)}{" "}
+                      · {c.approval}
+                    </p>
+                  ))}
+                  {!d.ended && (
+                    <form onSubmit={submit("change")}>
+                      <label>
+                        Term action
+                        <select name="kind">
+                          <option>Use</option>
+                          <option>Extra</option>
+                          <option>Renew</option>
+                          <option>End</option>
+                        </select>
+                      </label>
+                      <label>
+                        Agreed scope and dates
+                        <textarea required name="scope" />
+                      </label>
+                      <label>
+                        Units
+                        <input name="units" type="number" min="0" />
+                      </label>
+                      <label>
+                        Approved extra or renewal USD
+                        <input name="amount" defaultValue="0" />
+                      </label>
+                      <label>
+                        Signed approval or usage reference
+                        <input required name="approval" />
+                      </label>
+                      <button className="button">Record term action</button>
+                    </form>
+                  )}
+                  {d.resources?.map((r) => (
+                    <p key={r.reference + r.state}>
+                      {r.reference} · {r.state} · {r.dependency} · {r.evidence}
+                    </p>
+                  ))}
+                  {!d.ended && (
+                    <form onSubmit={submit("resource")}>
+                      <label>
+                        Resource reference
+                        <input name="reference" required />
+                      </label>
+                      <label>
+                        Capability and missing dependency
+                        <input name="dependency" />
+                      </label>
+                      <label>
+                        Resource status
+                        <select name="state">
+                          <option>Offered</option>
+                          <option>Received</option>
+                          <option>Used</option>
+                        </select>
+                      </label>
+                      <label>
+                        Authorization and evidence
+                        <textarea required name="evidence" />
+                      </label>
+                      <button className="button">Record resource</button>
+                    </form>
+                  )}
+                </details>
+              )}
+              {d.acceptance && (
+                <details>
+                  <summary>Project messages and files</summary>
+                  {d.thread?.map((x) => (
+                    <p key={x.version}>
+                      {x.by} · v{x.version} · {x.note} {x.file?.title}
+                    </p>
+                  ))}
+                  {!d.cancelled && (
+                    <>
+                      <form onSubmit={submit("message")}>
+                        <label>
+                          Client update
+                          <textarea required name="note" />
+                        </label>
+                        <button className="button">Add update</button>
+                      </form>
+                      <form onSubmit={submit("shareFile")}>
+                        <label>
+                          File ID from My uploads
+                          <input name="checksum" required />
+                        </label>
+                        <label>
+                          Version notes and agreed license
+                          <textarea name="note" required />
+                        </label>
+                        <button className="button">
+                          Share clip with client
+                        </button>
+                      </form>
+                    </>
+                  )}
+                </details>
+              )}
+              {d.acceptance && b && (
+                <details>
+                  <summary>Collections, obligations and proposals</summary>
+                  <p>
+                    Remaining under terms {money(b.remaining)} · Earned{" "}
+                    {b.earned === null ? "unknown" : money(b.earned)} · Direct
+                    costs {money(b.cost)} · Reversals {money(b.reversed)}
+                  </p>
+                  <p>
+                    Restricted {money(b.restricted)} · Obligations{" "}
+                    {money(b.owed)} · Proposed {money(b.proposed)} · Uncommitted{" "}
+                    {money(b.available)}
+                  </p>
+                  <p>
+                    Agreement estimates only. Proposals move no money.
+                    Contributions confer no rights or debt.
+                  </p>
+                  {d.entries?.map((e) => (
+                    <p key={e.reference}>
+                      {e.category} · {money(e.amount)} · {e.reference} ·{" "}
+                      {e.evidence}
+                    </p>
+                  ))}
+                  <form onSubmit={submit("entry")}>
+                    <label>
+                      Record type
+                      <select name="category">
+                        {categories.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Value in USD
+                      <input name="amount" required inputMode="decimal" />
+                    </label>
+                    <label>
+                      Unique reference
+                      <input name="reference" required />
+                    </label>
+                    <label>
+                      Parties, terms and evidence
+                      <textarea name="evidence" required />
+                    </label>
+                    <button className="button">Record evidence</button>
+                  </form>
+                </details>
+              )}
+              {d.delivery &&
+                !d.cancelled &&
+                (d.handoff ? (
+                  <p>
+                    Handoff for {d.handoff.operator} ·{" "}
+                    {d.handoff.restore || "Restore unverified"}
+                  </p>
+                ) : (
+                  <details>
+                    <summary>Prepare client handoff</summary>
+                    <form onSubmit={submit("handoff")}>
+                      <label>
+                        Agreed artifacts
+                        <textarea name="artifacts" required />
+                      </label>
+                      <label>
+                        Ownership and licensing
+                        <textarea name="rights" required />
+                      </label>
+                      <label>
+                        Transfer and restore instructions without secrets
+                        <textarea name="instructions" required />
+                      </label>
+                      <label>
+                        Alternate operator account
+                        <input name="operator" required />
+                      </label>
+                      <button className="button">
+                        Share handoff with client
+                      </button>
+                    </form>
+                  </details>
+                ))}
+              <details>
+                <summary>Client workspace access</summary>
+                {result.grant?.active ? (
+                  <>
+                    <p>Shared with {result.grant.client}</p>
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() =>
+                        run("revoke", { client: result.grant?.client })
+                      }
+                    >
+                      Revoke access
+                    </button>
+                  </>
+                ) : (
+                  <form onSubmit={submit("grant")}>
+                    <label>
+                      Verified client account ID
+                      <input name="client" required maxLength={200} />
+                    </label>
+                    <p>
+                      Shares the full agreement history, files and future
+                      revisions for 30 days. Verify the account first.
+                    </p>
+                    <button className="button">Share agreement</button>
+                  </form>
+                )}
+              </details>
               {d.start && (
                 <p>
                   {projects.find((p) => p.id === d.project)?.title} ·{" "}
@@ -236,7 +463,9 @@ export function Commerce({
                     </>
                   ) : (
                     !d.cancelled &&
-                    (b.url ? (
+                    (b.closed ? (
+                      <p>Checkout closed</p>
+                    ) : b.url ? (
                       <a
                         className="text-link"
                         href={b.url}
@@ -254,6 +483,15 @@ export function Commerce({
                         Create test checkout
                       </button>
                     ))
+                  )}
+                  {b.linkId && b.url && !b.payment && !d.cancelled && (
+                    <button
+                      className="button"
+                      disabled={!result.sandbox}
+                      onClick={() => run("closeLink", { number: b.number })}
+                    >
+                      Close sandbox link
+                    </button>
                   )}
                   {b.order && (
                     <form onSubmit={submit("verify")}>
@@ -299,7 +537,8 @@ export function Commerce({
                       <button className="button">Record invoice</button>
                     </form>
                   )}
-                  {!d.delivery &&
+                  {!d.started &&
+                    !d.delivery &&
                     (t.net < d.deposit ? (
                       <p>
                         Booking awaits {money(d.deposit - t.net)} in verified
@@ -343,6 +582,61 @@ export function Commerce({
                       </form>
                     ))}
                   {d.project && !d.delivery && (
+                    <section>
+                      <h3>Readiness</h3>
+                      {d.blocked && <p>Blocked · {d.blocked}</p>}
+                      {!d.readiness ? (
+                        <form onSubmit={submit("ready")}>
+                          {prerequisites.map((k) => (
+                            <label key={k}>
+                              {k} evidence
+                              <input name={k} maxLength={400} required />
+                            </label>
+                          ))}
+                          <button className="button">
+                            Confirm prerequisites
+                          </button>
+                        </form>
+                      ) : !d.started ? (
+                        <button
+                          className="button"
+                          onClick={() => run("startWork")}
+                        >
+                          Start work
+                        </button>
+                      ) : (
+                        <p>In progress</p>
+                      )}
+                      {!d.blocked && (
+                        <form onSubmit={submit("block")}>
+                          <label>
+                            Missing prerequisite and responsible person
+                            <input name="reason" required />
+                          </label>
+                          <button className="button">Mark blocked</button>
+                        </form>
+                      )}
+                    </section>
+                  )}
+                  {d.delivery && !d.verified && (
+                    <form onSubmit={submit("verifyDelivery")}>
+                      <label>
+                        Verification evidence
+                        <input required name="evidence" />
+                      </label>
+                      <button className="button">Verify delivery</button>
+                    </form>
+                  )}
+                  {d.verified && !d.closed && (
+                    <button
+                      className="button"
+                      onClick={() => run("closeProject")}
+                    >
+                      Close verified project
+                    </button>
+                  )}
+                  {d.closed && <p>Closed · {d.closed}</p>}
+                  {d.started && !d.blocked && !d.delivery && (
                     <form onSubmit={submit("deliver")}>
                       <label>
                         Delivered work and handoff reference
@@ -357,8 +651,8 @@ export function Commerce({
                 <details>
                   <summary>Cancel agreement</summary>
                   <p>
-                    Close external links and handle refunds separately in
-                    Square. This only cancels the studio record.
+                    Close outstanding test links before cancelling. Refunds
+                    require separate action in Square.
                   </p>
                   <form onSubmit={submit("cancel")}>
                     <label>
@@ -394,6 +688,15 @@ export function Commerce({
               <label>
                 Scope and deliverables
                 <textarea required name="scope" defaultValue={d?.scope} />
+              </label>
+              <label>
+                Included service units
+                <input
+                  type="number"
+                  min="0"
+                  name="allowance"
+                  defaultValue={d?.allowance ?? 0}
+                />
               </label>
               <label>
                 Total USD

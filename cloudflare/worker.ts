@@ -1,3 +1,10 @@
+import {
+  content,
+  supabaseIdentity,
+  client,
+  webhook,
+  published,
+} from "./e05.ts";
 import { transition, mirror } from "./commercial.ts";
 import type { Deal } from "../src/commercial.ts";
 import { catalog } from "../src/catalog.ts";
@@ -9,6 +16,12 @@ type Statement = {
   first(): Promise<Record<string, unknown> | null>;
 };
 export type Env = {
+  AUTH_REF?: string;
+  AUTH_PUBLISHABLE?: string;
+  SQUARE_WEBHOOK_URL?: string;
+  SQUARE_WEBHOOK_KEY?: string;
+  SQUARE_MERCHANT?: string;
+  PREVIEW_RELEASES?: string;
   SQUARE_SANDBOX_TOKEN?: string;
   SQUARE_LOCATION?: string;
   REPORTING_REF?: string;
@@ -105,11 +118,38 @@ async function studioSession(req: Request, env: Env) {
         "; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=" +
         seconds,
     );
+    if (env.AUTH_REF)
+      result.headers.append(
+        "Set-Cookie",
+        "__Host-studio-assertion=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0",
+      );
     return result;
   };
   if (action === "logout") {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM member_sessions WHERE digest=?").bind(digest),
+    ]);
+    return cookie("", 0);
+  }
+  if (
+    ["file", "reply"].includes(action) ||
+    action === "agreements" ||
+    action === "sign" ||
+    action === "restore"
+  )
+    return client(env, digest, input);
+  if (action === "revokeSessions") {
+    const gate =
+      "SELECT m.principal FROM member_sessions s JOIN studio_members m USING(principal) WHERE s.digest=? AND m.active AND s.expires>unixepoch()";
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO identity_events(principal,actor,operation) SELECT principal,principal,'revoke_all' FROM (" +
+          gate +
+          ")",
+      ).bind(digest),
+      env.DB.prepare(
+        "DELETE FROM member_sessions WHERE principal IN (" + gate + ")",
+      ).bind(digest),
     ]);
     return cookie("", 0);
   }
@@ -119,6 +159,7 @@ async function studioSession(req: Request, env: Env) {
     const actor = await env.DB.prepare(gate).bind(digest).first();
     if (!actor) return reject(403, "Owner access required.");
     const op = input.operation;
+    if (op === "content") return content(env, digest, gate, input);
     const inbox = "i.details NOT GLOB 'Academy review request — *'";
     if (op === "commercial") {
       const auth = `SELECT principal FROM finance_access WHERE active=1 AND principal=(${gate})`;
@@ -149,6 +190,11 @@ async function studioSession(req: Request, env: Env) {
           ).bind(receipt, digest),
         ]);
         return response(200, {
+          grant: await env.DB.prepare(
+            `SELECT version,client,active FROM current_grants WHERE receipt=? AND EXISTS(${auth})`,
+          )
+            .bind(receipt, digest)
+            .first(),
           history: rows.results.map((x) => ({
             ...x,
             snapshot: JSON.parse(String(x.snapshot)),
@@ -158,6 +204,36 @@ async function studioSession(req: Request, env: Env) {
         });
       };
       if (input.step === "load") return history();
+      if (input.step === "grant" || input.step === "revoke") {
+        if (
+          !old ||
+          !valid(input.client, 1, 200) ||
+          !Number.isSafeInteger(input.grantVersion)
+        )
+          return reject(400, "Choose an active client.");
+        const saved = await env.DB.prepare(
+          `INSERT INTO client_grants(receipt,version,client,sponsor,active) SELECT ?,?,m.principal,o.principal,? FROM (${auth}) o JOIN studio_members m ON m.principal=? WHERE m.principal<>o.principal AND (m.active OR ?=0) AND EXISTS(SELECT 1 FROM commercial_current WHERE receipt=? AND version=?) AND coalesce((SELECT version FROM current_grants WHERE receipt=?),0)=? AND NOT EXISTS(SELECT 1 FROM current_grants WHERE receipt=? AND active AND client<>m.principal) AND (?=1 OR EXISTS(SELECT 1 FROM current_grants WHERE receipt=? AND client=m.principal AND active)) ON CONFLICT DO NOTHING RETURNING version`,
+        )
+          .bind(
+            receipt,
+            input.grantVersion + 1,
+            Number(input.step === "grant"),
+            digest,
+            input.client,
+            Number(input.step === "grant"),
+            receipt,
+            input.version,
+            receipt,
+            input.grantVersion,
+            receipt,
+            Number(input.step === "grant"),
+            receipt,
+          )
+          .first();
+        return saved
+          ? history()
+          : reject(409, "Check client identity and refresh.");
+      }
       if (input.version !== (old?.version ?? 0))
         return reject(409, "Refresh the agreement.");
       if (
@@ -175,7 +251,41 @@ async function studioSession(req: Request, env: Env) {
           await mirror(old, env);
           return history();
         }
-        d = await transition(old, input, env);
+        if (input.step === "shareFile" || input.step === "message") {
+          if (
+            !old ||
+            old.cancelled ||
+            !old.acceptance ||
+            !valid(input.note, 1, 1200)
+          )
+            return reject(400, "Check the agreement and message.");
+          d = structuredClone(old);
+          d.version++;
+          const entry: NonNullable<Deal["thread"]>[number] = {
+            note: input.note,
+            version: d.version,
+            by: "Studio",
+          };
+          if (input.step === "shareFile") {
+            const file = await env.DB.prepare(
+              "SELECT title,mime FROM private_clips WHERE owner=? AND checksum=?",
+            )
+              .bind(String(actor.principal), String(input.checksum))
+              .first();
+            if (!file || !env.MEDIA)
+              return reject(404, "Choose one of your private clips.");
+            entry.file = {
+              title: String(file.title),
+              mime: String(file.mime),
+              key:
+                "clips/" +
+                (await hash(String(actor.principal))) +
+                "/" +
+                input.checksum,
+            };
+          }
+          (d.thread ??= []).push(entry);
+        } else d = await transition(old, input, env);
       } catch (e) {
         return reject(
           400,
@@ -375,6 +485,7 @@ async function studioSession(req: Request, env: Env) {
       "SELECT s.principal FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1";
     if (!(await env.DB.prepare(owner).bind(digest).first()))
       return reject(403, "Sign in again.");
+    const delegated = `(NOT EXISTS(SELECT 1 FROM assignment_log l WHERE l.id=workspace_items.id) OR EXISTS(SELECT 1 FROM assignment_log l JOIN assignment_grants g ON g.manager=l.manager AND g.member=workspace_items.principal JOIN studio_members m ON m.principal=g.manager AND m.active WHERE l.id=workspace_items.id)) AND (kind<>'Projects' OR NOT EXISTS(SELECT 1 FROM studio_events e WHERE e.target=workspace_items.id AND e.version=1) OR EXISTS(SELECT 1 FROM studio_events e JOIN assignment_grants g ON g.manager=e.actor AND g.member=workspace_items.principal JOIN studio_members m ON m.principal=e.actor AND m.active WHERE e.target=workspace_items.id AND e.version=1))`;
     if (action === "advance") {
       if (
         !valid(input.id, 1, 128) ||
@@ -382,7 +493,7 @@ async function studioSession(req: Request, env: Env) {
       )
         return reject(400, "Invalid task.");
       const updated = await env.DB.prepare(
-        `UPDATE workspace_items SET progress=? WHERE principal=(${owner}) AND kind='Assignments' AND id=? AND progress=? RETURNING id`,
+        `UPDATE workspace_items SET progress=? WHERE principal=(${owner}) AND kind='Assignments' AND id=? AND progress=? AND ${delegated} RETURNING id`,
       )
         .bind(
           input.progress === "Assigned" ? "In progress" : "Ready for review",
@@ -395,7 +506,7 @@ async function studioSession(req: Request, env: Env) {
     }
     const [items] = await env.DB.batch([
       env.DB.prepare(
-        `SELECT id,kind,title,details,CASE WHEN kind='Projects' THEN (SELECT value FROM studio_events WHERE target=workspace_items.id ORDER BY version DESC LIMIT 1) ELSE progress END AS progress FROM workspace_items WHERE principal=(${owner}) ORDER BY title,id`,
+        `SELECT id,kind,title,details,CASE WHEN kind='Projects' THEN (SELECT value FROM studio_events WHERE target=workspace_items.id ORDER BY version DESC LIMIT 1) ELSE progress END AS progress FROM workspace_items WHERE principal=(${owner}) AND ${delegated} ORDER BY title,id`,
       ).bind(digest),
     ]);
     return response(200, { items: items.results });
@@ -414,15 +525,14 @@ async function studioSession(req: Request, env: Env) {
       reviewer: member?.reviewer === 1,
     });
   }
-  if (action !== "exchange" || !env.IDENTITY)
+  if (action !== "exchange" || (!env.IDENTITY && !env.AUTH_REF))
     return reject(403, "Studio sign-in unavailable.");
-  const verified = await env.IDENTITY.fetch(
-    "https://identity.internal/session",
-    {
-      headers: { cookie: req.headers.get("cookie") || "" },
-      redirect: "manual",
-    },
-  );
+  const verified = env.AUTH_REF
+    ? await supabaseIdentity(req, env)
+    : await env.IDENTITY!.fetch("https://identity.internal/session", {
+        headers: { cookie: req.headers.get("cookie") || "" },
+        redirect: "manual",
+      });
   if (verified.status !== 200)
     return reject(403, "Sign in with your studio account first.");
   const identity = (await verified.json()) as {
@@ -448,6 +558,9 @@ async function studioSession(req: Request, env: Env) {
     env.DB.prepare(
       "INSERT INTO member_sessions SELECT ?,principal,unixepoch()+? FROM studio_members WHERE principal=? AND active=1 RETURNING principal",
     ).bind(await hash(token), ttl, identity.principal),
+    env.DB.prepare(
+      "INSERT INTO identity_events(principal,actor,operation) SELECT principal,principal,'mfa_exchange' FROM member_sessions WHERE digest=?",
+    ).bind(await hash(token)),
   ]);
   return created.results.length
     ? cookie(token, ttl)
@@ -554,6 +667,37 @@ async function media(req: Request, env: Env) {
     const form = await new Response(new Blob(chunks), {
       headers: { "Content-Type": type },
     }).formData();
+    if (form.has("part") || form.has("manifest")) {
+      const base = "temporary/" + (await hash(principal)) + "/";
+      const part = form.get("part");
+      if (part) {
+        if (typeof part === "string" || !part.size || part.size > 1048576)
+          return reject(413, "Invalid part.");
+        const bytes = new Uint8Array(await part.arrayBuffer());
+        const key = Array.from(
+          new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+        await bucket.put(base + key, bytes, {
+          onlyIf: { etagDoesNotMatch: "*" },
+        });
+        return response(200, { key });
+      }
+      const parts = String(form.get("manifest")).split(",");
+      if (parts.length > 12 || parts.some((k) => !/^[a-f0-9]{64}$/.test(k)))
+        return reject(400, "Invalid parts.");
+      const blobs = [];
+      for (const k of parts) {
+        const obj = await bucket.get(base + k);
+        if (!obj) return reject(409, "Resume this upload.");
+        blobs.push(await new Response(obj.body).blob());
+      }
+      form.set(
+        form.get("kind") === "clip" ? "clip" : "original",
+        new Blob(blobs, { type: String(form.get("mime")) }),
+        "master",
+      );
+    }
     const title = form.get("title"),
       alt = form.get("alt");
     if (form.get("kind") === "clip") {
@@ -651,6 +795,26 @@ async function media(req: Request, env: Env) {
     ]);
   } else if (type === "application/json") {
     const data = await bodyOf(req);
+    if (data?.action === "parts") {
+      if (
+        !Array.isArray(data.keys) ||
+        data.keys.length > 12 ||
+        data.keys.some(
+          (k: unknown) => typeof k !== "string" || !/^[a-f0-9]{64}$/.test(k),
+        )
+      )
+        return reject(400, "Invalid parts.");
+      const base = "temporary/" + (await hash(principal)) + "/",
+        have = [];
+      for (const k of data.keys) {
+        const o = await bucket.get(base + k);
+        if (o) {
+          await o.body.cancel();
+          have.push(k);
+        }
+      }
+      return response(200, { have });
+    }
     if (data?.action === "clips") return clips();
     if (data?.action === "playClip") {
       if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid clip.");
@@ -673,6 +837,7 @@ async function media(req: Request, env: Env) {
     if (
       [
         "queue",
+        "release",
         "inspect",
         "hold",
         "approved",
@@ -687,88 +852,104 @@ async function media(req: Request, env: Env) {
       const scope = `SELECT * FROM editorial_queue WHERE owner<>(${grant}) AND EXISTS (${grant})`;
       if (data.action !== "queue") {
         if (!valid(data.id, 36, 36)) return reject(400, "Invalid request.");
-        if (data.action === "inspect") {
-          const row = await env.DB.prepare(
-            `SELECT object_prefix FROM (${scope}) WHERE id=?`,
+        if (data.action === "release") {
+          if (env.PREVIEW_RELEASES !== "enabled")
+            return reject(403, "Release environment disabled.");
+          const saved = await env.DB.prepare(
+            `INSERT INTO releases(request_id,version,editor) SELECT id,version,? FROM (${scope}) WHERE id=? AND version=? AND decision='staged' ON CONFLICT DO NOTHING RETURNING version`,
           )
-            .bind(digest, digest, data.id)
+            .bind(principal, digest, digest, data.id, data.version)
             .first();
-          const file =
-            row && (await bucket.get(String(row.object_prefix) + "preview"));
-          if (!file) return reject(404, "Preview unavailable.");
-          return new Response(file.body, {
-            headers: {
-              "Content-Type": "image/jpeg",
-              "Cache-Control": "private, no-store",
-              "X-Content-Type-Options": "nosniff",
-            },
-          });
+          if (!saved) return reject(409, "Refresh the staged revision.");
+          data.action = "queue";
         }
-        if (data.action === "history") {
-          const [events] = await env.DB.batch([
-            env.DB.prepare(
-              `SELECT version,decision,score,evidence,recorded FROM photo_decisions WHERE request_id=? AND request_id IN (SELECT id FROM (${scope})) ORDER BY version DESC`,
-            ).bind(data.id, digest, digest),
-          ]);
-          return response(200, { events: events.results });
-        }
-        const { action, id, version, score, evidence, placement, position } =
-          data;
-        if (!Number.isSafeInteger(version) || version < 0)
-          return reject(400, "Invalid revision.");
-        const move = action === "staged" || action === "rollback";
-        if (
-          !move &&
-          (!Number.isInteger(score) ||
-            score < 0 ||
-            score > 100 ||
-            !valid(evidence, 10, 900) ||
-            !["Gallery", "Featured work"].includes(placement) ||
-            !Number.isInteger(position) ||
-            position < 1 ||
-            position > 999)
-        )
-          return reject(400, "Check the review fields.");
-        if (
-          action === "approved" &&
-          (data.rights !== true ||
-            data.consent !== true ||
-            data.original !== true ||
-            data.unique !== true)
-        )
-          return reject(400, "Confirm all clearances before approval.");
-        const allowed =
-          action === "staged"
-            ? "decision='approved' AND NOT EXISTS(SELECT 1 FROM editorial_queue x WHERE x.decision='staged' AND (x.checksum=q.checksum OR (x.placement=q.placement AND x.position=q.position)))"
-            : action === "rollback"
-              ? "decision='staged'"
-              : "decision<>'staged'";
-        const stmt = env.DB
-          .prepare(`INSERT INTO photo_decisions(request_id,version,editor,decision,score,evidence,placement,position)
- SELECT id,version+1,?, ?,${move ? "score,evidence,placement,position" : "?,?,?,?"} FROM (${scope}) q WHERE id=? AND version=? AND ${allowed} ON CONFLICT DO NOTHING RETURNING version`);
-        const saved = await stmt
-          .bind(
-            principal,
-            action,
-            ...(move ? [] : [score, evidence.trim(), placement, position]),
-            digest,
-            digest,
-            id,
-            version,
+        if (data.action !== "queue") {
+          if (data.action === "inspect") {
+            const row = await env.DB.prepare(
+              `SELECT object_prefix FROM (${scope}) WHERE id=?`,
+            )
+              .bind(digest, digest, data.id)
+              .first();
+            const file =
+              row && (await bucket.get(String(row.object_prefix) + "preview"));
+            if (!file) return reject(404, "Preview unavailable.");
+            return new Response(file.body, {
+              headers: {
+                "Content-Type": "image/jpeg",
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+              },
+            });
+          }
+          if (data.action === "history") {
+            const [events] = await env.DB.batch([
+              env.DB.prepare(
+                `SELECT version,decision,score,evidence,recorded FROM photo_decisions WHERE request_id=? AND request_id IN (SELECT id FROM (${scope})) ORDER BY version DESC`,
+              ).bind(data.id, digest, digest),
+            ]);
+            return response(200, { events: events.results });
+          }
+          const { action, id, version, score, evidence, placement, position } =
+            data;
+          if (!Number.isSafeInteger(version) || version < 0)
+            return reject(400, "Invalid revision.");
+          const move = action === "staged" || action === "rollback";
+          if (
+            !move &&
+            (!Number.isInteger(score) ||
+              score < 0 ||
+              score > 100 ||
+              !valid(evidence, 10, 900) ||
+              !["Gallery", "Featured work"].includes(placement) ||
+              !Number.isInteger(position) ||
+              position < 1 ||
+              position > 999)
           )
-          .first();
-        if (!saved)
-          return reject(
-            409,
-            "Refresh and check the revision, placement and duplicate photos.",
-          );
+            return reject(400, "Check the review fields.");
+          if (
+            action === "approved" &&
+            (data.rights !== true ||
+              data.consent !== true ||
+              data.original !== true ||
+              data.unique !== true)
+          )
+            return reject(400, "Confirm all clearances before approval.");
+          const allowed =
+            action === "staged"
+              ? "decision='approved' AND NOT EXISTS(SELECT 1 FROM editorial_queue x WHERE x.decision='staged' AND (x.checksum=q.checksum OR (x.placement=q.placement AND x.position=q.position)))"
+              : action === "rollback"
+                ? "decision='staged'"
+                : "decision<>'staged'";
+          const stmt = env.DB
+            .prepare(`INSERT INTO photo_decisions(request_id,version,editor,decision,score,evidence,placement,position)
+ SELECT id,version+1,?, ?,${move ? "score,evidence,placement,position" : "?,?,?,?"} FROM (${scope}) q WHERE id=? AND version=? AND ${allowed} ON CONFLICT DO NOTHING RETURNING version`);
+          const saved = await stmt
+            .bind(
+              principal,
+              action,
+              ...(move ? [] : [score, evidence.trim(), placement, position]),
+              digest,
+              digest,
+              id,
+              version,
+            )
+            .first();
+          if (!saved)
+            return reject(
+              409,
+              "Refresh and check the revision, placement and duplicate photos.",
+            );
+        }
       }
       const [queue] = await env.DB.batch([
         env.DB.prepare(
-          `SELECT id,title,alt,version,decision,score,evidence,placement,position FROM (${scope}) ORDER BY placement,position,opened DESC`,
+          `SELECT EXISTS(SELECT 1 FROM releases WHERE request_id=q.id AND version=q.version) AS released,id,title,alt,version,decision,score,evidence,placement,position FROM (${scope}) q ORDER BY placement,position,opened DESC`,
         ).bind(digest, digest),
       ]);
-      return response(200, { items: queue.results });
+      return response(200, {
+        items: queue.results,
+        publishing: env.PREVIEW_RELEASES === "enabled",
+      });
     }
     if (data?.action === "request" || data?.action === "withdraw") {
       if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid photo.");
@@ -819,6 +1000,8 @@ async function media(req: Request, env: Env) {
 }
 async function handle(req: Request, env: Env) {
   const route = new URL(req.url).pathname;
+  if (route === "/api/square") return webhook(req, env);
+  if (route === "/api/releases") return published(req, env);
   if (route === "/api/media") return media(req, env);
   if (route === "/api/session") return studioSession(req, env);
   if (route === "/api/reviews") return review(req, env);

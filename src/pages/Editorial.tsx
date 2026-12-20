@@ -1,5 +1,6 @@
 import { useState } from "react";
 type Row = {
+  released?: number;
   id: string;
   title: string;
   alt: string;
@@ -14,6 +15,7 @@ type Event = Pick<Row, "version" | "decision" | "score" | "evidence"> & {
   recorded: number;
 };
 export function Editorial() {
+  const [publishing, enable] = useState(false);
   const [rows, set] = useState<Row[]>([]),
     [busy, wait] = useState(false),
     [message, say] = useState(""),
@@ -72,12 +74,15 @@ export function Editorial() {
         return;
       }
       set(result.items);
+      enable(result.publishing === true);
       show({ id: "", src: "" });
       log({ id: "", events: [] });
       say(
         action === "queue"
           ? result.items.length + " review requests."
-          : "Decision saved privately.",
+          : action === "release"
+            ? "Preview published to test gallery."
+            : "Decision saved privately.",
       );
     } catch (e) {
       say(e instanceof Error ? e.message : "Refresh the queue.");
@@ -93,9 +98,7 @@ export function Editorial() {
   return (
     <section className="rule" style={{ overflowWrap: "anywhere" }}>
       <h2>Portfolio review</h2>
-      <p>
-        Staging is private. Scores guide review. No minimum score applies.
-      </p>
+      <p>Staging is private. Scores guide review. No minimum score applies.</p>
       <button className="button" disabled={busy} onClick={() => send("queue")}>
         Load photo queue
       </button>
@@ -158,6 +161,24 @@ export function Editorial() {
                   ))}
                 </ol>
               )}
+              {publishing &&
+                row.decision === "staged" &&
+                (row.released ? (
+                  <a
+                    className="text-link"
+                    href={"/api/releases?image=" + row.id}
+                  >
+                    View published preview
+                  </a>
+                ) : (
+                  <button
+                    className="button"
+                    disabled={busy}
+                    onClick={() => send("release", row)}
+                  >
+                    Publish preview to test gallery
+                  </button>
+                ))}
               {row.decision === "staged" ? (
                 <button
                   className="button"

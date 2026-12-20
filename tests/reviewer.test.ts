@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 test("Private review authorization and stale writes", async (t) => {
   const mf = new Miniflare({
     modules: true,
-    r2Buckets: ["MEDIA"],
+    bindings: { PREVIEW_RELEASES: "enabled" },
+    r2Buckets: ["MEDIA", "RESTORE"],
     serviceBindings: {
       IDENTITY: async (req: { headers: { get(key: string): string | null } }) =>
         new Response(
@@ -97,6 +98,11 @@ test("Private review authorization and stale writes", async (t) => {
   const checksum = Buffer.from(
     await crypto.subtle.digest("SHA-256", jpg),
   ).toString("hex");
+  const part = new FormData();
+  part.set("part", new Blob([new Uint8Array(jpg)]));
+  assert.deepEqual(await (await media(part)).json(), { key: checksum });
+  const probe = () => media({ action: "parts", keys: [checksum] });
+  assert.deepEqual(await (await probe()).json(), { have: [checksum] });
   const photo = new FormData();
   for (const k of ["original", "thumbnail", "preview"])
     photo.set(k, new Blob([jpg], { type: "image/jpeg" }), k + ".jpg");
@@ -105,6 +111,11 @@ test("Private review authorization and stale writes", async (t) => {
   photo.set("checksum", checksum);
   assert.equal((await media(photo, "b".repeat(64))).status, 403);
   for (let i = 0; i < 2; i++) {
+    if (i === 1) {
+      photo.delete("original");
+      photo.set("manifest", checksum);
+      photo.set("mime", "image/jpeg");
+    }
     const uploaded = await media(photo);
     assert.equal(uploaded.status, 200, await uploaded.clone().text());
     assert.equal(
@@ -116,7 +127,9 @@ test("Private review authorization and stale writes", async (t) => {
     list(): Promise<{ objects: { key: string }[] }>;
     get(key: string): Promise<Blob>;
   };
-  const objects = (await storage.list()).objects;
+  const objects = (await storage.list()).objects.filter((o) =>
+    o.key.startsWith("private/"),
+  );
   assert.equal(objects.length, 3);
   const master = await storage.get(
     objects.find((o) => o.key.endsWith("/original"))!.key,
@@ -127,12 +140,16 @@ test("Private review authorization and stale writes", async (t) => {
   const listPhotos = { action: "queue" };
   assert.equal((await media(listPhotos)).status, 403);
   await db.prepare("INSERT INTO photo_editors VALUES ('tester',1)").run();
-  assert.deepEqual(await (await media(listPhotos)).json(), { items: [] });
+  assert.deepEqual(await (await media(listPhotos)).json(), {
+    items: [],
+    publishing: true,
+  });
   await db.prepare("INSERT INTO studio_members VALUES ('editor',1)").run();
   await db.prepare("INSERT INTO photo_editors VALUES ('editor',1)").run();
   const switchUser = (id: string) =>
     db.prepare("UPDATE member_sessions SET principal=?").bind(id).run();
   await switchUser("editor");
+  assert.deepEqual(await (await probe()).json(), { have: [] });
   const queuePhotos = async () =>
     (
       (await (await media(listPhotos)).json()) as {
@@ -162,7 +179,12 @@ test("Private review authorization and stale writes", async (t) => {
   assert.equal(await status(draft), 200);
   assert.equal(await status(draft), 409);
   assert.equal(await status({ id, action: "staged", version: 1 }), 200);
+  const released = () => mf.dispatchFetch(base + "/api/releases?image=" + id);
+  assert.equal((await released()).status, 404);
+  assert.equal(await status({ id, action: "release", version: 2 }), 200);
+  assert.equal((await released()).status, 200);
   assert.equal(await status({ id, action: "rollback", version: 2 }), 200);
+  assert.equal((await released()).status, 404);
   assert.equal(await status({ ...draft, score: 95, version: 3 }), 200);
   assert.equal(await status({ id, action: "staged", version: 4 }), 200);
   assert.equal((await queuePhotos())[0].decision, "staged");
@@ -322,6 +344,23 @@ test("Private review authorization and stale writes", async (t) => {
     "other",
   );
   await db.prepare("DELETE FROM assignment_grants").run();
+  await switchUser("other");
+  assert.equal(
+    (
+      await workspace({
+        action: "advance",
+        id: "task-" + assign.id,
+        progress: "Assigned",
+      })
+    ).status,
+    409,
+  );
+  assert.ok(
+    !(await (await workspace({ action: "workspace" })).text()).includes(
+      "Review mix",
+    ),
+  );
+  await switchUser("tester");
   assert.equal((await workspace({ action: "team" })).status, 403);
   assert.equal((await review(list, "b".repeat(64))).status, 403);
   assert.equal((await review(list, token, "https://example.org")).status, 403);
@@ -360,6 +399,32 @@ test("Private review authorization and stale writes", async (t) => {
     workspace({ action: "owner", operation, ...patch });
   assert.equal((await control("load")).status, 403);
   await db.prepare("INSERT INTO studio_owners VALUES ('tester',1)").run();
+  const cms = (step: string, version: number, body = "new") =>
+    control("content", {
+      slug: "demo",
+      step,
+      version,
+      body,
+      kind: "Post",
+      title: "Example",
+      clearance: "confirmed",
+    });
+  const feed = async () =>
+    (
+      (await (await mf.dispatchFetch(base + "/api/releases")).json()) as {
+        posts: { body: string }[];
+      }
+    ).posts;
+  assert.equal((await cms("draft", 0, "first")).status, 200);
+  assert.deepEqual(await feed(), []);
+  assert.equal((await cms("publish", 1)).status, 200);
+  assert.equal((await cms("publish", 1)).status, 409);
+  assert.equal((await cms("draft", 2)).status, 200);
+  assert.equal((await feed())[0].body, "first");
+  assert.equal((await cms("publish", 3)).status, 200);
+  assert.equal((await feed())[0].body, "new");
+  assert.equal((await cms("rollback", 4)).status, 200);
+  assert.equal((await feed())[0].body, "first");
   const loaded = await control("load");
   assert.equal(loaded.status, 200);
   const dashboard = (await loaded.json()) as { messages: { id: string }[] };
@@ -435,10 +500,28 @@ test("Private review authorization and stale writes", async (t) => {
   };
   assert.equal((await commercial("book", 3, slot)).status, 200);
   assert.equal(
-    (await commercial("deliver", 4, { delivery: "Mix v1" })).status,
+    (await commercial("deliver", 4, { delivery: "premature" })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await commercial("ready", 4, {
+        Scope: "mix",
+        Authority: "owner",
+        Resources: "DAW",
+        Capability: "engineering",
+        Capacity: "2 hours",
+        Funding: "no deposit",
+      })
+    ).status,
     200,
   );
-  assert.equal((await commercial("sync", 5)).status, 400);
+  assert.equal((await commercial("startWork", 5)).status, 200);
+  assert.equal(
+    (await commercial("deliver", 6, { delivery: "Mix v1" })).status,
+    200,
+  );
+  assert.equal((await commercial("sync", 7)).status, 400);
   const second = await post({
     slug: "contact",
     id: crypto.randomUUID().replaceAll("-", ""),
@@ -468,6 +551,100 @@ test("Private review authorization and stale writes", async (t) => {
     ).status,
     200,
   );
+  const share = { client: "second", grantVersion: 0 };
+  assert.equal((await commercial("grant", 7, share)).status, 200);
+  const fileId = String(
+    (await db
+      .prepare(
+        "SELECT checksum FROM private_clips WHERE owner='tester' LIMIT 1",
+      )
+      .first())!.checksum,
+  );
+  assert.equal(
+    (await commercial("shareFile", 7, { checksum: fileId, note: "Review mix" }))
+      .status,
+    200,
+  );
+  const download = () =>
+    workspace({ action: "file", receipt: contactId, item: 8 });
+  await switchUser("other");
+  assert.equal((await download()).status, 403);
+  assert.deepEqual(await (await workspace({ action: "agreements" })).json(), {
+    agreements: [],
+  });
+  await switchUser("second");
+  const readClient = async () =>
+    JSON.stringify(await (await workspace({ action: "agreements" })).json());
+  assert.match(await readClient(), new RegExp(contactId));
+  assert.equal((await download()).status, 200);
+  assert.equal(
+    (
+      await workspace({
+        action: "reply",
+        version: 8,
+        receipt: contactId,
+        evidence: "Please revise v6",
+      })
+    ).status,
+    200,
+  );
+  assert.ok(!(await readClient()).includes(fileId));
+  assert.ok(!(await readClient()).includes("Signed revision one"));
+  await switchUser("tester");
+  assert.equal((await commercial("closeProject", 9)).status, 400);
+  assert.equal(
+    (await commercial("verifyDelivery", 9, { evidence: "approved playback" }))
+      .status,
+    200,
+  );
+  assert.equal((await commercial("closeProject", 10)).status, 200);
+  assert.equal(
+    (
+      await commercial("handoff", 11, {
+        artifacts: "Audio file v8",
+        rights: "Internal test license",
+        instructions: "Restore to an isolated directory",
+        operator: "second",
+      })
+    ).status,
+    200,
+  );
+  await switchUser("second");
+  const restored = await download();
+  const exported = new Uint8Array(await restored.arrayBuffer());
+  assert.equal(
+    Buffer.from(await crypto.subtle.digest("SHA-256", exported)).toString(
+      "hex",
+    ),
+    fileId,
+  );
+  const isolated = (await mf.getR2Bucket("RESTORE")) as unknown as {
+    put(key: string, bytes: Uint8Array): Promise<unknown>;
+    get(key: string): Promise<Blob | null>;
+  };
+  await isolated.put("copy", exported);
+  const copy = await isolated.get("copy");
+  assert.deepEqual(new Uint8Array(await copy!.arrayBuffer()), exported);
+  assert.equal(
+    (
+      await workspace({
+        action: "restore",
+        receipt: contactId,
+        version: 12,
+        evidence: "Restored v8 to isolated bucket and read bytes",
+      })
+    ).status,
+    200,
+  );
+  await switchUser("tester");
+  assert.equal(
+    (await commercial("revoke", 13, { ...share, grantVersion: 1 })).status,
+    200,
+  );
+  await switchUser("second");
+  assert.equal(await readClient(), '{"agreements":[]}');
+  assert.equal((await download()).status, 403);
+  await switchUser("tester");
   await db.prepare("UPDATE studio_owners SET active=0").run();
   assert.equal((await control("load")).status, 403);
   assert.equal((await session("logout", "__Host-review=" + token)).status, 200);

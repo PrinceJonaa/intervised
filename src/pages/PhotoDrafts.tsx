@@ -1,4 +1,4 @@
-import { post } from "../mediaRequest";
+import { upload as post } from "../mediaRequest";
 import { useState, type FormEvent } from "react";
 type Draft = {
   checksum: string;

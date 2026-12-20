@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { post } from "../mediaRequest";
+import { upload as post } from "../mediaRequest";
 type Clip = { title: string; mime: string; bytes: number; checksum: string };
 function Player({ blob, clip }: { blob: Blob; clip: Clip }) {
   const [src, set] = useState<string>(),
@@ -137,6 +137,10 @@ export function Clips() {
         .map((c) => (
           <article className="rule" key={c.checksum}>
             <h3>{c.title}</h3>
+            <details>
+              <summary>File ID</summary>
+              <code style={{ overflowWrap: "anywhere" }}>{c.checksum}</code>
+            </details>
             <p>
               {c.mime} · {Math.ceil(c.bytes / 1024)} KB
             </p>
