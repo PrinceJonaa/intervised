@@ -1,3 +1,5 @@
+import { transition, mirror } from "./commercial.ts";
+import type { Deal } from "../src/commercial.ts";
 import { catalog } from "../src/catalog.ts";
 
 // The only public operations are submission and a read-free availability check.
@@ -6,7 +8,11 @@ type Statement = {
   bind(...args: (string | number | null)[]): Statement;
   first(): Promise<Record<string, unknown> | null>;
 };
-type Env = {
+export type Env = {
+  SQUARE_SANDBOX_TOKEN?: string;
+  SQUARE_LOCATION?: string;
+  REPORTING_REF?: string;
+  REPORTING_SECRET?: string;
   MEDIA?: {
     put(
       key: string,
@@ -114,6 +120,98 @@ async function studioSession(req: Request, env: Env) {
     if (!actor) return reject(403, "Owner access required.");
     const op = input.operation;
     const inbox = "i.details NOT GLOB 'Academy review request — *'";
+    if (op === "commercial") {
+      const auth = `SELECT principal FROM finance_access WHERE active=1 AND principal=(${gate})`;
+      if (!(await env.DB.prepare(auth).bind(digest).first()))
+        return reject(403, "Finance access required.");
+      const receipt = input.receipt;
+      if (
+        !valid(receipt, 15, 15) ||
+        !(await env.DB.prepare(
+          "SELECT receipt FROM inquiries i WHERE receipt=? AND " + inbox,
+        )
+          .bind(receipt)
+          .first())
+      )
+        return reject(404, "Unknown inquiry.");
+      const row = await env.DB.prepare(
+        "SELECT snapshot FROM commercial_current WHERE receipt=?",
+      )
+        .bind(receipt)
+        .first();
+      const old: Deal | undefined = row
+        ? JSON.parse(String(row.snapshot))
+        : undefined;
+      const history = async () => {
+        const [rows] = await env.DB.batch([
+          env.DB.prepare(
+            `SELECT version,action,recorded,snapshot FROM commercial_history WHERE receipt=? AND EXISTS(${auth}) ORDER BY version DESC`,
+          ).bind(receipt, digest),
+        ]);
+        return response(200, {
+          history: rows.results.map((x) => ({
+            ...x,
+            snapshot: JSON.parse(String(x.snapshot)),
+          })),
+          sandbox: !!(env.SQUARE_LOCATION && env.SQUARE_SANDBOX_TOKEN),
+          reporting: !!(env.REPORTING_REF && env.REPORTING_SECRET),
+        });
+      };
+      if (input.step === "load") return history();
+      if (input.version !== (old?.version ?? 0))
+        return reject(409, "Refresh the agreement.");
+      if (
+        input.step === "book" &&
+        !(await env.DB.prepare(
+          "SELECT id FROM workspace_items WHERE kind='Projects' AND id=?",
+        )
+          .bind(String(input.project))
+          .first())
+      )
+        return reject(400, "Choose a project.");
+      let d: Deal;
+      try {
+        if (input.step === "sync" && old) {
+          await mirror(old, env);
+          return history();
+        }
+        d = await transition(old, input, env);
+      } catch (e) {
+        return reject(
+          400,
+          e instanceof Error && e.constructor === Error
+            ? e.message
+            : "Check the request or provider connection.",
+        );
+      }
+      if (d === old) return history();
+      const payment =
+        d.bills.find(
+          (b) => b.payment && !old?.bills.some((o) => o.payment === b.payment),
+        )?.payment ?? null;
+      const saved = await env.DB.prepare(
+        `INSERT INTO commercial_history(receipt,version,actor,action,snapshot,payment_id) SELECT ?,?,principal,?,?,? FROM (${auth}) WHERE NOT EXISTS(SELECT 1 FROM commercial_current WHERE receipt<>? AND json_extract(snapshot,'$.cancelled') IS NULL AND json_extract(snapshot,'$.start')<? AND json_extract(snapshot,'$.end')>? AND ?='book') ON CONFLICT DO NOTHING RETURNING version`,
+      )
+        .bind(
+          receipt,
+          d.version,
+          input.step,
+          JSON.stringify(d),
+          payment,
+          digest,
+          receipt,
+          d.end ?? null,
+          d.start ?? null,
+          input.step,
+        )
+        .first();
+      return saved
+        ? history()
+        : reject(
+            409,
+            "Check for a booking conflict, duplicate payment or stale record.",
+          );
+    }
     if (op === "readInquiry" && valid(input.id, 15, 15)) {
       const row = await env.DB.prepare(
         `SELECT i.email,i.details,i.schedule,i.budget,i.timing FROM inquiries i WHERE i.receipt=? AND ${inbox} AND EXISTS(${gate})`,

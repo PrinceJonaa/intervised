@@ -125,3 +125,18 @@ CREATE TABLE IF NOT EXISTS studio_events (
  PRIMARY KEY(target,version)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS studio_recent ON studio_events(recorded);
+CREATE TABLE IF NOT EXISTS finance_access (
+ principal TEXT PRIMARY KEY REFERENCES studio_owners(principal),
+ active INTEGER NOT NULL CHECK(active IN (0,1))
+) STRICT;
+CREATE TABLE IF NOT EXISTS commercial_history (
+ receipt TEXT NOT NULL REFERENCES inquiries(receipt),
+ version INTEGER NOT NULL,
+ actor TEXT NOT NULL REFERENCES studio_owners(principal),
+ action TEXT NOT NULL,
+ snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),
+ payment_id TEXT UNIQUE,
+ recorded INTEGER NOT NULL DEFAULT (unixepoch()),
+ PRIMARY KEY(receipt,version)
+) STRICT;
+CREATE VIEW IF NOT EXISTS commercial_current AS SELECT * FROM commercial_history h WHERE h.version=(SELECT max(version) FROM commercial_history WHERE receipt=h.receipt);

@@ -401,6 +401,73 @@ test("Private review authorization and stale writes", async (t) => {
     (await db.prepare("SELECT count(*) n FROM studio_events").first())?.n,
     5,
   );
+  const commercial = (step: string, version: number, extra: object = {}) =>
+    control("commercial", { step, receipt: contactId, version, ...extra });
+  assert.equal((await commercial("load", 0)).status, 403);
+  await db.prepare("INSERT INTO finance_access VALUES ('tester',1)").run();
+  const quote = {
+    scope: "Mix session",
+    total: "150.25",
+    deposit: "0",
+    terms: "Refund unused hours",
+  };
+  assert.equal((await commercial("quote", 0, quote)).status, 200);
+  assert.equal((await commercial("quote", 0, quote)).status, 409);
+  assert.equal(
+    (await commercial("invoice", 1, { amount: "20", due: "2027-02-01" }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await commercial("accept", 1, { acceptance: "Signed revision one" }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await commercial("invoice", 2, { amount: "150.25", due: "2027-02-01" }))
+      .status,
+    200,
+  );
+  const slot = {
+    project: "project-" + project.id,
+    start: "2027-01-01T12:00:00Z",
+    end: "2027-01-01T14:00:00Z",
+  };
+  assert.equal((await commercial("book", 3, slot)).status, 200);
+  assert.equal(
+    (await commercial("deliver", 4, { delivery: "Mix v1" })).status,
+    200,
+  );
+  assert.equal((await commercial("sync", 5)).status, 400);
+  const second = await post({
+    slug: "contact",
+    id: crypto.randomUUID().replaceAll("-", ""),
+  });
+  const secondId = ((await second.json()) as { receipt: string }).receipt;
+  assert.equal(
+    (await commercial("quote", 0, { ...quote, receipt: secondId })).status,
+    200,
+  );
+  assert.equal(
+    (await commercial("accept", 1, { receipt: secondId, acceptance: "Agreed" }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await commercial("book", 2, { ...slot, receipt: secondId })).status,
+    409,
+  );
+  assert.equal(
+    (
+      await commercial("book", 2, {
+        ...slot,
+        receipt: secondId,
+        start: slot.end,
+        end: "2027-01-01T15:00:00Z",
+      })
+    ).status,
+    200,
+  );
   await db.prepare("UPDATE studio_owners SET active=0").run();
   assert.equal((await control("load")).status, 403);
   assert.equal((await session("logout", "__Host-review=" + token)).status, 200);

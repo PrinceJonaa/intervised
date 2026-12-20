@@ -1,3 +1,4 @@
+import { Commerce } from "./Commerce";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { Assignments } from "./Assignments";
@@ -58,6 +59,7 @@ async function request(operation: string, fields: object = {}) {
 const tabs = [
   "Overview",
   "Inbox",
+  "Commerce",
   "Projects",
   "People",
   "Assignments",
@@ -255,7 +257,9 @@ export default function Owner({
                   Database connected · Media storage{" "}
                   {data.storage ? "configured" : "unavailable"}
                 </p>
-                <p>Payments and receipts are not connected.</p>
+                <button className="button" onClick={() => go("Commerce")}>
+                  Quotes and billing
+                </button>
                 <div className="ways">
                   <Link to="/catalog">Catalog ↗</Link>
                   <Link to="/lab">Lab ↗</Link>
@@ -263,6 +267,9 @@ export default function Owner({
                 </div>
               </div>
             </>
+          )}
+          {tab === "Commerce" && (
+            <Commerce messages={data.messages} projects={data.projects} />
           )}
           {tab === "Inbox" && (
             <>
