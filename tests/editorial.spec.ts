@@ -23,7 +23,7 @@ test("Editor checks preview, approves and rolls back on mobile", async ({
       expect(data.version).toBe(record.version);
       record.version++;
       record.decision = data.action;
-      record.score = 96;
+      record.score = 88;
     }
     return r.fulfill({ json: { items: [record] } });
   });
@@ -31,7 +31,7 @@ test("Editor checks preview, approves and rolls back on mobile", async ({
   await page.getByText("Continue with studio account").click();
   await page.getByText("Load photo queue").click();
   await page.getByText("View preview").click();
-  await page.getByLabel("Editorial score").fill("96");
+  await page.getByLabel("Editorial score").fill("88");
   await page
     .getByLabel("Review notes and clearance references")
     .fill("Clearance reference 22");
@@ -42,5 +42,5 @@ test("Editor checks preview, approves and rolls back on mobile", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
   await page.getByText("Remove from staging").click();
-  await expect(page.getByText(/rollback · 96/)).toBeVisible();
+  await expect(page.getByText(/rollback · 88/)).toBeVisible();
 });

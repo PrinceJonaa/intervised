@@ -94,8 +94,7 @@ export function Editorial() {
     <section className="rule" style={{ overflowWrap: "anywhere" }}>
       <h2>Portfolio review</h2>
       <p>
-        Staging is private. Only photos above 95 with documented clearance
-        qualify.
+        Staging is private. Scores guide review. No minimum score applies.
       </p>
       <button className="button" disabled={busy} onClick={() => send("queue")}>
         Load photo queue

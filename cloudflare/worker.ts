@@ -439,15 +439,14 @@ async function media(req: Request, env: Env) {
           return reject(400, "Check the review fields.");
         if (
           action === "approved" &&
-          (score <= 95 ||
-            data.rights !== true ||
+          (data.rights !== true ||
             data.consent !== true ||
             data.original !== true ||
             data.unique !== true)
         )
           return reject(
             400,
-            "Approval requires a score above 95 and all clearances.",
+            "Confirm all clearances before approval.",
           );
         const allowed =
           action === "staged"

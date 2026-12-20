@@ -144,7 +144,7 @@ test("Private review authorization and stale writes", async (t) => {
     id,
     action: "approved",
     version: 0,
-    score: 96,
+    score: 88,
     evidence: "Original and usage verified",
     position: 1,
     placement: "Gallery",
@@ -155,7 +155,7 @@ test("Private review authorization and stale writes", async (t) => {
   };
   const status = async (data: object) => (await media(data)).status;
   assert.equal(await status({ id, action: "inspect" }), 200);
-  assert.equal(await status({ ...draft, score: 95 }), 400);
+  assert.equal(await status({ ...draft, score: 101 }), 400);
   for (const k of ["rights", "consent", "unique", "original"])
     assert.equal(await status({ ...draft, [k]: false }), 400);
   assert.equal(await status({ ...draft, action: "staged" }), 409);
@@ -163,7 +163,7 @@ test("Private review authorization and stale writes", async (t) => {
   assert.equal(await status(draft), 409);
   assert.equal(await status({ id, action: "staged", version: 1 }), 200);
   assert.equal(await status({ id, action: "rollback", version: 2 }), 200);
-  assert.equal(await status({ ...draft, version: 3 }), 200);
+  assert.equal(await status({ ...draft, score: 95, version: 3 }), 200);
   assert.equal(await status({ id, action: "staged", version: 4 }), 200);
   assert.equal((await queuePhotos())[0].decision, "staged");
   assert.equal(
