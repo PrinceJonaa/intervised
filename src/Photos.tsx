@@ -239,22 +239,33 @@ export function Gallery({
     let id = 0,
       last = 0,
       position = row.scrollLeft;
+    const first = row.querySelector(".frame"),
+      repeat = loop.current;
+    if (!first || !repeat) return;
+    let span = 0;
+    const measure = () => {
+      span =
+        repeat.getBoundingClientRect().left -
+        first.getBoundingClientRect().left;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    observer.observe(first);
     const tick = (now: number) => {
-      if (last) {
-        const first = row.querySelector(".frame");
-        if (!first || !loop.current) return;
-        const span =
-          loop.current.getBoundingClientRect().left -
-          first.getBoundingClientRect().left;
-        if (span > 0 && !document.querySelector("dialog[open]"))
-          position = (position + Math.min(now - last, 32) * 0.023) % span;
-        row.scrollLeft = position;
+      if (last && span > 0 && !document.querySelector("dialog[open]")) {
+        position = (position + Math.min(now - last, 50) * 0.023) % span;
+        if (Math.round(position) !== Math.round(row.scrollLeft))
+          row.scrollLeft = position;
       }
       last = now;
       id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(id);
+    };
   }, [moving]);
   const Title = home ? "h2" : "h1";
   function scroll(direction: number) {

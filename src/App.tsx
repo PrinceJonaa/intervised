@@ -1,3 +1,4 @@
+import { RadioProvider } from "./Radio";
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Link,
@@ -302,56 +303,65 @@ export default function App() {
   useReflections();
   const { pathname } = useLocation();
   return (
-    <div className={pathname === "/" ? "home" : ""}>
-      <a className="skip" href="#content">
-        Skip to content
-      </a>
-      <Header key={pathname} />
-      <main id="content" tabIndex={-1}>
-        <Suspense
-          fallback={
-            <p className="wrap page" role="status">
-              Loading…
-            </p>
-          }
-        >
-          <RouteFocus />
-          <Routes>
-            <Route index element={<Home />} />
-            <Route path="services/:slug?" element={<Services />} />
-            <Route path="request/:slug" element={<Request key={pathname} />} />
-            <Route path="contact" element={<Request key="contact" />} />
-            <Route
-              path="beats"
-              element={<Navigate replace to="/catalog/product/step-dad" />}
-            />
-            <Route path="catalog/product/:slug" element={<Beats />} />
-            {[
-              "catalog",
-              "catalog/beats",
-              "photography",
-              "systems",
-              "account",
-              "work-with-us",
-            ].map((path) => (
-              <Route key={path} path={path} element={<PublicDestinations />} />
-            ))}
-            <Route path="work/:slug?" element={<Work />} />
-            <Route path="about" element={<About />} />
-            <Route path="journal/:slug?" element={<Journal />} />
-            <Route path="academy" element={<Academy />} />
-            <Route path="careers" element={<Careers />} />
-            <Route path="lab/:slug?" element={<Lab />} />
-            <Route path="field/:slug?" element={<Field />} />
-            <Route path="terms" element={<Policy />} />
-            <Route path="privacy" element={<Policy />} />
-            <Route path="*" element={<Missing />} />
-          </Routes>
-        </Suspense>
-      </main>
-      <Footer />
-      <MobileNav />
-    </div>
+    <RadioProvider>
+      <div className={pathname === "/" ? "home" : ""}>
+        <a className="skip" href="#content">
+          Skip to content
+        </a>
+        <Header key={pathname} />
+        <main key={"page:" + pathname} id="content" tabIndex={-1}>
+          <Suspense
+            fallback={
+              <p className="wrap page" role="status">
+                Loading…
+              </p>
+            }
+          >
+            <RouteFocus />
+            <Routes>
+              <Route index element={<Home />} />
+              <Route path="services/:slug?" element={<Services />} />
+              <Route
+                path="request/:slug"
+                element={<Request key={pathname} />}
+              />
+              <Route path="contact" element={<Request key="contact" />} />
+              <Route
+                path="beats"
+                element={<Navigate replace to="/catalog/product/step-dad" />}
+              />
+              <Route path="catalog/product/:slug" element={<Beats />} />
+              {[
+                "catalog",
+                "catalog/beats",
+                "photography",
+                "systems",
+                "account",
+                "work-with-us",
+              ].map((path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<PublicDestinations />}
+                />
+              ))}
+              <Route path="work/:slug?" element={<Work />} />
+              <Route path="about" element={<About />} />
+              <Route path="journal/:slug?" element={<Journal />} />
+              <Route path="academy" element={<Academy />} />
+              <Route path="careers" element={<Careers />} />
+              <Route path="lab/:slug?" element={<Lab />} />
+              <Route path="field/:slug?" element={<Field />} />
+              <Route path="terms" element={<Policy />} />
+              <Route path="privacy" element={<Policy />} />
+              <Route path="*" element={<Missing />} />
+            </Routes>
+          </Suspense>
+        </main>
+        <Footer />
+        <MobileNav />
+      </div>
+    </RadioProvider>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRadio } from "../Radio";
 import { Download, Headphones, Pause, Play } from "lucide-react";
 import { Link } from "react-router";
 import { Kicker } from "../ui";
@@ -12,32 +12,12 @@ export default function Beats() {
   return pack ? <Release key={slug} beatPack={pack} /> : <Missing />;
 }
 function Release({ beatPack }: { beatPack: Pack }) {
-  const player = useRef<HTMLAudioElement>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [message, setMessage] = useState("");
-  const latest = useRef(0);
-  async function playTrack(index: number) {
-    const audio = player.current;
-    if (!audio) return;
-    const request = ++latest.current;
-    setMessage("");
-    if (selected === index && !audio.paused) {
-      audio.pause();
-      return;
-    }
-    if (selected !== index) {
-      audio.src = "/beats/" + beatPack.tracks[index].slug + ".mp3";
-      setSelected(index);
-    }
-    try {
-      await audio.play();
-    } catch {
-      if (request === latest.current)
-        setMessage(
-          "Playback couldn’t start. Try Play again or download the MP3.",
-        );
-    }
+  const { id, playing, play, open } = useRadio();
+  const selected = beatPack.tracks.findIndex(
+    (t) => beatPack.slug + "/" + t.slug === id,
+  );
+  function playTrack(index: number) {
+    play(beatPack.slug + "/" + beatPack.tracks[index].slug);
   }
   return (
     <div className="wrap page">
@@ -114,30 +94,9 @@ function Release({ beatPack }: { beatPack: Pack }) {
             );
           })}
         </ol>
-        <div hidden={selected === null} className="beat-player">
-          <span aria-live="polite">
-            {selected === null ? "" : beatPack.tracks[selected].title}
-          </span>
-          <audio
-            ref={player}
-            preload="none"
-            controls
-            aria-label={beatPack.name + " audio player"}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
-            onError={() =>
-              setMessage(
-                "This track couldn’t play. The MP3 download is available above.",
-              )
-            }
-          />
-        </div>
-        {message && (
-          <p role="status" className="error">
-            {message}
-          </p>
-        )}
+        <button className="text-link" onClick={open}>
+          Open radio queue ↗
+        </button>
       </section>
     </div>
   );

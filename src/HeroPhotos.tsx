@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Light } from "./Light";
+import { useEffect, useState, useRef } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { heroPhotos as photos } from "./portfolio";
 import { Reel } from "./ui";
@@ -12,6 +13,16 @@ function responsive(id: string) {
 }
 
 export default function HeroPhotos() {
+  const frame = useRef<HTMLDivElement>(null);
+  const [visible, show] = useState(false);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      show(entry.isIntersecting),
+    );
+    observer.observe(frame.current!);
+    return () => observer.disconnect();
+  }, []);
   const [index, setIndex] = useState(0);
   const [previous, setPrevious] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -31,24 +42,14 @@ export default function HeroPhotos() {
     return () => preference.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (!playing || inside || focused) return;
+    if (!visible || !playing || inside || focused) return;
     const timer = window.setInterval(() => {
       if (document.hidden || document.querySelector("dialog[open]")) return;
       setPrevious(index);
       setIndex((index + 1) % photos.length);
     }, intervalMs);
-    function resume() {
-      if (!document.hidden) {
-        window.clearInterval(timer);
-        setPlaying(false);
-      }
-    }
-    document.addEventListener("visibilitychange", resume);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", resume);
-    };
-  }, [index, playing, inside, focused]);
+    return () => window.clearInterval(timer);
+  }, [visible, index, playing, inside, focused]);
   function move(direction: number) {
     setPlaying(false);
     setPrevious(index);
@@ -66,26 +67,39 @@ export default function HeroPhotos() {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
     >
-      <div className="photo-window">
+      <div className="photo-window" ref={frame}>
         {previous !== null && (
-          <img
-            className="previous-photo"
-            {...responsive(photos[previous].id)}
-            src={"/photos/" + photos[previous].id + ".webp"}
-            alt=""
-            style={{ objectPosition: photos[previous].position }}
-          />
+          <picture>
+            <source
+              media="(max-width: 520px)"
+              srcSet={"/photos/" + photos[previous].id + "-small.webp"}
+            />
+            <img
+              className="previous-photo"
+              {...responsive(photos[previous].id)}
+              src={"/photos/" + photos[previous].id + ".webp"}
+              alt=""
+              style={{ objectPosition: photos[previous].position }}
+            />
+          </picture>
         )}
-        <img
-          key={photo.id}
-          {...responsive(photo.id)}
-          className={previous === null ? "" : "enter-photo"}
-          src={"/photos/" + photo.id + ".webp"}
-          alt={photo.alt}
-          fetchPriority={index === 0 ? "high" : "auto"}
-          style={{ objectPosition: photo.position }}
-        />
+        <picture key={photo.id}>
+          <source
+            media="(max-width: 520px)"
+            srcSet={"/photos/" + photo.id + "-small.webp"}
+          />
+          <img
+            {...responsive(photo.id)}
+            className={previous === null ? "" : "enter-photo"}
+            src={"/photos/" + photo.id + ".webp"}
+            alt={photo.alt}
+            fetchPriority={index === 0 ? "high" : "auto"}
+            style={{ objectPosition: photo.position }}
+          />
+        </picture>
+        <Light enabled={playing} />
       </div>
+
       <div className="hero-photo-bar">
         <span className="photo-caption" aria-live={playing ? "off" : "polite"}>
           {photo.title}

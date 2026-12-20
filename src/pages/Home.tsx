@@ -1,3 +1,5 @@
+import { useNear } from "../useNear";
+import { useRadio } from "../Radio";
 import { Link } from "react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button, Kicker, Cards, catalog, icons, Reel } from "../ui";
@@ -9,6 +11,8 @@ import { Projects } from "../Projects";
 import { divisions } from "../model";
 
 export default function Home() {
+  const radio = useRadio();
+  const { root, ready } = useNear();
   return (
     <>
       <section className="home-hero wrap">
@@ -62,21 +66,34 @@ export default function Home() {
               View all services <ArrowRight />
             </Link>
           </div>
-          <Cards items={catalog.slice(0, 4)} />
+          <Cards defer items={catalog.slice(0, 4)} />
         </section>
         {beatPack && (
-          <Link className="home-beats" to={productPath(beatPack)}>
-            <img src={beatPack.artwork} alt="" loading="lazy" />
-            <div>
-              <Kicker>Beat pack</Kicker>
-              <h2>{beatPack.name}</h2>
-              <p>
-                Listen to {beatPack.tracks.length} instrumentals and download
-                the MP3 pack.
-              </p>
-            </div>
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
+          <div ref={root} className="broadcast">
+            <Link className="home-beats" to={productPath(beatPack)}>
+              <img
+                src={ready ? beatPack.artwork : undefined}
+                alt=""
+                loading="lazy"
+              />
+              <div>
+                <Kicker>Beat pack</Kicker>
+                <h2>{beatPack.name}</h2>
+                <p>
+                  Listen to {beatPack.tracks.length} instrumentals and download
+                  the MP3 pack.
+                </p>
+              </div>
+              <ArrowUpRight aria-hidden="true" />
+            </Link>
+            <button
+              className="tune"
+              aria-label="Open Intervised radio"
+              onClick={radio.open}
+            >
+              <span aria-hidden="true">▂▅▇▃▆</span> Radio
+            </button>
+          </div>
         )}
         <Gallery home />
         <section className="studio-pair">

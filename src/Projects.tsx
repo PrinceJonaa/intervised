@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useNear } from "./useNear";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { featuredProjects } from "./portfolio";
 import { projectProof } from "./proof";
 
 export function Projects() {
-  const group = useRef<HTMLDivElement>(null);
+  const { root: group, ready } = useNear(true, 0);
   const [visible, setVisible] = useState<string[]>([]);
   const [eligible, setEligible] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -36,6 +37,13 @@ export function Projects() {
       attributes: true,
       attributeFilter: ["open"],
     });
+    if (!("IntersectionObserver" in window)) {
+      dialogs.disconnect();
+      preference.removeEventListener("change", update);
+      connection?.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+      return;
+    }
     const entries = new Map<string, number>();
     const observer = new IntersectionObserver(
       (changes) => {
@@ -97,7 +105,11 @@ export function Projects() {
             >
               {proof && (
                 <div aria-hidden="true" className="project-proof-background">
-                  <img src={proof.poster} alt="" loading="lazy" />
+                  <img
+                    src={ready ? proof.poster : undefined}
+                    alt=""
+                    loading="lazy"
+                  />
                   {playing && proof.video && (
                     <video
                       src={proof.video}

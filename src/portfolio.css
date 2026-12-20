@@ -1166,3 +1166,328 @@ header .contact:hover {
     pointer-events: none;
   }
 }
+.studio-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+/* E04. The image, title and calls to action keep their original layout boxes. */
+.broadcast {
+  position: relative;
+}
+.broadcast .home-beats {
+  padding-right: 132px;
+}
+.broadcast .home-beats > svg {
+  display: none;
+}
+.tune,
+.air,
+.station button {
+  border: 1px solid #ffffff35;
+  background: #0b2038;
+  color: #f4f8ff;
+  border-radius: 18px;
+}
+.tune {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 14px;
+  height: 44px;
+}
+.tune span,
+.station > small,
+.air-title small {
+  color: #ffda84;
+}
+.air {
+  position: fixed;
+  z-index: 6;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(500px, 96vw);
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  box-shadow: 0 12px 46px #0009;
+  overflow: hidden;
+  background: linear-gradient(110deg, #142f50, #071829);
+}
+.air button,
+.bank button,
+.station-row button {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.air button.air-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  padding-inline: 6px;
+}
+.air-title span {
+  min-width: 0;
+}
+.air-title img {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.air-title small,
+.station > small {
+  display: block;
+  letter-spacing: 0.13em;
+  font-size: 10px;
+  font-weight: 700;
+}
+.air-title strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.air progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  accent-color: #ffd875;
+}
+.air [role="status"] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #102541;
+  width: calc(100% - 182px);
+  font-size: 12px;
+  padding: 5px;
+  pointer-events: none;
+}
+.station {
+  padding: 22px 4px;
+  max-width: 520px;
+  margin: auto;
+}
+.station > small {
+  margin-bottom: 22px;
+}
+.station h2 {
+  font-size: clamp(26px, 4vw, 46px);
+  margin: 8px 0;
+}
+.station :is(.bank, .seek, .station-row) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 14px;
+  flex-wrap: wrap;
+}
+.station :is(.bank, .seek) {
+  justify-content: center;
+}
+.station .seek {
+  font-variant-numeric: tabular-nums;
+}
+.station input[type="range"] {
+  width: 100px;
+  min-width: 50px;
+  flex: 1;
+  min-height: 44px;
+  padding: 0;
+  accent-color: #ffd875;
+}
+.station label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.station button {
+  padding: 6px 11px;
+  font-size: 14px;
+}
+.station-row button:first-child {
+  flex: 1;
+  text-align: left;
+  justify-items: start;
+  min-width: 100px;
+}
+.station-row small {
+  display: block;
+  font-size: 11px;
+}
+.station button:is([aria-pressed="true"], [aria-current="true"]),
+.air .transport,
+.station .transport,
+.tune:hover {
+  color: #041526;
+  background: #ffdb84;
+  border-radius: 16px;
+}
+body:has(.air) {
+  padding-bottom: 95px;
+}
+html:has(.air) {
+  scroll-padding-bottom: 100px;
+}
+@media (max-width: 850px) {
+  .air {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  body:has(.air) {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+  html:has(.air) {
+    scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom));
+  }
+  dialog:has(.station) {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .station {
+    padding: 34px 0 max(22px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 620px) {
+  .broadcast .home-beats {
+    padding-right: 66px;
+  }
+  .tune {
+    right: 9px;
+    width: 49px;
+    font-size: 12px;
+    padding: 0;
+  }
+  .tune span {
+    display: block;
+    font-size: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .air-title img {
+    display: none;
+  }
+  .air-title small {
+    font-size: 9px;
+  }
+  .station-row button {
+    padding: 5px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not(.home main) > .page,
+  main > .home-hero-copy,
+  .station {
+    animation: arrival 0.32s cubic-bezier(0.18, 0.75, 0.18, 1) both;
+  }
+  @keyframes arrival {
+    from {
+      transform: translateY(8px);
+    }
+  }
+  .photo-window .enter-photo {
+    animation: expose 0.85s cubic-bezier(0.19, 0.73, 0.25, 1) both;
+  }
+  @keyframes expose {
+    from {
+      opacity: 0;
+      transform: scale(1.055) translateX(-1.2%);
+      filter: saturate(0.5);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .home-hero h1 em {
+    background: linear-gradient(
+      108deg,
+      #ffcf6b 12%,
+      #fff2c5 48%,
+      #ffce71 66%,
+      #efaf50
+    );
+    background-clip: text;
+    color: transparent;
+  }
+  .project-link,
+  .destination-card,
+  .hero-photos {
+    transition:
+      box-shadow 0.38s,
+      border-color 0.38s,
+      transform 0.38s;
+  }
+  :is(.project-link, .destination-card, .hero-photos):is(
+    :hover,
+    :focus-within
+  ) {
+    box-shadow:
+      0 16px 52px #01091799,
+      0 0 36px #468cdd30;
+    border-color: #fdda86a6;
+  }
+  .project-proof-background video {
+    animation: proof-in 0.45s ease-out;
+  }
+  @keyframes proof-in {
+    from {
+      opacity: 0;
+      transform: scale(1.035);
+    }
+  }
+  .mobile-nav a {
+    transition:
+      background 0.23s,
+      color 0.23s;
+  }
+  .air {
+    animation: on-air 0.26s ease-out;
+  }
+  @keyframes on-air {
+    from {
+      transform: translate(-50%, 12px);
+      opacity: 0;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .home-hero h1 em {
+    color: CanvasText;
+  }
+  .studio-light {
+    display: none;
+  }
+}
+header:has(.grouped-menu) {
+  z-index: 9;
+}
+body:has(dialog[open]) .air {
+  visibility: hidden;
+}
+@media (max-width: 520px) {
+  .air button,
+  .station button,
+  .tune {
+    touch-action: manipulation;
+  }
+  .station input[type="range"] {
+    font-size: 16px;
+  }
+}

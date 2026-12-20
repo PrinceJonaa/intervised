@@ -71,9 +71,15 @@ export default function Lab() {
         tick(-1);
       }
     }
+    const silence = () => {
+      stop();
+      tick(-1);
+    };
+    window.addEventListener("studio-media", silence);
     document.addEventListener("visibilitychange", hidden);
     return () => {
       stop();
+      window.removeEventListener("studio-media", silence);
       document.removeEventListener("visibilitychange", hidden);
     };
   }, []);
@@ -85,6 +91,7 @@ export default function Lab() {
       return;
     }
     try {
+      window.dispatchEvent(new Event("studio-lab"));
       const ctx = new AudioContext(),
         gain = ctx.createGain();
       gain.connect(ctx.destination);

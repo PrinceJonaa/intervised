@@ -1,3 +1,4 @@
+import { useNear } from "./useNear";
 import {
   useLayoutEffect,
   useRef,
@@ -110,13 +111,24 @@ export function ServiceArtwork({ service }: { service: Service }) {
     </div>
   );
 }
-export function Card({ service: s }: { service: Service }) {
+export function Card({
+  service: s,
+  ready = true,
+}: {
+  service: Service;
+  ready?: boolean;
+}) {
   const Icon = icons[s.division];
   const image = servicePhoto(s.division, s.slug);
   return (
     <Link className={image ? "card" : "card without-image"} to={path(s)}>
       {image ? (
-        <img loading="lazy" className="cover" src={image} alt="" />
+        <img
+          loading="lazy"
+          className="cover"
+          src={ready ? image : undefined}
+          alt=""
+        />
       ) : (
         <Icon className="service-card-icon" aria-hidden="true" />
       )}
@@ -139,11 +151,18 @@ export function Card({ service: s }: { service: Service }) {
     </Link>
   );
 }
-export function Cards({ items }: { items: Service[] }) {
+export function Cards({
+  items,
+  defer = false,
+}: {
+  items: Service[];
+  defer?: boolean;
+}) {
+  const { root, ready } = useNear(defer);
   return (
-    <div className="cards">
+    <div ref={root} className="cards">
       {items.map((s) => (
-        <Card key={s.slug} service={s} />
+        <Card key={s.slug} service={s} ready={ready} />
       ))}
     </div>
   );
