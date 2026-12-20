@@ -301,11 +301,21 @@ async function media(req: Request, env: Env) {
   const bucket = env.MEDIA;
   if (!bucket) return reject(503, "Private storage is unavailable.");
   const principal = String(user.principal);
+  const clips = async () => {
+    const [rows] = await env.DB.batch([
+      env.DB.prepare(
+        `SELECT title,mime,bytes,checksum FROM private_clips WHERE owner=(${owner}) ORDER BY created DESC`,
+      ).bind(digest),
+    ]);
+    return response(200, { items: rows.results });
+  };
+  const clipKey = async (sum: string) =>
+    "clips/" + (await hash(principal)) + "/" + sum;
   const type = req.headers.get("content-type") || "";
   if (type.startsWith("multipart/form-data;")) {
     const size = Number(req.headers.get("content-length"));
     if (!req.body || size > 14 * 1024 * 1024)
-      return reject(413, "Use a smaller photo.");
+      return reject(413, "Use a smaller file.");
     const reader = req.body.getReader();
     const chunks: Uint8Array<ArrayBuffer>[] = [];
     let count = 0;
@@ -315,7 +325,7 @@ async function media(req: Request, env: Env) {
       count += value.byteLength;
       if (count > 14 * 1024 * 1024) {
         await reader.cancel();
-        return reject(413, "Use a smaller photo.");
+        return reject(413, "Use a smaller file.");
       }
       chunks.push(value.slice());
     }
@@ -324,6 +334,47 @@ async function media(req: Request, env: Env) {
     }).formData();
     const title = form.get("title"),
       alt = form.get("alt");
+    if (form.get("kind") === "clip") {
+      const file = form.get("clip");
+      if (
+        !valid(title, 1, 120) ||
+        !file ||
+        typeof file === "string" ||
+        file.size < 12
+      )
+        return reject(400, "Choose a clip and title.");
+      if (file.size > 12582912) return reject(413, "Clip exceeds 12 MiB.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const four = (i: number) => String.fromCharCode(...bytes.slice(i, i + 4));
+      const mime = file.type;
+      const validClip =
+        ((mime === "audio/wav" || mime === "audio/x-wav") &&
+          four(0) === "RIFF" &&
+          four(8) === "WAVE") ||
+        (mime === "audio/mpeg" &&
+          (four(0).startsWith("ID3") ||
+            (bytes[0] === 255 && (bytes[1] & 224) === 224))) ||
+        ((mime === "video/mp4" || mime === "audio/mp4") &&
+          four(4) === "ftyp") ||
+        ((mime === "video/webm" || mime === "audio/webm") &&
+          new DataView(bytes.buffer).getUint32(0) === 0x1a45dfa3);
+      if (!validClip) return reject(415, "Unsupported clip format.");
+      const sum = Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+        (b) => b.toString(16).padStart(2, "0"),
+      ).join("");
+      if (form.get("checksum") !== sum)
+        return reject(400, "Clip verification failed.");
+      await bucket.put(await clipKey(sum), bytes, {
+        onlyIf: { etagDoesNotMatch: "*" },
+      });
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO private_clips(owner,checksum,title,mime,bytes) SELECT principal,?,?,?,? FROM (${owner}) WHERE principal=? ON CONFLICT DO NOTHING`,
+        ).bind(sum, title.trim(), mime, bytes.length, digest, principal),
+      ]);
+      return clips();
+    }
     if (!valid(title, 1, 120) || !valid(alt, 1, 500))
       return reject(400, "Add a title and image description.");
     const objects = [];
@@ -378,6 +429,25 @@ async function media(req: Request, env: Env) {
     ]);
   } else if (type === "application/json") {
     const data = await bodyOf(req);
+    if (data?.action === "clips") return clips();
+    if (data?.action === "playClip") {
+      if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid clip.");
+      const row = await env.DB.prepare(
+        `SELECT mime FROM private_clips WHERE owner=(${owner}) AND checksum=?`,
+      )
+        .bind(digest, data.checksum)
+        .first();
+      const file = row && (await bucket.get(await clipKey(data.checksum)));
+      if (!file) return reject(404, "Clip unavailable.");
+      return new Response(file.body, {
+        headers: {
+          "Content-Type": String(row.mime),
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
     if (
       [
         "queue",
@@ -444,10 +514,7 @@ async function media(req: Request, env: Env) {
             data.original !== true ||
             data.unique !== true)
         )
-          return reject(
-            400,
-            "Confirm all clearances before approval.",
-          );
+          return reject(400, "Confirm all clearances before approval.");
         const allowed =
           action === "staged"
             ? "decision='approved' AND NOT EXISTS(SELECT 1 FROM editorial_queue x WHERE x.decision='staged' AND (x.checksum=q.checksum OR (x.placement=q.placement AND x.position=q.position)))"

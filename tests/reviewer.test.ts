@@ -184,6 +184,58 @@ test("Private review authorization and stale writes", async (t) => {
   await switchUser("editor");
   assert.equal((await queuePhotos())[0].decision, "pending");
   await switchUser("tester");
+  const wave = Buffer.alloc(844);
+  wave.write("RIFF");
+  wave.writeUInt32LE(836, 4);
+  wave.write("WAVEfmt ", 8);
+  wave.writeUInt32LE(16, 16);
+  wave.writeUInt16LE(1, 20);
+  wave.writeUInt16LE(1, 22);
+  wave.writeUInt32LE(8000, 24);
+  wave.writeUInt32LE(8000, 28);
+  wave.writeUInt16LE(1, 32);
+  wave.writeUInt16LE(8, 34);
+  wave.write("data", 36);
+  wave.writeUInt32LE(800, 40);
+  for (const [mime, bytes] of [
+    ["audio/wav", wave],
+    ["video/mp4", readFileSync("public/proof/black-boy-band.mp4")],
+  ] as const) {
+    const clip = new FormData();
+    clip.set("title", "Sample");
+    clip.set("kind", "clip");
+    const sum = Buffer.from(
+      await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)),
+    ).toString("hex");
+    clip.set("checksum", sum);
+    clip.set(
+      "clip",
+      new Blob([new Uint8Array(bytes)], { type: "audio/mpeg" }),
+      "bad.mp3",
+    );
+    assert.equal((await media(clip)).status, 415);
+    clip.set(
+      "clip",
+      new Blob([new Uint8Array(bytes)], { type: mime }),
+      "sample",
+    );
+    for (let i = 0; i < 2; i++) assert.equal((await media(clip)).status, 200);
+    const getClip = { action: "playClip", checksum: sum };
+    const played = await media(getClip);
+    assert.equal(played.headers.get("content-type"), mime);
+    assert.deepEqual(Buffer.from(await played.arrayBuffer()), bytes);
+    await switchUser("editor");
+    assert.equal((await media(getClip)).status, 404);
+    assert.deepEqual(await (await media({ action: "clips" })).json(), {
+      items: [],
+    });
+    await switchUser("tester");
+  }
+  assert.equal(
+    ((await (await media({ action: "clips" })).json()) as { items: object[] })
+      .items.length,
+    2,
+  );
   assert.equal((await media({ action: "withdraw", checksum })).status, 200);
   photo.set("checksum", "0".repeat(64));
   assert.equal((await media(photo)).status, 400);

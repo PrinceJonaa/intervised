@@ -25,7 +25,7 @@ test("mobile private photo preparation and retry", async ({ page }) => {
     c.height = 320;
     return c.toDataURL().split(",")[1];
   });
-  await page.locator("input[type=file]").setInputFiles({
+  await page.locator("input[name=original]").setInputFiles({
     name: "studio.png",
     mimeType: "image/png",
     buffer: Buffer.from(png, "base64"),

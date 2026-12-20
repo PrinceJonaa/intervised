@@ -102,3 +102,12 @@ FROM photo_requests r JOIN photo_drafts p ON p.owner=r.owner AND p.checksum=r.ch
 JOIN studio_members m ON m.principal=r.owner AND m.active=1
 LEFT JOIN photo_decisions d ON d.request_id=r.id AND d.version=(SELECT max(version) FROM photo_decisions WHERE request_id=r.id)
 WHERE r.closed IS NULL AND p.state='requested';
+CREATE TABLE IF NOT EXISTS private_clips (
+ owner TEXT NOT NULL REFERENCES studio_members(principal),
+ checksum TEXT NOT NULL,
+ title TEXT NOT NULL,
+ mime TEXT NOT NULL,
+ bytes INTEGER NOT NULL,
+ created INTEGER NOT NULL DEFAULT (unixepoch()),
+ PRIMARY KEY(owner,checksum)
+) STRICT;

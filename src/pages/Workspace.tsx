@@ -1,3 +1,4 @@
+import { Clips } from "./Clips";
 import { PhotoDrafts } from "./PhotoDrafts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -83,7 +84,10 @@ export function Workspace() {
         ) : error ? (
           <p>Couldn’t confirm your workspace. Refresh or sign in again.</p>
         ) : tab === "Media" ? (
-          <PhotoDrafts />
+          <>
+            <Clips />
+            <PhotoDrafts />
+          </>
         ) : tab === "Tools" ? (
           <div className="ways">
             <Link to="/academy">Academy exercises ↗</Link>
