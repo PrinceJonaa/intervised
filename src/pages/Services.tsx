@@ -67,6 +67,25 @@ export default function Services() {
             ) : (
               <ServiceArtwork service={s} />
             )}
+            {s.slug === "portrait-photography" && (
+              <Link
+                className="text-link"
+                to="/photography?photo=floral-portrait"
+              >
+                View a portrait session
+              </Link>
+            )}
+            {s.slug === "short-form-video-editing" && (
+              <Link className="text-link" to="/work/studio-signal">
+                Watch a studio edit
+              </Link>
+            )}
+            {s.slug === "mixing-and-mastering" && (
+              <p className="fine">
+                Ask for a listening sample. No public before-and-after mix is
+                available here yet.
+              </p>
+            )}
             <h2>What’s included</h2>
             <p>{s.deliverable}</p>
             <h3>What we’ll need</h3>

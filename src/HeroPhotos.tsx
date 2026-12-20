@@ -4,6 +4,12 @@ import { heroPhotos as photos } from "./portfolio";
 import { Reel } from "./ui";
 
 const intervalMs = 6200;
+function responsive(id: string) {
+  return {
+    srcSet: "/photos/" + id + "-small.webp 700w, /photos/" + id + ".webp 1440w",
+    sizes: "(max-width: 850px) 92vw, min(44vw, 700px)",
+  };
+}
 
 export default function HeroPhotos() {
   const [index, setIndex] = useState(0);
@@ -14,7 +20,11 @@ export default function HeroPhotos() {
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     function update() {
-      setPlaying(!preference.matches);
+      setPlaying(
+        !preference.matches &&
+          !(navigator as Navigator & { connection?: { saveData?: boolean } })
+            .connection?.saveData,
+      );
     }
     update();
     preference.addEventListener("change", update);
@@ -60,6 +70,7 @@ export default function HeroPhotos() {
         {previous !== null && (
           <img
             className="previous-photo"
+            {...responsive(photos[previous].id)}
             src={"/photos/" + photos[previous].id + ".webp"}
             alt=""
             style={{ objectPosition: photos[previous].position }}
@@ -67,6 +78,7 @@ export default function HeroPhotos() {
         )}
         <img
           key={photo.id}
+          {...responsive(photo.id)}
           className={previous === null ? "" : "enter-photo"}
           src={"/photos/" + photo.id + ".webp"}
           alt={photo.alt}

@@ -6,6 +6,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigationType,
 } from "react-router";
 import {
   ArrowUpRight,
@@ -63,6 +64,7 @@ const menuGroups = [
   {
     title: "Create",
     links: [
+      ["Studio", "/about#founders"],
       ["Services", "/services"],
       ["Systems", "/systems"],
       ["Start a project", "/request/custom"],
@@ -298,19 +300,7 @@ function useReflections() {
 
 export default function App() {
   useReflections();
-  const { pathname, search, hash } = useLocation();
-  useEffect(() => {
-    document.title = titleFor(pathname);
-    const canonical = document.querySelector("link[rel=canonical]");
-    canonical?.setAttribute(
-      "href",
-      "https://www.intervised.com" + canonicalFor(pathname),
-    );
-    if (location.hash === "#founders")
-      document.getElementById("founders")?.scrollIntoView();
-    else window.scrollTo(0, 0);
-    document.querySelector("main")?.focus({ preventScroll: true });
-  }, [pathname, search, hash]);
+  const { pathname } = useLocation();
   return (
     <div className={pathname === "/" ? "home" : ""}>
       <a className="skip" href="#content">
@@ -325,6 +315,7 @@ export default function App() {
             </p>
           }
         >
+          <RouteFocus />
           <Routes>
             <Route index element={<Home />} />
             <Route path="services/:slug?" element={<Services />} />
@@ -334,7 +325,7 @@ export default function App() {
               path="beats"
               element={<Navigate replace to="/catalog/product/step-dad" />}
             />
-            <Route path="catalog/product/step-dad" element={<Beats />} />
+            <Route path="catalog/product/:slug" element={<Beats />} />
             {[
               "catalog",
               "catalog/beats",
@@ -362,4 +353,72 @@ export default function App() {
       <MobileNav />
     </div>
   );
+}
+
+const returns = new Map<string, { y: number; href: string; index: number }>();
+function RouteFocus() {
+  const { pathname, search, hash, key } = useLocation();
+  const action = useNavigationType();
+  const identity =
+    pathname +
+    (pathname === "/about"
+      ? new URLSearchParams(search).get("profile") || ""
+      : "") +
+    hash;
+  useEffect(() => {
+    function remember(e: MouseEvent) {
+      const link = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+      if (
+        !link ||
+        link.origin !== location.origin ||
+        link.hasAttribute("download")
+      )
+        return;
+      const peers = Array.from(document.links).filter(
+        (a) => a.href === link.href,
+      );
+      if (returns.size >= 60) returns.delete(returns.keys().next().value!);
+      returns.set(key, {
+        y: scrollY,
+        href: link.href,
+        index: peers.indexOf(link),
+      });
+    }
+    document.addEventListener("click", remember, true);
+    return () => document.removeEventListener("click", remember, true);
+  }, [key]);
+  useEffect(() => {
+    document.title = titleFor(pathname);
+    document
+      .querySelector("link[rel=canonical]")
+      ?.setAttribute(
+        "href",
+        "https://www.intervised.com" + canonicalFor(pathname),
+      );
+    const saved = action === "POP" ? returns.get(key) : undefined;
+    // Hydration can finish after a visitor has already opened the menu.
+    if (
+      action === "POP" &&
+      !saved &&
+      !hash &&
+      document.activeElement !== document.body &&
+      document.activeElement?.closest("header")
+    )
+      return;
+    const target = hash && document.getElementById(hash.slice(1));
+    const back =
+      saved &&
+      Array.from(document.links).filter((a) => a.href === saved.href)[
+        saved.index
+      ];
+    const main = document.querySelector("main");
+    if (target) target.tabIndex = -1;
+    if (saved) window.scrollTo(0, saved.y);
+    else if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+    if (!document.querySelector("dialog[open]"))
+      (back || target || main)?.focus({ preventScroll: true });
+    // Filter edits replace history entries without moving the cursor.
+  }, [identity]);
+  return null;
 }

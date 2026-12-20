@@ -98,9 +98,16 @@ export default function Work() {
         <>
           <Kicker>Intervised portfolio</Kicker>
           <h1>Selected work</h1>
+          <nav className="tabs" aria-label="Work sections">
+            <Link to="/work#web">Websites</Link>
+            <Link to="/photography">Photography</Link>
+            <Link to="/work#studies">Studio studies</Link>
+            <Link to="/systems">Systems</Link>
+          </nav>
+          <div id="web" />
           <Projects />
           <Gallery home />
-          <div className="studies">
+          <div className="studies" id="studies">
             <h2>Studio studies</h2>
             <p>Explore the archive reel and two interactive projects.</p>
           </div>

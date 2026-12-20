@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button, Kicker, Cards, catalog, icons, Reel } from "../ui";
 import { Gallery } from "../Photos";
-import { beatPack } from "../beat-pack";
+import { beatPack, productPath } from "../beat-pack";
 import { films } from "../films";
 import HeroPhotos from "../HeroPhotos";
 import { Projects } from "../Projects";
@@ -64,15 +64,20 @@ export default function Home() {
           </div>
           <Cards items={catalog.slice(0, 4)} />
         </section>
-        <Link className="home-beats" to="/catalog/product/step-dad">
-          <img src={beatPack.artwork} alt="" loading="lazy" />
-          <div>
-            <Kicker>Beat pack</Kicker>
-            <h2>Step Dad</h2>
-            <p>Listen to five instrumentals and download the MP3 pack.</p>
-          </div>
-          <ArrowUpRight aria-hidden="true" />
-        </Link>
+        {beatPack && (
+          <Link className="home-beats" to={productPath(beatPack)}>
+            <img src={beatPack.artwork} alt="" loading="lazy" />
+            <div>
+              <Kicker>Beat pack</Kicker>
+              <h2>{beatPack.name}</h2>
+              <p>
+                Listen to {beatPack.tracks.length} instrumentals and download
+                the MP3 pack.
+              </p>
+            </div>
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+        )}
         <Gallery home />
         <section className="studio-pair">
           <div>

@@ -1,14 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand, Pause, Play } from "lucide-react";
 import { Kicker, Modal } from "./ui";
-import { Link } from "react-router";
+import { Link, useSearchParams, useNavigate } from "react-router";
 
+import { frameCredits } from "./publication";
 import { photos } from "./portfolio";
 
 const number = (n: number) => String(n).padStart(2, "0");
 
-function Viewer({ initial, close }: { initial: number; close: () => void }) {
-  const [index, set] = useState(initial);
+function Viewer({
+  index,
+  close,
+  select,
+}: {
+  index: number;
+  close: () => void;
+  select: (i: number) => void;
+}) {
+  const [zoom, setZoom] = useState(false);
+  const [copied, report] = useState("");
+  const url = "/photography?photo=" + photos[index].id;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(new URL(url, location.origin).href);
+      report("Link copied");
+    } catch {
+      report(new URL(url, location.origin).href);
+    }
+  }
   const start = useRef<{ x: number; y: number } | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -29,7 +48,9 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
   }, []);
   const photo = photos[index];
   function move(direction: number) {
-    set((i) => (i + direction + photos.length) % photos.length);
+    setZoom(false);
+    report("");
+    select((index + direction + photos.length) % photos.length);
   }
   return (
     <Modal
@@ -42,12 +63,14 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
     >
       <figure className="viewer">
         <div
-          className="negative"
+          className={zoom ? "negative zoomed" : "negative"}
           ref={viewport}
           onTouchStart={(e) => {
             const t = e.touches[0];
             start.current =
-              e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+              !zoom && e.touches.length === 1
+                ? { x: t.clientX, y: t.clientY }
+                : null;
           }}
           onTouchCancel={() => {
             start.current = null;
@@ -93,6 +116,27 @@ function Viewer({ initial, close }: { initial: number; close: () => void }) {
             </button>
           </div>
         </figcaption>
+        <div className="frame-tools">
+          <span>
+            Intervised archive · {photo.alt}{" "}
+            {frameCredits
+              .filter((c) => c.subject === photo.id)
+              .map((c) => (
+                <Link
+                  className="text-link"
+                  key={c.person}
+                  to={"/about?profile=" + c.person}
+                >
+                  {c.role} · {c.label} ↗
+                </Link>
+              ))}
+          </span>
+          <button aria-pressed={zoom} onClick={() => setZoom(!zoom)}>
+            {zoom ? "Fit image" : "Zoom in"}
+          </button>
+          <button onClick={copy}>Copy link</button>
+          <span role="status">{copied}</span>
+        </div>
       </figure>
     </Modal>
   );
@@ -105,19 +149,51 @@ export function Gallery({
   home?: boolean;
   editorial?: boolean;
 }) {
-  const [current, set] = useState<number | null>(null);
+  const [local, setLocal] = useState<number | null>(null);
+  const [query, setQuery] = useSearchParams();
+  const navigate = useNavigate();
+  const opened = useRef(false);
+  const index = photos.findIndex((p) => p.id === query.get("photo"));
+  const current = editorial ? (index >= 0 ? index : null) : local;
+  function set(i: number | null) {
+    if (!editorial) return setLocal(i);
+    if (i === null) {
+      if (opened.current) {
+        opened.current = false;
+        navigate(-1);
+      } else setQuery({}, { replace: true });
+    } else {
+      if (current === null) opened.current = true;
+      setQuery({ photo: photos[i].id }, { replace: current !== null });
+    }
+  }
   const [clipOpen, setClipOpen] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(!home || editorial);
   const [auto, setAuto] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [inView, setInView] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [focused, setFocused] = useState(false);
-  const direction = useRef(1);
+  const loop = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!home || editorial) return;
     const row = strip.current;
     if (!row) return;
+    if (!("IntersectionObserver" in window)) {
+      setNear(true);
+      return;
+    }
+    const loading = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          loading.disconnect();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    loading.observe(row);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (
       navigator as Navigator & {
@@ -142,12 +218,14 @@ export function Gallery({
     document.addEventListener("visibilitychange", update);
     return () => {
       observer.disconnect();
+      loading.disconnect();
       motion.removeEventListener("change", update);
       connection?.removeEventListener("change", update);
       document.removeEventListener("visibilitychange", update);
     };
   }, [home, editorial]);
   const moving =
+    near &&
     auto &&
     allowed &&
     inView &&
@@ -163,16 +241,13 @@ export function Gallery({
       position = row.scrollLeft;
     const tick = (now: number) => {
       if (last) {
-        const max = row.scrollWidth - row.clientWidth;
-        position += direction.current * Math.min(now - last, 32) * 0.023;
-        if (position >= max) {
-          position = max;
-          direction.current = -1;
-        }
-        if (position <= 0) {
-          position = 0;
-          direction.current = 1;
-        }
+        const first = row.querySelector(".frame");
+        if (!first || !loop.current) return;
+        const span =
+          loop.current.getBoundingClientRect().left -
+          first.getBoundingClientRect().left;
+        if (span > 0 && !document.querySelector("dialog[open]"))
+          position = (position + Math.min(now - last, 32) * 0.023) % span;
         row.scrollLeft = position;
       }
       last = now;
@@ -237,13 +312,17 @@ export function Gallery({
         ref={strip}
         onMouseEnter={() => setInteracting(true)}
         onMouseLeave={() => setInteracting(false)}
+        onWheel={() => setAuto(false)}
         onTouchStart={() => setAuto(false)}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setNear(true);
+          setFocused(true);
+        }}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
         }}
       >
-        {photos.map(({ id, title, alt, position }, i) => (
+        {photos.map(({ id, title, alt, position, width, height }, i) => (
           <div className="archive-item" key={id}>
             {!editorial && i === 2 && (
               <button
@@ -253,7 +332,7 @@ export function Gallery({
                 onClick={() => setClipOpen(true)}
               >
                 <img
-                  src="/clips/gallery-session.webp"
+                  src={near ? "/clips/gallery-session.webp" : undefined}
                   alt="A violinist and DJ in an art gallery"
                   loading="lazy"
                 />
@@ -265,13 +344,18 @@ export function Gallery({
             )}
             <button
               className="frame"
+              style={
+                editorial ? { aspectRatio: width + "/" + height } : undefined
+              }
               aria-haspopup="dialog"
               aria-label={"View " + title}
               onClick={() => set(i)}
             >
               <img
-                src={"/photos/" + id + "-small.webp"}
+                src={near ? "/photos/" + id + "-small.webp" : undefined}
                 alt={alt}
+                width={width}
+                height={height}
                 loading="lazy"
                 style={{ objectPosition: position }}
               />
@@ -282,6 +366,55 @@ export function Gallery({
             </button>
           </div>
         ))}
+        {home &&
+          near &&
+          allowed &&
+          !editorial &&
+          photos
+            .slice(0, 6)
+            .flatMap((p, i) => [
+              ...(i === 2
+                ? [
+                    {
+                      id: "clip",
+                      src: "/clips/gallery-session.webp",
+                      title: "Gallery session clip",
+                    },
+                  ]
+                : []),
+              {
+                id: p.id,
+                src: "/photos/" + p.id + "-small.webp",
+                title: p.title,
+              },
+            ])
+            .map((p, i) => (
+              <div
+                key={"loop" + p.id}
+                ref={i === 0 ? loop : undefined}
+                aria-hidden="true"
+                className="frame loop-frame"
+                onClick={() =>
+                  p.id === "clip"
+                    ? setClipOpen(true)
+                    : set(photos.findIndex((photo) => photo.id === p.id))
+                }
+              >
+                <img
+                  loading="lazy"
+                  src={p.src}
+                  alt=""
+                  style={{
+                    objectPosition: photos.find((photo) => photo.id === p.id)
+                      ?.position,
+                  }}
+                />
+                <span className="frame-title">{p.title}</span>
+                <span className="circle">
+                  {p.id === "clip" ? <Play /> : <Expand />}
+                </span>
+              </div>
+            ))}
       </div>
       {!editorial && (
         <div className="gallery-actions">
@@ -319,7 +452,9 @@ export function Gallery({
           />
         </Modal>
       )}
-      {current !== null && <Viewer initial={current} close={() => set(null)} />}
+      {current !== null && (
+        <Viewer index={current} select={set} close={() => set(null)} />
+      )}
     </section>
   );
 }

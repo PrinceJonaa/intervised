@@ -1,9 +1,10 @@
+import { packs, productPath } from "./beat-pack";
 import { catalog } from "./catalog";
 export const labels: Record<string, string> = {
   "/": "Creative & technical studio in NYC",
   "/catalog": "Catalog",
-  "/catalog/beats": "Beats",
-  "/catalog/product/step-dad": "Step Dad Beats",
+  ...(packs.length ? { "/catalog/beats": "Beats" } : {}),
+  ...Object.fromEntries(packs.map((p) => [productPath(p), p.name + " Beats"])),
   "/photography": "Photography",
   "/systems": "Systems",
   "/account": "Account",

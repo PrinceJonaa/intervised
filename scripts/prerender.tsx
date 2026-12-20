@@ -8,6 +8,8 @@ import { canonicalFor, labels, titleFor } from "../src/metadata.ts";
 import App from "../src/App.tsx";
 import articles from "../src/articles.json" with { type: "json" };
 
+import { validateMedia } from "./validate-media.ts";
+validateMedia();
 const template = readFileSync("dist/index.html", "utf8");
 const assets = readdirSync("dist/assets");
 const base = "https://www.intervised.com";

@@ -1,19 +1,10 @@
 import { MemberSession } from "./MemberSession";
 import { Reviewer } from "../Reviewer";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ArrowUpRight } from "lucide-react";
 import { Gallery } from "../Photos";
-import { beatPack } from "../beat-pack";
-import { Button, Kicker } from "../ui";
-
-const catalogItems = [
-  {
-    slug: "step-dad",
-    title: beatPack.name,
-    image: beatPack.artwork,
-    description: "Five instrumentals · MP3 pack",
-  },
-];
+import { packs, productPath, facets, matches } from "../beat-pack";
+import { Button, Kicker, Missing } from "../ui";
 
 const systems = [
   {
@@ -39,42 +30,7 @@ export default function PublicDestinations() {
       </div>
     );
   if (pathname === "/catalog" || pathname === "/catalog/beats")
-    return (
-      <div className="wrap page">
-        <Kicker>Intervised catalog</Kicker>
-        <h1>{pathname === "/catalog/beats" ? "Beat packs" : "Catalog"}</h1>
-        <p className="lead">Explore available music and creative releases.</p>
-        {pathname === "/catalog" ? (
-          <h2>
-            <Link to="/catalog/beats">
-              Beat packs <ArrowUpRight size={18} />
-            </Link>
-          </h2>
-        ) : (
-          <Link className="text-link" to="/catalog">
-            All catalog releases
-          </Link>
-        )}
-        <div className="destination-grid">
-          {catalogItems.map((item) => (
-            <Link
-              className="destination-card"
-              key={item.slug}
-              to={"/catalog/product/" + item.slug}
-            >
-              <img loading="lazy" src={item.image} alt="" />
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                <span className="text-link">
-                  Listen and explore <ArrowUpRight />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-    );
+    return <Releases />;
   if (pathname === "/systems")
     return (
       <div className="wrap page">
@@ -130,6 +86,11 @@ export default function PublicDestinations() {
             "/academy",
           ],
           [
+            "Contribute work",
+            "Share a sample and tell us what you would like to make. Public credit is optional.",
+            "/contact?topic=Contribution",
+          ],
+          [
             "Independent partnership",
             "Discuss a partnership with the studio.",
             "/contact?topic=Partnership",
@@ -140,6 +101,123 @@ export default function PublicDestinations() {
             <p>{description}</p>
             <Button to={to}>{title}</Button>
           </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Releases() {
+  const all = useLocation().pathname === "/catalog";
+  const [params, set] = useSearchParams();
+  function change(field: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(field, value);
+    else next.delete(field);
+    set(next, { replace: true });
+  }
+  const results = packs
+    .map((pack) => ({
+      pack,
+      tracks: pack.tracks.filter((t) => matches(pack, t, params)),
+    }))
+    .filter((r) => r.tracks.length);
+  if (!all && !packs.length) return <Missing />;
+  return (
+    <div className="wrap page">
+      <Kicker>Intervised catalog</Kicker>
+      <h1>{all ? "Catalog" : "Beat packs"}</h1>
+      <p className="lead">
+        Listen, download or ask about licensing. For custom work,{" "}
+        <Link className="text-link" to="/services">
+          explore services
+        </Link>
+        .
+      </p>
+      {all ? (
+        packs.length > 0 && (
+          <h2>
+            <Link to="/catalog/beats">
+              Beat packs <ArrowUpRight size={18} />
+            </Link>
+          </h2>
+        )
+      ) : (
+        <Link className="text-link" to="/catalog">
+          All catalog releases
+        </Link>
+      )}
+      {packs.length > 0 && (
+        <div className="release-tools">
+          <label>
+            Search music
+            <input
+              type="search"
+              placeholder="Pack or track"
+              value={params.get("q") || ""}
+              onChange={(e) => change("q", e.target.value)}
+            />
+          </label>
+          {facets.map((f) => {
+            const options = [
+              ...new Set(
+                packs
+                  .flatMap((p) => p.tracks.map((t) => t[f]))
+                  .filter((v) => v !== undefined),
+              ),
+            ].sort((a, b) =>
+              String(a).localeCompare(String(b), "en", { numeric: true }),
+            );
+            return (
+              options.length > 0 && (
+                <label key={f}>
+                  {f === "bpm" ? "BPM" : f[0].toUpperCase() + f.slice(1)}
+                  <select
+                    value={params.get(f) || ""}
+                    onChange={(e) => change(f, e.target.value)}
+                  >
+                    <option value="">All</option>
+                    {options.map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+              )
+            );
+          })}
+          <button
+            className="text-link"
+            onClick={() => set({}, { replace: true })}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+      <p role="status">
+        {results.length
+          ? results.length + " " + (results.length === 1 ? "pack" : "packs")
+          : "No matching releases"}
+      </p>
+      <div className="destination-grid">
+        {results.map(({ pack, tracks }) => (
+          <Link
+            key={pack.slug}
+            className="destination-card"
+            to={productPath(pack)}
+          >
+            <img loading="lazy" src={pack.artwork} alt="" />
+            <div>
+              <h3>{pack.name}</h3>
+              <p>
+                {tracks.length === pack.tracks.length
+                  ? tracks.length + " instrumentals · MP3 pack"
+                  : tracks.map((t) => t.title).join(" · ")}
+              </p>
+              <span className="text-link">
+                Listen and explore <ArrowUpRight />
+              </span>
+            </div>
+          </Link>
         ))}
       </div>
     </div>

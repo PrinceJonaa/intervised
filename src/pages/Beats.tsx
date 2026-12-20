@@ -2,9 +2,16 @@ import { useRef, useState } from "react";
 import { Download, Headphones, Pause, Play } from "lucide-react";
 import { Link } from "react-router";
 import { Kicker } from "../ui";
-import { beatPack } from "../beat-pack";
+import { useParams } from "react-router";
+import { Missing } from "../ui";
+import { packs, type Pack } from "../beat-pack";
 
 export default function Beats() {
+  const { slug } = useParams();
+  const pack = packs.find((p) => p.slug === slug);
+  return pack ? <Release key={slug} beatPack={pack} /> : <Missing />;
+}
+function Release({ beatPack }: { beatPack: Pack }) {
   const player = useRef<HTMLAudioElement>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -42,33 +49,36 @@ export default function Beats() {
           <Kicker>Instrumentals</Kicker>
           <h1>{beatPack.name}</h1>
           <p className="lead">
-            Five beats to play on the site or download as MP3s.
+            {beatPack.tracks.length} beats to play on the site or download as
+            MP3s.
           </p>
           <a
             className="button"
             href={beatPack.zip}
-            download="Step Dad - MP3 Pack.zip"
+            download={beatPack.name + " - MP3 Pack.zip"}
           >
             Download full pack <Download size={18} />
           </a>
           <p className="fine">
-            <Link to="/contact?topic=Step%20Dad%20beat%20licensing">
+            <Link
+              to={
+                "/contact?topic=" +
+                encodeURIComponent(beatPack.name + " beat licensing")
+              }
+            >
               Ask about licensing
             </Link>
           </p>
         </div>
         <div className="beat-art">
-          <img
-            src={beatPack.artwork}
-            alt="A sign under blue and amber lights from the Intervised archive"
-          />
+          <img src={beatPack.artwork} alt="" />
           <div className="beat-art-label">
             <Headphones aria-hidden="true" />
-            <strong>Step Dad</strong>
+            <strong>{beatPack.name}</strong>
           </div>
         </div>
       </div>
-      <section className="beat-tracks" aria-label="Step Dad tracks">
+      <section className="beat-tracks" aria-label={beatPack.name + " tracks"}>
         <h2>Tracklist</h2>
         <ol>
           {beatPack.tracks.map((track, index) => {
@@ -112,7 +122,7 @@ export default function Beats() {
             ref={player}
             preload="none"
             controls
-            aria-label="Step Dad audio player"
+            aria-label={beatPack.name + " audio player"}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}

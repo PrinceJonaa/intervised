@@ -104,7 +104,9 @@ export default function Request() {
         </p>
         <p className="lead">
           Your message is in our studio inbox. Keep your reference for
-          follow-up. We’ll confirm any dates and costs with you separately.
+          follow-up. This confirms receipt only. No booking, payment or
+          agreement has been made. We’ll confirm any dates and costs with you
+          separately.
         </p>
         <Button to="/">Back home</Button>
       </div>

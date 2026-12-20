@@ -1,3 +1,4 @@
+import { projectCredits, canPublish } from "./publication";
 import { publishedCredits } from "./publicCredits";
 import { ProofViewer } from "./ProofViewer";
 import { projectProof } from "./proof";
@@ -5,6 +6,64 @@ import { Link, useSearchParams } from "react-router";
 import { featuredProjects } from "./portfolio";
 import { Kicker } from "./ui";
 
+import { useState } from "react";
+import {
+  House,
+  Users,
+  Calendar,
+  Music,
+  Orbit,
+  ShoppingBag,
+} from "lucide-react";
+// Adapted from PrinceJonaa/ISMs-Site 0233adcb src/components/layout/MobileNav.tsx.
+// Only the route matching and controls are reproduced. No community, commerce or location effects.
+const destinations = [
+  ["/", "Home", House],
+  ["/#roster", "Roster", Users],
+  ["/shows", "Shows", Calendar],
+  ["/#vault", "Vault", Music],
+  ["/community", "Orbit", Orbit],
+  ["/shop", "Shop", ShoppingBag],
+] as const;
+function HistoricalNavigation() {
+  const [route, choose] = useState("/");
+  const location = new URL(route, "https://archive.invalid");
+  function isActive(path: string) {
+    if (path === "/") return location.pathname === "/" && !location.hash;
+    if (path.startsWith("/#"))
+      return location.pathname === "/" && location.hash === path.substring(1);
+    if (path === "/shop") return location.pathname.startsWith("/shop");
+    return location.pathname === path;
+  }
+  return (
+    <section className="rule">
+      <h2>Mobile navigation study</h2>
+      <p>
+        Historical reconstruction from the earlier build. Try the menu to see
+        how it tracks a section, a page or a nested shop route. This example
+        runs entirely on this page.
+      </p>
+      <div className="archive-nav" role="group" aria-label="Historical menu">
+        {destinations.map(([path, name, Icon]) => (
+          <button
+            key={path}
+            aria-pressed={isActive(path)}
+            onClick={() => choose(path)}
+          >
+            <Icon size={18} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <p role="status">Selected route · {route}</p>
+      {isActive("/shop") && (
+        <button className="text-link" onClick={() => choose("/shop/example")}>
+          Test nested route
+        </button>
+      )}
+    </section>
+  );
+}
 const founders = [
   {
     id: "prince-jona",
@@ -24,7 +83,7 @@ const founders = [
     detail:
       "Reina teaches strings in the classroom and piano in individual lessons. As an accompanist, she works alongside other performers, listening for their phrasing and timing.",
   },
-];
+].filter((person) => canPublish(person.id, "profile"));
 const groups = [
   {
     id: "black-boy-band",
@@ -40,26 +99,14 @@ const groups = [
     detail:
       "Intervised built an earlier version of the group’s website. This credit covers that original build.",
   },
-];
+].filter((person) => canPublish(person.id, "profile"));
 export const hasProfile = (id: string | null) =>
   [...founders, ...groups].some((p) => p.id === id);
-const credits = publishedCredits([...founders, ...groups], featuredProjects, [
-  {
-    person: "prince-jona",
-    project: "heartz4sale",
-    scope: "Web development · Release catalog and booking",
-  },
-  {
-    person: "prince-jona",
-    project: "black-boy-band",
-    scope: "Web development · Interactive channel navigation",
-  },
-  {
-    person: "black-boy-band",
-    project: "black-boy-band",
-    scope: "Featured artists",
-  },
-]);
+const credits = publishedCredits(
+  [...founders, ...groups],
+  featuredProjects,
+  projectCredits.filter((row) => canPublish(row.person, row.project)),
+);
 const profile = (id: string) => "/about?profile=" + id;
 
 export function Credits({ slug }: { slug: string }) {
@@ -119,6 +166,15 @@ export function People() {
             />
           )}
         </div>
+        {selected.id === "isms" && <HistoricalNavigation />}
+        {selected.id === "reina-hondo" && (
+          <Link
+            className="text-link"
+            to="/contact?topic=Music%20education%20and%20accompaniment"
+          >
+            Ask about strings, piano or accompaniment ↗
+          </Link>
+        )}
         {credits.some((c) => c.person === selected.id) && (
           <section className="rule">
             <h2>Selected credits</h2>

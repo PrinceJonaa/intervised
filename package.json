@@ -3,8 +3,8 @@
   "version": "2.0.0",
   "description": "Intervised creative and technical studio",
   "scripts": {
-    "test": "npm run worker:build && tsx --test tests/*.test.ts",
-    "build": "tsc --noEmit && vite build && tsx scripts/prerender.tsx && node scripts/beat-zip.mjs",
+    "test": "npm run worker:build && tsx --test tests/*.test.ts tests/*.test.mjs",
+    "build": "tsc --noEmit && vite build && tsx scripts/prerender.tsx && node --import tsx scripts/beat-zip.mjs && node scripts/check-public.mjs",
     "dev": "vite",
     "start": "vite preview",
     "e2e": "npm run worker:build && playwright test",

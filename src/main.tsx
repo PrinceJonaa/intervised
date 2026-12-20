@@ -8,7 +8,7 @@ import "./portfolio.css";
 
 const root = document.getElementById("root")!;
 const app = (
-  <BrowserRouter>
+  <BrowserRouter useTransitions={false}>
     <App />
   </BrowserRouter>
 );
