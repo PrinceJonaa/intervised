@@ -70,3 +70,35 @@ CREATE TABLE IF NOT EXISTS photo_drafts (
  created INTEGER NOT NULL DEFAULT (unixepoch()),
  PRIMARY KEY(owner,checksum)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS photo_editors (
+ principal TEXT PRIMARY KEY REFERENCES studio_members(principal),
+ active INTEGER NOT NULL CHECK(active IN (0,1))
+) STRICT;
+CREATE TABLE IF NOT EXISTS photo_requests (
+ id TEXT PRIMARY KEY,
+ owner TEXT NOT NULL,
+ checksum TEXT NOT NULL,
+ opened INTEGER NOT NULL DEFAULT (unixepoch()),
+ closed INTEGER,
+ FOREIGN KEY(owner,checksum) REFERENCES photo_drafts(owner,checksum)
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS photo_open ON photo_requests(owner,checksum) WHERE closed IS NULL;
+CREATE TABLE IF NOT EXISTS photo_decisions (
+ request_id TEXT NOT NULL REFERENCES photo_requests(id),
+ version INTEGER NOT NULL,
+ editor TEXT NOT NULL,
+ decision TEXT NOT NULL CHECK(decision IN ('hold','approved','staged','rollback')),
+ score INTEGER NOT NULL CHECK(score BETWEEN 0 AND 100),
+ evidence TEXT NOT NULL,
+ placement TEXT NOT NULL,
+ position INTEGER NOT NULL,
+ recorded INTEGER NOT NULL DEFAULT (unixepoch()),
+ PRIMARY KEY(request_id,version)
+) STRICT;
+CREATE VIEW IF NOT EXISTS editorial_queue AS
+SELECT r.id,r.owner,r.opened,p.title,p.alt,p.object_prefix,p.checksum,
+coalesce(d.version,0) AS version,coalesce(d.decision,'pending') AS decision,d.score,d.evidence,d.placement,d.position
+FROM photo_requests r JOIN photo_drafts p ON p.owner=r.owner AND p.checksum=r.checksum
+JOIN studio_members m ON m.principal=r.owner AND m.active=1
+LEFT JOIN photo_decisions d ON d.request_id=r.id AND d.version=(SELECT max(version) FROM photo_decisions WHERE request_id=r.id)
+WHERE r.closed IS NULL AND p.state='requested';

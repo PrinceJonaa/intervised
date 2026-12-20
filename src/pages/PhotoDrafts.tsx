@@ -4,6 +4,7 @@ type Draft = {
   title: string;
   alt: string;
   state: string;
+  decision?: string;
   bytes: number;
 };
 async function encode(image: ImageBitmap, max: number, quality: number) {
@@ -167,8 +168,10 @@ export function PhotoDrafts() {
         <article key={d.checksum} className="rule">
           <h3>{d.title}</h3>
           <p>
-            {d.state === "draft" ? "Private draft" : "Review requested"} ·{" "}
-            {Math.ceil(d.bytes / 1024)} KB
+            {d.state === "draft"
+              ? "Private draft"
+              : "Review · " + (d.decision || "requested")}{" "}
+            · {Math.ceil(d.bytes / 1024)} KB
           </p>
           {preview.id === d.checksum && (
             <img className="wide" src={preview.src} alt={d.alt} />

@@ -124,6 +124,66 @@ test("Private review authorization and stale writes", async (t) => {
   assert.deepEqual(Buffer.from(await master!.arrayBuffer()), jpg);
   assert.equal((await media({ action: "preview", checksum })).status, 200);
   assert.equal((await media({ action: "request", checksum })).status, 200);
+  const listPhotos = { action: "queue" };
+  assert.equal((await media(listPhotos)).status, 403);
+  await db.prepare("INSERT INTO photo_editors VALUES ('tester',1)").run();
+  assert.deepEqual(await (await media(listPhotos)).json(), { items: [] });
+  await db.prepare("INSERT INTO studio_members VALUES ('editor',1)").run();
+  await db.prepare("INSERT INTO photo_editors VALUES ('editor',1)").run();
+  const switchUser = (id: string) =>
+    db.prepare("UPDATE member_sessions SET principal=?").bind(id).run();
+  await switchUser("editor");
+  const queuePhotos = async () =>
+    (
+      (await (await media(listPhotos)).json()) as {
+        items: { id: string; decision: string }[];
+      }
+    ).items;
+  const id = (await queuePhotos())[0].id;
+  const draft = {
+    id,
+    action: "approved",
+    version: 0,
+    score: 96,
+    evidence: "Original and usage verified",
+    position: 1,
+    placement: "Gallery",
+    rights: true,
+    consent: true,
+    unique: true,
+    original: true,
+  };
+  const status = async (data: object) => (await media(data)).status;
+  assert.equal(await status({ id, action: "inspect" }), 200);
+  assert.equal(await status({ ...draft, score: 95 }), 400);
+  for (const k of ["rights", "consent", "unique", "original"])
+    assert.equal(await status({ ...draft, [k]: false }), 400);
+  assert.equal(await status({ ...draft, action: "staged" }), 409);
+  assert.equal(await status(draft), 200);
+  assert.equal(await status(draft), 409);
+  assert.equal(await status({ id, action: "staged", version: 1 }), 200);
+  assert.equal(await status({ id, action: "rollback", version: 2 }), 200);
+  assert.equal(await status({ ...draft, version: 3 }), 200);
+  assert.equal(await status({ id, action: "staged", version: 4 }), 200);
+  assert.equal((await queuePhotos())[0].decision, "staged");
+  assert.equal(
+    (
+      (await (await media({ action: "history", id })).json()) as {
+        events: object[];
+      }
+    ).events.length,
+    5,
+  );
+  await switchUser("tester");
+  assert.equal(await status({ action: "withdraw", checksum }), 200);
+  await switchUser("editor");
+  assert.equal(await status({ id, action: "inspect" }), 404);
+  assert.equal((await queuePhotos()).length, 0);
+  await switchUser("tester");
+  assert.equal(await status({ action: "request", checksum }), 200);
+  await switchUser("editor");
+  assert.equal((await queuePhotos())[0].decision, "pending");
+  await switchUser("tester");
   assert.equal((await media({ action: "withdraw", checksum })).status, 200);
   photo.set("checksum", "0".repeat(64));
   assert.equal((await media(photo)).status, 400);

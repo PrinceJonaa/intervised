@@ -1,8 +1,10 @@
+import { Editorial } from "./Editorial";
 import { Assignments } from "./Assignments";
 import { Workspace } from "./Workspace";
 import { useState } from "react";
 import { Link } from "react-router";
 export function MemberSession() {
+  const [editor, edit] = useState(false);
   const [manager, manage] = useState(false);
   const [state, set] = useState<"guest" | "member" | "reviewer">("guest");
   const [busy, wait] = useState(false),
@@ -33,6 +35,7 @@ export function MemberSession() {
           current = await call("status");
         }
         if (!current.signedIn) throw Error();
+        edit(current.editor === true);
         manage(current.manager === true);
         set(current.reviewer ? "reviewer" : "member");
         say("Studio session active.");
@@ -60,6 +63,7 @@ export function MemberSession() {
           </Link>
         </p>
       )}
+      {editor && state !== "guest" && !busy && <Editorial />}
       {manager && state !== "guest" && !busy && <Assignments />}
       {state !== "guest" && !busy && <Workspace />}
       <button className="button" disabled={busy} onClick={change}>

@@ -181,12 +181,13 @@ async function studioSession(req: Request, env: Env) {
   }
   if (action === "status") {
     const member = await env.DB.prepare(
-      "SELECT EXISTS(SELECT 1 FROM assignment_grants g WHERE g.manager=m.principal) AS manager, EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
+      "SELECT EXISTS(SELECT 1 FROM photo_editors e WHERE e.principal=m.principal AND e.active=1) AS editor, EXISTS(SELECT 1 FROM assignment_grants g WHERE g.manager=m.principal) AS manager, EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
     )
       .bind(digest)
       .first();
     return response(200, {
       signedIn: !!member,
+      editor: member?.editor === 1,
       manager: member?.manager === 1,
       reviewer: member?.reviewer === 1,
     });
@@ -377,20 +378,131 @@ async function media(req: Request, env: Env) {
     ]);
   } else if (type === "application/json") {
     const data = await bodyOf(req);
+    if (
+      [
+        "queue",
+        "inspect",
+        "hold",
+        "approved",
+        "staged",
+        "rollback",
+        "history",
+      ].includes(data?.action)
+    ) {
+      const grant = `SELECT principal FROM photo_editors WHERE active=1 AND principal=(${owner})`;
+      if (!(await env.DB.prepare(grant).bind(digest).first()))
+        return reject(403, "Editor access required.");
+      const scope = `SELECT * FROM editorial_queue WHERE owner<>(${grant}) AND EXISTS (${grant})`;
+      if (data.action !== "queue") {
+        if (!valid(data.id, 36, 36)) return reject(400, "Invalid request.");
+        if (data.action === "inspect") {
+          const row = await env.DB.prepare(
+            `SELECT object_prefix FROM (${scope}) WHERE id=?`,
+          )
+            .bind(digest, digest, data.id)
+            .first();
+          const file =
+            row && (await bucket.get(String(row.object_prefix) + "preview"));
+          if (!file) return reject(404, "Preview unavailable.");
+          return new Response(file.body, {
+            headers: {
+              "Content-Type": "image/jpeg",
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        if (data.action === "history") {
+          const [events] = await env.DB.batch([
+            env.DB.prepare(
+              `SELECT version,decision,score,evidence,recorded FROM photo_decisions WHERE request_id=? AND request_id IN (SELECT id FROM (${scope})) ORDER BY version DESC`,
+            ).bind(data.id, digest, digest),
+          ]);
+          return response(200, { events: events.results });
+        }
+        const { action, id, version, score, evidence, placement, position } =
+          data;
+        if (!Number.isSafeInteger(version) || version < 0)
+          return reject(400, "Invalid revision.");
+        const move = action === "staged" || action === "rollback";
+        if (
+          !move &&
+          (!Number.isInteger(score) ||
+            score < 0 ||
+            score > 100 ||
+            !valid(evidence, 10, 900) ||
+            !["Gallery", "Featured work"].includes(placement) ||
+            !Number.isInteger(position) ||
+            position < 1 ||
+            position > 999)
+        )
+          return reject(400, "Check the review fields.");
+        if (
+          action === "approved" &&
+          (score <= 95 ||
+            data.rights !== true ||
+            data.consent !== true ||
+            data.original !== true ||
+            data.unique !== true)
+        )
+          return reject(
+            400,
+            "Approval requires a score above 95 and all clearances.",
+          );
+        const allowed =
+          action === "staged"
+            ? "decision='approved' AND NOT EXISTS(SELECT 1 FROM editorial_queue x WHERE x.decision='staged' AND (x.checksum=q.checksum OR (x.placement=q.placement AND x.position=q.position)))"
+            : action === "rollback"
+              ? "decision='staged'"
+              : "decision<>'staged'";
+        const stmt = env.DB
+          .prepare(`INSERT INTO photo_decisions(request_id,version,editor,decision,score,evidence,placement,position)
+ SELECT id,version+1,?, ?,${move ? "score,evidence,placement,position" : "?,?,?,?"} FROM (${scope}) q WHERE id=? AND version=? AND ${allowed} ON CONFLICT DO NOTHING RETURNING version`);
+        const saved = await stmt
+          .bind(
+            principal,
+            action,
+            ...(move ? [] : [score, evidence.trim(), placement, position]),
+            digest,
+            digest,
+            id,
+            version,
+          )
+          .first();
+        if (!saved)
+          return reject(
+            409,
+            "Refresh and check the revision, placement and duplicate photos.",
+          );
+      }
+      const [queue] = await env.DB.batch([
+        env.DB.prepare(
+          `SELECT id,title,alt,version,decision,score,evidence,placement,position FROM (${scope}) ORDER BY placement,position,opened DESC`,
+        ).bind(digest, digest),
+      ]);
+      return response(200, { items: queue.results });
+    }
     if (data?.action === "request" || data?.action === "withdraw") {
       if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid photo.");
       const request = data.action === "request";
-      const row = await env.DB.prepare(
-        `UPDATE photo_drafts SET state=? WHERE owner=(${owner}) AND checksum=? AND state=? RETURNING checksum`,
-      )
-        .bind(
+      const [changed] = await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE photo_drafts SET state=? WHERE owner=(${owner}) AND checksum=? AND state=? RETURNING checksum`,
+        ).bind(
           request ? "requested" : "draft",
           digest,
           data.checksum,
           request ? "draft" : "requested",
-        )
-        .first();
-      if (!row) return reject(409, "Refresh your drafts.");
+        ),
+        request
+          ? env.DB.prepare(
+              `INSERT OR IGNORE INTO photo_requests(id,owner,checksum) SELECT ?,owner,checksum FROM photo_drafts WHERE owner=(${owner}) AND checksum=? AND state='requested'`,
+            ).bind(crypto.randomUUID(), digest, data.checksum)
+          : env.DB.prepare(
+              `UPDATE photo_requests SET closed=unixepoch() WHERE owner=(${owner}) AND checksum=? AND closed IS NULL`,
+            ).bind(digest, data.checksum),
+      ]);
+      if (!changed.results.length) return reject(409, "Refresh your drafts.");
     } else if (data?.action === "preview") {
       if (!valid(data.checksum, 64, 64)) return reject(400, "Invalid photo.");
       const row = await env.DB.prepare(
@@ -412,7 +524,7 @@ async function media(req: Request, env: Env) {
   } else return reject(415, "Unsupported format.");
   const [rows] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT checksum,title,alt,state,bytes FROM photo_drafts WHERE owner=(${owner}) ORDER BY created DESC`,
+      `SELECT checksum,title,alt,state,bytes,(SELECT decision FROM editorial_queue q WHERE q.owner=photo_drafts.owner AND q.checksum=photo_drafts.checksum) AS decision FROM photo_drafts WHERE owner=(${owner}) ORDER BY created DESC`,
     ).bind(digest),
   ]);
   return response(200, { items: rows.results });
