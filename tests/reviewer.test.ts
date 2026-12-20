@@ -356,6 +356,53 @@ test("Private review authorization and stale writes", async (t) => {
   assert.equal((await review(list)).status, 403);
   assert.equal((await review({ ...action, version: 2 })).status, 403);
   await db.prepare("UPDATE academy_reviewers SET active=1").run();
+  const control = (operation: string, patch: object = {}) =>
+    workspace({ action: "owner", operation, ...patch });
+  assert.equal((await control("load")).status, 403);
+  await db.prepare("INSERT INTO studio_owners VALUES ('tester',1)").run();
+  const loaded = await control("load");
+  assert.equal(loaded.status, 200);
+  const dashboard = (await loaded.json()) as { messages: { id: string }[] };
+  assert.equal(dashboard.messages.length, 1);
+  assert.equal((await control("readInquiry", { id: receipt })).status, 404);
+  const contactId = dashboard.messages[0].id;
+  assert.equal((await control("readInquiry", { id: contactId })).status, 200);
+  const mark = { id: contactId, version: 0, value: "reviewing" };
+  assert.equal((await control("inquiry", mark)).status, 200);
+  assert.equal((await control("inquiry", mark)).status, 409);
+  const access = { id: "other", version: 0, value: true, label: "Mix team" };
+  assert.equal((await control("teamAccess", access)).status, 200);
+  const project = {
+    id: crypto.randomUUID(),
+    version: 0,
+    title: "Live session",
+    details: "Mix three tracks",
+    label: "Mix team",
+  };
+  assert.equal((await control("project", project)).status, 200);
+  assert.equal((await control("project", project)).status, 409);
+  const phase = { id: "project-" + project.id, version: 1, value: "Delivered" };
+  assert.equal((await control("phase", phase)).status, 200);
+  assert.equal((await control("phase", phase)).status, 409);
+  await switchUser("other");
+  assert.equal((await control("load")).status, 403);
+  assert.match(await (await workspace(read)).text(), /Delivered/);
+  await switchUser("tester");
+  assert.equal(
+    (await control("teamAccess", { ...access, value: false, version: 1 }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await control("project", { ...project, id: crypto.randomUUID() })).status,
+    409,
+  );
+  assert.equal(
+    (await db.prepare("SELECT count(*) n FROM studio_events").first())?.n,
+    5,
+  );
+  await db.prepare("UPDATE studio_owners SET active=0").run();
+  assert.equal((await control("load")).status, 403);
   assert.equal((await session("logout", "__Host-review=" + token)).status, 200);
   assert.equal((await workspace(read)).status, 403);
   assert.equal((await review(list)).status, 403);

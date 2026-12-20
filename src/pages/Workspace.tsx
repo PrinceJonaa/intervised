@@ -102,13 +102,14 @@ export function Workspace() {
               {i.progress && (
                 <>
                   <p>{i.progress}</p>
-                  {i.progress !== "Ready for review" && (
-                    <button className="button" onClick={() => refresh(i)}>
-                      {i.progress === "Assigned"
-                        ? "Start assignment"
-                        : "Mark ready for review"}
-                    </button>
-                  )}
+                  {i.kind === "Assignments" &&
+                    i.progress !== "Ready for review" && (
+                      <button className="button" onClick={() => refresh(i)}>
+                        {i.progress === "Assigned"
+                          ? "Start assignment"
+                          : "Mark ready for review"}
+                      </button>
+                    )}
                 </>
               )}
             </article>

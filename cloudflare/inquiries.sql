@@ -111,3 +111,17 @@ CREATE TABLE IF NOT EXISTS private_clips (
  created INTEGER NOT NULL DEFAULT (unixepoch()),
  PRIMARY KEY(owner,checksum)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS studio_owners (
+ principal TEXT PRIMARY KEY REFERENCES studio_members(principal),
+ active INTEGER NOT NULL CHECK(active IN (0,1))
+) STRICT;
+CREATE TABLE IF NOT EXISTS studio_events (
+ target TEXT NOT NULL,
+ version INTEGER NOT NULL,
+ actor TEXT NOT NULL,
+ operation TEXT NOT NULL,
+ value TEXT NOT NULL,
+ recorded INTEGER NOT NULL DEFAULT (unixepoch()),
+ PRIMARY KEY(target,version)
+) STRICT;
+CREATE INDEX IF NOT EXISTS studio_recent ON studio_events(recorded);

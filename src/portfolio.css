@@ -966,3 +966,15 @@ header .contact:hover {
 .studio-credits summary:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
+
+.owner-hub {overflow-wrap:anywhere;min-width:0}
+.owner-hub .tabs {display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}
+.owner-hub button,.owner-hub summary {min-height:44px;white-space:normal;cursor:pointer}
+.owner-hub summary {padding:.7rem 0}
+.owner-hub h3 {margin:1.6rem 0 .8rem}
+.owner-hub form,.owner-hub input,.owner-hub select {min-width:0;max-width:100%}
+.owner-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}
+.owner-grid button {display:grid;gap:.8rem;text-align:left;padding:1.15rem;background:var(--surface);border:1px solid var(--line);border-radius:1rem;color:inherit}
+.owner-grid strong {font-size:2rem;color:var(--accent)}
+.owner-grid button:is(:hover,:focus-visible){border-color:var(--accent)}
+.owner-hub:has(>article,>details) .owner-empty {display:none}

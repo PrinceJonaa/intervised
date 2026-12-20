@@ -1,9 +1,11 @@
 import { Editorial } from "./Editorial";
 import { Assignments } from "./Assignments";
 import { Workspace } from "./Workspace";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
+const Owner = lazy(() => import("./Owner"));
 export function MemberSession() {
+  const [owner, own] = useState(false);
   const [editor, edit] = useState(false);
   const [manager, manage] = useState(false);
   const [state, set] = useState<"guest" | "member" | "reviewer">("guest");
@@ -35,6 +37,7 @@ export function MemberSession() {
           current = await call("status");
         }
         if (!current.signedIn) throw Error();
+        own(current.owner === true);
         edit(current.editor === true);
         manage(current.manager === true);
         set(current.reviewer ? "reviewer" : "member");
@@ -52,20 +55,31 @@ export function MemberSession() {
   }
   return (
     <div className="panel">
-      <p>
-        Continue with your verified studio account to access your workspace.
-      </p>
-      <p role="status">{notice}</p>
-      {state === "reviewer" && (
+      {state === "guest" && (
         <p>
-          <Link className="text-link" to="/account?reviews">
-            Review Academy work ↗
-          </Link>
+          Continue with your verified studio account to access your workspace.
         </p>
       )}
-      {editor && state !== "guest" && !busy && <Editorial />}
-      {manager && state !== "guest" && !busy && <Assignments />}
-      {state !== "guest" && !busy && <Workspace />}
+      <p role="status">{notice}</p>
+      {owner && state !== "guest" && !busy ? (
+        <Suspense fallback={<p>Opening studio…</p>}>
+          <Owner editor={editor} reviewer={state === "reviewer"} />
+        </Suspense>
+      ) : (
+        <>
+          {" "}
+          {state === "reviewer" && (
+            <p>
+              <Link className="text-link" to="/account?reviews">
+                Review Academy work ↗
+              </Link>
+            </p>
+          )}
+          {editor && state !== "guest" && !busy && <Editorial />}
+          {manager && state !== "guest" && !busy && <Assignments />}
+          {state !== "guest" && !busy && <Workspace />}
+        </>
+      )}
       <button className="button" disabled={busy} onClick={change}>
         {state === "guest"
           ? "Continue with studio account"

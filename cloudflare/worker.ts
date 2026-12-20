@@ -107,6 +107,129 @@ async function studioSession(req: Request, env: Env) {
     ]);
     return cookie("", 0);
   }
+  if (action === "owner") {
+    const gate =
+      "SELECT s.principal FROM member_sessions s JOIN studio_members m ON m.principal=s.principal JOIN studio_owners o ON o.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND o.active=1";
+    const actor = await env.DB.prepare(gate).bind(digest).first();
+    if (!actor) return reject(403, "Owner access required.");
+    const op = input.operation;
+    const inbox = "i.details NOT GLOB 'Academy review request — *'";
+    if (op === "readInquiry" && valid(input.id, 15, 15)) {
+      const row = await env.DB.prepare(
+        `SELECT i.email,i.details,i.schedule,i.budget,i.timing FROM inquiries i WHERE i.receipt=? AND ${inbox} AND EXISTS(${gate})`,
+      )
+        .bind(input.id, digest)
+        .first();
+      return row ? response(200, row) : reject(404, "Inquiry unavailable.");
+    }
+    const revision =
+      "coalesce((SELECT max(version) FROM studio_events WHERE target=?),0)";
+    if (op !== "load") {
+      const { id, version, value } = input;
+      if (!valid(id, 1, 200) || !Number.isSafeInteger(version) || version < 0)
+        return reject(400, "Check the record.");
+      let stmt: Statement;
+      let target: string;
+      let note: string;
+      if (op === "project") {
+        if (
+          !/^[a-f0-9-]{36}$/.test(id) ||
+          !valid(input.title, 1, 120) ||
+          !valid(input.details, 1, 2000) ||
+          !valid(input.label, 1, 120)
+        )
+          return reject(400, "Check project fields.");
+        target = "project-" + id;
+        note = "Active";
+        stmt = env.DB.prepare(
+          `INSERT INTO workspace_items(id,principal,kind,title,details) SELECT ?,g.member,'Projects',?,? FROM assignment_grants g JOIN studio_members m ON m.principal=g.member WHERE g.manager=(${gate}) AND m.active=1 AND g.label=? AND ?=0 ON CONFLICT DO NOTHING RETURNING id`,
+        ).bind(
+          target,
+          input.title.trim(),
+          input.details.trim(),
+          digest,
+          input.label,
+          version,
+        );
+      } else if (
+        op === "phase" &&
+        ["Active", "Awaiting review", "Delivered", "Archived"].includes(value)
+      ) {
+        target = id;
+        note = value;
+        stmt = env.DB.prepare(
+          `UPDATE workspace_items SET title=title WHERE id=? AND kind='Projects' AND EXISTS(${gate}) AND ${revision}=? RETURNING id`,
+        ).bind(id, digest, target, version);
+      } else if (
+        op === "inquiry" &&
+        ["new", "reviewing", "replied", "closed"].includes(value)
+      ) {
+        target = "inbox-" + id;
+        note = value;
+        stmt = env.DB.prepare(
+          `UPDATE inquiries AS i SET status=? WHERE receipt=? AND ${inbox} AND EXISTS(${gate}) AND ${revision}=? RETURNING receipt`,
+        ).bind(value, id, digest, target, version);
+      } else if (op === "teamAccess" && typeof value === "boolean") {
+        target =
+          "team-" +
+          Array.from(String(actor.principal)).length +
+          "-" +
+          actor.principal +
+          "-" +
+          id;
+        note = value ? "Assigned access" : "Removed access";
+        if (value) {
+          if (!valid(input.label, 1, 120))
+            return reject(400, "Enter a distinct team name.");
+          stmt = env.DB.prepare(
+            `INSERT INTO assignment_grants(manager,member,label) SELECT a.principal,m.principal,? FROM (${gate}) a JOIN studio_members m ON m.principal=? WHERE m.active=1 AND m.principal<>a.principal AND ${revision}=? ON CONFLICT DO NOTHING RETURNING member`,
+          ).bind(input.label.trim(), digest, id, target, version);
+        } else
+          stmt = env.DB.prepare(
+            `DELETE FROM assignment_grants WHERE manager=(${gate}) AND member=? AND ${revision}=? RETURNING member`,
+          ).bind(digest, id, target, version);
+      } else return reject(400, "Unknown owner action.");
+      const [changed] = await env.DB.batch([
+        stmt,
+        env.DB.prepare(
+          "INSERT INTO studio_events(target,version,actor,operation,value) SELECT ?,?,?,?,? WHERE changes()=1",
+        ).bind(target, version + 1, String(actor.principal), op, note),
+      ]);
+      if (!changed.results.length)
+        return reject(
+          409,
+          "Refresh the dashboard and check for a duplicate name or changed record.",
+        );
+    }
+    const query = (sql: string) =>
+      env.DB.prepare("WITH me AS (" + gate + ") " + sql).bind(digest);
+    const [people, projects, messages, events, stats] = await env.DB.batch([
+      query(
+        `SELECT m.principal AS id,m.active,g.label,coalesce((SELECT max(version) FROM studio_events WHERE target='team-'||length(me.principal)||'-'||me.principal||'-'||m.principal),0) AS version FROM me CROSS JOIN studio_members m LEFT JOIN assignment_grants g ON g.manager=me.principal AND g.member=m.principal WHERE m.principal<>me.principal ORDER BY g.label,m.principal`,
+      ),
+      query(
+        `SELECT w.id,w.title,w.details,w.principal AS member,coalesce(e.value,'Active') AS phase,coalesce(e.version,0) AS version FROM me CROSS JOIN workspace_items w LEFT JOIN studio_events e ON e.target=w.id AND e.version=(SELECT max(version) FROM studio_events WHERE target=w.id) WHERE w.kind='Projects' ORDER BY e.recorded DESC,w.title`,
+      ),
+      query(
+        `SELECT i.receipt AS id,i.name,i.service,i.received_at,i.status,coalesce((SELECT max(version) FROM studio_events WHERE target='inbox-'||i.receipt),0) AS version FROM me CROSS JOIN inquiries i WHERE ${inbox} ORDER BY i.status='closed',i.received_at DESC`,
+      ),
+      query(
+        "SELECT target,actor,operation,value,version,recorded FROM me CROSS JOIN studio_events ORDER BY recorded DESC,studio_events.rowid DESC LIMIT 50",
+      ),
+      query(
+        `SELECT (SELECT count(*) FROM workspace_items w JOIN assignment_log l ON l.id=w.id JOIN assignment_grants g ON g.member=w.principal AND g.manager=l.manager WHERE l.manager=me.principal AND w.progress='Ready for review') AS ready,(SELECT count(*) FROM editorial_queue WHERE decision='pending' AND owner<>me.principal) AS photos,(SELECT count(*) FROM inquiries i WHERE i.service='contact' AND i.details GLOB 'Academy review request — *' AND NOT EXISTS(SELECT 1 FROM review_events WHERE inquiry=i.id)) AS samples FROM me`,
+      ),
+    ]);
+    if (!stats.results.length) return reject(403, "Owner access required.");
+    return response(200, {
+      people: people.results,
+      projects: projects.results,
+      messages: messages.results,
+      events: events.results,
+      stats: stats.results[0],
+      storage: !!env.MEDIA,
+    });
+  }
   if (action === "team" || action === "assign") {
     const scope =
       "SELECT g.manager,g.member,g.label FROM assignment_grants g JOIN member_sessions s ON s.principal=g.manager JOIN studio_members a ON a.principal=g.manager JOIN studio_members b ON b.principal=g.member WHERE a.active=1 AND b.active=1 AND s.digest=? AND s.expires>unixepoch()";
@@ -174,19 +297,20 @@ async function studioSession(req: Request, env: Env) {
     }
     const [items] = await env.DB.batch([
       env.DB.prepare(
-        `SELECT id,kind,title,details,progress FROM workspace_items WHERE principal=(${owner}) ORDER BY title,id`,
+        `SELECT id,kind,title,details,CASE WHEN kind='Projects' THEN (SELECT value FROM studio_events WHERE target=workspace_items.id ORDER BY version DESC LIMIT 1) ELSE progress END AS progress FROM workspace_items WHERE principal=(${owner}) ORDER BY title,id`,
       ).bind(digest),
     ]);
     return response(200, { items: items.results });
   }
   if (action === "status") {
     const member = await env.DB.prepare(
-      "SELECT EXISTS(SELECT 1 FROM photo_editors e WHERE e.principal=m.principal AND e.active=1) AS editor, EXISTS(SELECT 1 FROM assignment_grants g WHERE g.manager=m.principal) AS manager, EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
+      "SELECT EXISTS(SELECT 1 FROM studio_owners o WHERE o.principal=m.principal AND o.active=1) AS owner, EXISTS(SELECT 1 FROM photo_editors e WHERE e.principal=m.principal AND e.active=1) AS editor, EXISTS(SELECT 1 FROM assignment_grants g WHERE g.manager=m.principal) AS manager, EXISTS(SELECT 1 FROM academy_reviewers r WHERE r.principal=m.principal AND r.active=1) AS reviewer FROM member_sessions s JOIN studio_members m ON m.principal=s.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1",
     )
       .bind(digest)
       .first();
     return response(200, {
       signedIn: !!member,
+      owner: member?.owner === 1,
       editor: member?.editor === 1,
       manager: member?.manager === 1,
       reviewer: member?.reviewer === 1,

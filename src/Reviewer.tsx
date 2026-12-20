@@ -21,7 +21,7 @@ async function request(data: object) {
     throw Error("Review access is unavailable. Check your studio session.");
   return res.json();
 }
-export function Reviewer() {
+export function Reviewer({ embedded = false }: { embedded?: boolean } = {}) {
   const [items, setItems] = useState<Item[]>([]),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -52,10 +52,10 @@ export function Reviewer() {
     }
   }
   return (
-    <div className="wrap page">
-      <Back to="/account">Account</Back>
+    <div className={embedded ? "" : "wrap page"}>
+      {!embedded && <Back to="/account">Account</Back>}
       <Kicker>Academy</Kicker>
-      <h1>Work sample reviews</h1>
+      {embedded ? <h2>Work sample reviews</h2> : <h1>Work sample reviews</h1>}
       <p>
         Review up to 50 samples, pending first. Decisions stay private.
         Recording a revision does not send a message.
