@@ -75,6 +75,17 @@ def main():
             out = photo_dir / (row["id"] + suffix)
             if out.exists():
                 raise FileExistsError(f"Refusing overwrite: {out}")
+    marker = 'export const approvedCuratedPhotos: PortfolioFrame[] = '
+    previous = target.read_text(encoding="utf-8")
+    if marker not in previous:
+        raise ValueError("existing approved registry is not importer-generated")
+    existing = json.loads(previous.split(marker, 1)[1].strip().removesuffix(";"))
+    if not isinstance(existing, list):
+        raise ValueError("approved photo registry must be a list")
+    old_ids = {record["id"] for record in existing}
+    overlap = old_ids.intersection(row["id"] for row in rows)
+    if overlap:
+        raise ValueError(f"already approved IDs need an explicit update workflow: {sorted(overlap)}")
     approved = []
     for row, original, _ in checks:
         with Image.open(original) as input_image:
@@ -89,7 +100,7 @@ def main():
     header = ('import type { PortfolioFrame } from "./portfolio";\n\n'
               '// Generated only after all publication clearances were verified.\n'
               'export const approvedCuratedPhotos: PortfolioFrame[] = ')
-    target.write_text(header + json.dumps(approved, indent=2, ensure_ascii=False) + ';\n', encoding="utf-8")
+    target.write_text(header + json.dumps(existing + approved, indent=2, ensure_ascii=False) + ';\n', encoding="utf-8")
     print("Generated WebPs and approved photo registry. Review/tests required before merging.")
 
 if __name__ == "__main__":
