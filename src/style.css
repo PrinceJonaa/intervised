@@ -1,3 +1,4 @@
+@import "./pages/rhythm.css";
 @font-face {
   font-family: Inter;
   src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")

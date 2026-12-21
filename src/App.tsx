@@ -302,13 +302,14 @@ function useReflections() {
 export default function App() {
   useReflections();
   const { pathname } = useLocation();
+  const studio = pathname === "/systems/rhythm-cut/workspace";
   return (
     <RadioProvider>
       <div className={pathname === "/" ? "home" : ""}>
         <a className="skip" href="#content">
           Skip to content
         </a>
-        <Header key={pathname} />
+        {!studio && <Header key={pathname} />}
         <main key={"page:" + pathname} id="content" tabIndex={-1}>
           <Suspense
             fallback={
@@ -336,6 +337,8 @@ export default function App() {
                 "catalog/beats",
                 "photography",
                 "systems",
+                "systems/rhythm-cut",
+                "systems/rhythm-cut/workspace",
                 "account",
                 "work-with-us",
               ].map((path) => (
@@ -358,8 +361,12 @@ export default function App() {
             </Routes>
           </Suspense>
         </main>
-        <Footer />
-        <MobileNav />
+        {!studio && (
+          <>
+            <Footer />
+            <MobileNav />
+          </>
+        )}
       </div>
     </RadioProvider>
   );

@@ -120,8 +120,14 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'"
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://princejona.me/rhythmcut/; frame-src https://princejona.me/rhythmcut/"
         }
+      ]
+    },
+    {
+      "source": "/systems/rhythm-cut/workspace",
+      "headers": [
+        {"key":"Permissions-Policy","value":"camera=(self \"https://princejona.me\"), microphone=(self \"https://princejona.me\"), geolocation=()"}
       ]
     }
   ]

@@ -7,6 +7,8 @@ export const labels: Record<string, string> = {
   ...Object.fromEntries(packs.map((p) => [productPath(p), p.name + " Beats"])),
   "/photography": "Photography",
   "/systems": "Systems",
+  "/systems/rhythm-cut": "RhythmCut",
+  "/systems/rhythm-cut/workspace": "RhythmCut video editor",
   "/account": "Account",
   "/work-with-us": "Work with us",
   "/work": "Selected work",

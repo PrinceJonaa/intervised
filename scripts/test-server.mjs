@@ -33,6 +33,11 @@ await preview({
             res.setHeader(key, value);
           const url = new URL(req.url, "http://127.0.0.1:3432");
           const path = url.pathname;
+          for (const rule of config.headers.filter(
+            (rule) => rule.source === path,
+          ))
+            for (const { key, value } of rule.headers)
+              res.setHeader(key, value);
           if (path.startsWith("/api/")) {
             const chunks = [];
             for await (const chunk of req) chunks.push(chunk);

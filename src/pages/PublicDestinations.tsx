@@ -1,3 +1,4 @@
+import { RhythmCard, Studio, Guide } from "./RhythmCut";
 import { MemberSession } from "./MemberSession";
 import { Reviewer } from "../Reviewer";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -31,12 +32,15 @@ export default function PublicDestinations() {
     );
   if (pathname === "/catalog" || pathname === "/catalog/beats")
     return <Releases />;
+  if (pathname === "/systems/rhythm-cut") return <Guide />;
+  if (pathname === "/systems/rhythm-cut/workspace") return <Studio />;
   if (pathname === "/systems")
     return (
       <div className="wrap page">
         <Kicker>Functional tools</Kicker>
         <h1>Systems</h1>
         <p className="lead">Explore the applications you can use today.</p>
+        <RhythmCard />
         <div className="destination-grid">
           {systems.map((tool) => (
             <article className="panel destination-panel" key={tool.path}>
