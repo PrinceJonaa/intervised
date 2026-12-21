@@ -1,5 +1,6 @@
+import { isPublicSampleLink } from "../sample-link";
 import { tracks } from "../tracks";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useParams, Link, useSearchParams } from "react-router";
 import { Check, ArrowRight } from "lucide-react";
 import {
@@ -28,6 +29,10 @@ export default function Request() {
   const [busy, setBusy] = useState(false),
     [done, setDone] = useState(""),
     [error, report] = useState("");
+  const receipt = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (done) receipt.current?.focus({ preventScroll: true });
+  }, [done]);
   const last = useRef({ body: "", id: "" });
   if (!custom && !contact && !service) return <Missing />;
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -40,11 +45,13 @@ export default function Request() {
       const sample = String(fields.get("sample")).trim();
       const role = String(fields.get("role")).trim();
       const result = String(fields.get("result")).trim();
-      if (
-        !/^https:\/\//i.test(sample) ||
-        role.length < 10 ||
-        result.length < 10
-      ) {
+      if (!isPublicSampleLink(sample)) {
+        report("Use a valid HTTPS link without an embedded username or password.");
+        setBusy(false);
+        e.currentTarget.querySelector<HTMLInputElement>('input[name="sample"]')?.focus();
+        return;
+      }
+      if (role.length < 10 || result.length < 10) {
         report(
           "Use an HTTPS link and at least ten characters for each explanation.",
         );
@@ -97,7 +104,7 @@ export default function Request() {
     return (
       <div className="wrap page narrow" role="status">
         <Check size={48} color="var(--accent)" />
-        <h1>Request received.</h1>
+        <h1 ref={receipt} tabIndex={-1}>Request received.</h1>
         <p>
           {service?.name || (custom ? "Custom project" : "Inquiry")} · Reference{" "}
           <strong>{done}</strong>
@@ -176,6 +183,7 @@ export default function Request() {
           className="panel"
           method="post"
           action="/api/intake"
+          aria-busy={busy}
           onSubmit={submit}
         >
           <label className="trap" aria-hidden="true">
@@ -221,10 +229,14 @@ export default function Request() {
                   type="url"
                   required
                   name="sample"
+                  aria-describedby="sample-help"
                   maxLength={600}
                   placeholder="https://"
                 />
               </label>
+              <p id="sample-help" className="fine">
+                Share a public HTTPS link without sign-in details.
+              </p>
               <label>
                 What did you make yourself?
                 <textarea
@@ -312,7 +324,7 @@ export default function Request() {
                 : contact
                   ? "Send message"
                   : "Submit request"}
-            <ArrowRight />
+            <ArrowRight aria-hidden="true" />
           </button>
         </form>
       </div>

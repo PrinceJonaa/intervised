@@ -237,8 +237,10 @@ test("pre-rendered pages, official logo and safe failure recovery", async ({
   await page.locator("form .button").click();
   await expect(page.getByRole("alert")).toContainText("Email the studio");
   await expect(page.getByLabel("Your name")).toHaveValue("Preview user");
+  await expect(page.locator("form")).toHaveAttribute("aria-busy", "false");
   await page.unroute("**/api/intake");
   await page.locator("form .button").click();
+  await expect(page.getByRole("heading", { name: "Request received." })).toBeFocused();
   await expect(page.getByRole("status")).toContainText(/IV-[A-F0-9]{12}/);
   expect(errors).toEqual([]);
 });
