@@ -53,10 +53,10 @@
   "/photos/venue-stage.webp": "103e6946d2e519ffe31407b9ca0722c4b332821facb354d692d1f33fdf86d1b8",
   "/photos/violin-detail-small.webp": "ef5ada736d420e4fdb5f2e19a160c5fd40cebe234163a13cab78837769a5ae87",
   "/photos/violin-detail.webp": "00dc41b0743c68e70f414d2df866ab78d6dc9a544c1763ce927971fec5ee27a9",
-  "/proof/black-boy-band.mp4": "2268e296e219075a29ddc49d1cdab72dbb37942ffc9047b3913a2e53aa79d09d",
-  "/proof/black-boy-band.webp": "db49d3eefc693c66f2dd0aa63c60d349717677bd82b931f602737dd80f80505a",
-  "/proof/heartz4sale.mp4": "4591b156f714cd3b825287ba7abbcf551974ea4a8fd02b15543dc385c5001753",
-  "/proof/heartz4sale.webp": "fcae84d5038f3c3b16f5211f7ac32f7f715cae391ddfacf445978476e84a8bd2",
+  "/proof/black-boy-band.mp4": "fc5761a93edf61a6bb76dd0cb68ea9d99016504a11df71d373a69c2217443784",
+  "/proof/black-boy-band.webp": "7cfeeb3ca4644f7e4844a3d5f9cbf0dfb9af31ef624fae9b9f2c1594b6758585",
+  "/proof/heartz4sale.mp4": "4f5428d50b61f4cdb80482f9f8a15c521e5ed5da513e7740d3521e99cf237eff",
+  "/proof/heartz4sale.webp": "2840f8eb5ea63a2ed4dbd25a9c39fbfbeedc313f3b0d8d7a800a31d2b508b2b1",
   "/proof/service-workflow.mp4": "c5998c0d87b2834827db8ec3ad83f99678608314ffb8c307093fd9a663d4d8ce",
   "/proof/service-workflow.webp": "296e14767cd03cf8ddd5f2d694bf67c177d9d93d389739060c2308b5912fc1e4",
   "/proof/website-bug-fix.webp": "c58abc962226eb0d71494e8ccafd58664248e338289c8ddd45d54c2c21bc2b4e",
@@ -135,5 +135,9 @@
   "/photos/curated-s-wilted-rose-art-small.webp": "e9f80d6ea97f13c0bf2108033711a04191d0b53315b5ae3bc46ad6830902ec1c",
   "/photos/curated-s-wilted-rose-art.webp": "b7b2f085cdb1b61e54fe18d25cbf4097212ba5171e65aba6d17d31073afa1729",
   "/clips/after-dark.mp4": "6966de5281695af26f12d262b58bebc99126409209c1554049efb762c41388ad",
-  "/clips/after-dark.vtt": "0dcca6fcf986821de7e6e94aa7a52d961f7469e0a42cd0aa0050e5cad561cc92"
+  "/clips/after-dark.vtt": "0dcca6fcf986821de7e6e94aa7a52d961f7469e0a42cd0aa0050e5cad561cc92",
+  "/proof/booking.mp4": "4591b156f714cd3b825287ba7abbcf551974ea4a8fd02b15543dc385c5001753",
+  "/proof/booking.webp": "fcae84d5038f3c3b16f5211f7ac32f7f715cae391ddfacf445978476e84a8bd2",
+  "/proof/shop.mp4": "33c379dbb90117d9e494790c7831caf2793faf73a000997174f2f923bbe89a86",
+  "/proof/shop.webp": "211acb6ef3910d6f4d9b39b6ad2e08781cab23d8a6603ef6806aeb8ab1a7c332"
 }

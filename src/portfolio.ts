@@ -179,7 +179,7 @@ export const featuredProjects = [
       "BBB.TV uses an interactive television to organize Black Boy Band’s music, videos, member pages, live information and drops. Its channels give fans a way to explore the band’s world at their own pace.",
     description:
       "An interactive artist site built around the channels of BBB.TV.",
-    link: "https://blackboyband.vercel.app",
+    link: "https://blackboyband.com",
     type: "Interactive artist site",
   },
 ];

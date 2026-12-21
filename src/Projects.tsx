@@ -1,3 +1,4 @@
+import { ProofViewer } from "./ProofViewer";
 import { useNear } from "./useNear";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -135,6 +136,17 @@ export function Projects() {
                 }
               />
             </Link>
+            {proof && (
+              <div className="project-actions">
+                <ProofViewer proof={proof} compact={project.title} />
+                <Link
+                  to={"/work/" + project.slug}
+                  aria-label={"Case study for " + project.title}
+                >
+                  Case study <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
+            )}
             {eligible && proof?.video && (
               <button
                 type="button"

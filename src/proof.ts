@@ -5,25 +5,47 @@ export type Proof = {
   video?: string;
   description: string;
   source: string;
+  live?: string;
+  next?: Proof;
   kind: "interface-capture" | "regression-proof";
 };
 export const projectProof: Record<string, Proof> = {
   heartz4sale: {
-    title: "Home to booking",
+    title: "Moving homepage",
+    live: "https://heartz4sale.com",
+    description: "HBKREVENGE’s homepage with its local video backdrop.",
+    source: "Heartz4Sale · Local hero version · December 21, 2026",
+    kind: "interface-capture",
     poster: "/proof/heartz4sale.webp",
     video: "/proof/heartz4sale.mp4",
-    description:
-      "The artist homepage, release navigation and booking form. No booking was submitted.",
-    source: "Public Heartz4Sale interface capture · December 19, 2026",
-    kind: "interface-capture",
+    next: {
+      title: "Home to booking",
+      poster: "/proof/booking.webp",
+      video: "/proof/booking.mp4",
+      description:
+        "The artist homepage, release navigation and booking form. No booking was submitted.",
+      source: "Public Heartz4Sale interface capture · December 19, 2026",
+      kind: "interface-capture",
+    },
   },
   "black-boy-band": {
-    title: "Music channel",
+    title: "BBB.TV",
+    live: "https://blackboyband.com/",
+    next: {
+      title: "Record shop",
+      video: "/proof/shop.mp4",
+      poster: "/proof/shop.webp",
+      description: "Walk through Prince Jona’s 3D shop. Open the game to play.",
+      live: "https://blackboyband.com/members/jona",
+      source: "Jona’s channel · Gameplay capture · December 21, 2026",
+      kind: "interface-capture",
+    },
     poster: "/proof/black-boy-band.webp",
     video: "/proof/black-boy-band.mp4",
     description:
-      "The band's music channel and navigation in a silent capture. External streaming and 3D effects were not exercised.",
-    source: "Public BBB interface capture · December 19, 2026",
+      "Watch the 3D television switch from The Frequency to Social Signal.",
+    source:
+      "BBB.TV · 3D model by Meipal (CC BY 4.0) · Interface capture · December 21, 2026",
     kind: "interface-capture",
   },
 };

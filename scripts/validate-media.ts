@@ -44,6 +44,10 @@ export function validateMedia(approved: Record<string, string> = hashes) {
         throw Error("Missing source " + id);
       check(proof.poster);
       if (proof.video) check(proof.video);
+      if (proof.next) {
+        check(proof.next.poster);
+        if (proof.next.video) check(proof.next.video);
+      }
     }
   }
   for (const path of Object.values(serviceCovers)) check(path);
