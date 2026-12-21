@@ -60,6 +60,11 @@ export function Workspace() {
   return (
     <section style={{ overflowWrap: "anywhere" }}>
       <h2>My workspace</h2>
+      <p>
+        <Link className="text-link" to="/academy/workspace">
+          Academy projects and private Lab ↗
+        </Link>
+      </p>
       <div className="tabs" style={{ flexWrap: "wrap" }}>
         {[
           "Assignments",

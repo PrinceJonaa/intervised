@@ -107,7 +107,10 @@ for (const path of [...paths, "/404"]) {
       (path.startsWith("/work") ? "band-live" : "red-stoop") +
       '.webp">',
     '<meta name="twitter:card" content="summary_large_image">',
-    path.startsWith("/request/") || path === "/404" || path === "/account"
+    path.startsWith("/request/") ||
+    path === "/404" ||
+    path === "/account" ||
+    path === "/academy/workspace"
       ? '<meta name="robots" content="noindex">'
       : "",
   ].join("\n");
@@ -124,7 +127,12 @@ writeFileSync(
   "dist/sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     paths
-      .filter((p) => !p.startsWith("/request/") && p !== "/account")
+      .filter(
+        (p) =>
+          !p.startsWith("/request/") &&
+          p !== "/account" &&
+          p !== "/academy/workspace",
+      )
       .map((p) => "<url><loc>" + base + p + "</loc></url>")
       .join("\n") +
     "\n</urlset>\n",

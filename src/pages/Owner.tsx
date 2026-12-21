@@ -174,6 +174,9 @@ export default function Owner({
   return (
     <section className="owner-hub">
       <h2>Studio command center</h2>
+      <Link className="text-link" to="/academy/workspace?view=Projects">
+        Academy project desk ↗
+      </Link>
       <div className="tabs">
         {navigation.map((t) => (
           <button

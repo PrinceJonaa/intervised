@@ -1,3 +1,4 @@
+import { academy } from "./academy.ts";
 import {
   content,
   supabaseIdentity,
@@ -109,6 +110,7 @@ async function studioSession(req: Request, env: Env) {
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
   const digest = old ? await hash(old) : "";
+  if (input && action === "academy") return academy(env, digest, input);
   const cookie = (token: string, seconds: number) => {
     const result = response(200, { signedIn: !!token });
     result.headers.set(

@@ -1,0 +1,65 @@
+.academy7 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.academy7 .tabs {
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 1rem 0;
+}
+.academy7 .tabs button {
+  white-space: normal;
+  min-height: 44px;
+  text-align: left;
+}
+.academy7 label {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+  font-weight: 600;
+}
+.academy7 :is(input, textarea, select) {
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  padding: 0.85rem;
+}
+.academy7 option {
+  background: #001428;
+  color: white;
+}
+.academy7 summary {
+  cursor: pointer;
+  padding-block: 0.9rem;
+  font-weight: 600;
+}
+.academy7 details + details {
+  border-top: 1px solid #8191a666;
+}
+.academy7 .text-link {
+  width: fit-content;
+  text-align: left;
+}
+.academy7 .panel {
+  margin-block: 1.4rem;
+}
+.academy7 .button {
+  min-height: 44px;
+}
+.academy7 dl {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.academy7 dt {
+  font-weight: 700;
+}
+.academy7 dd {
+  margin: 0 0 0.6rem;
+  white-space: pre-wrap;
+}

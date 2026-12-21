@@ -15,6 +15,11 @@ export default function Academy() {
     <div className="wrap page">
       <Kicker>Academy</Kicker>
       <h1>Learn with us</h1>
+      <p>
+        <Link className="text-link" to="/academy/workspace">
+          Open Academy workspace ↗
+        </Link>
+      </p>
       <p className="lead">
         Choose one skill to practice. Start with your own example or try an
         exercise. You can use tools, ask for support and change paths at any
@@ -35,6 +40,12 @@ export default function Academy() {
         <div aria-live="polite">
           <h2>{goal}</h2>
           <p className="lead">{task}</p>
+          <Link
+            className="text-link"
+            to={"/academy/workspace?view=Learn&q=" + name}
+          >
+            Find methods for {name} ↗
+          </Link>
           <h3>Check your work</h3>
           <p>{check}</p>
           <Button to={"/contact?topic=Training%20in%20" + name}>

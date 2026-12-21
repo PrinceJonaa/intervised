@@ -182,3 +182,15 @@ CREATE TABLE IF NOT EXISTS content_versions (
 ) STRICT;
 CREATE VIEW IF NOT EXISTS content_head AS SELECT * FROM content_versions v WHERE version=(SELECT max(version) FROM content_versions WHERE slug=v.slug);
 CREATE VIEW IF NOT EXISTS released_posts AS SELECT v.slug,v.kind,v.title,v.body,v.version FROM content_head h JOIN content_versions v ON h.slug=v.slug AND h.live=v.version AND v.operation='publish';
+
+CREATE TABLE IF NOT EXISTS academy_events (
+ project TEXT NOT NULL, version INTEGER NOT NULL, manager TEXT NOT NULL, member TEXT NOT NULL,
+ actor TEXT NOT NULL, phase TEXT NOT NULL, step TEXT NOT NULL, payload TEXT NOT NULL,
+ expires INTEGER NOT NULL, remaining INTEGER NOT NULL CHECK(remaining>=0), consent INTEGER NOT NULL,
+ recorded INTEGER NOT NULL DEFAULT(unixepoch()),
+ PRIMARY KEY(project,version), CHECK(manager<>member AND actor IN(manager,member))
+) STRICT;
+CREATE INDEX IF NOT EXISTS academy_pair ON academy_events(manager,member,project,version);
+CREATE INDEX IF NOT EXISTS academy_member ON academy_events(member,phase);
+CREATE VIEW IF NOT EXISTS academy_latest AS SELECT * FROM academy_events a
+ WHERE NOT EXISTS(SELECT 1 FROM academy_events b WHERE b.project=a.project AND b.version>a.version);

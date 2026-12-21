@@ -31,6 +31,7 @@ const Services = lazy(() => import("./pages/Services")),
   About = lazy(() => import("./pages/About")),
   Journal = lazy(() => import("./pages/Journal")),
   Academy = lazy(() => import("./pages/Academy")),
+  Learning = lazy(() => import("./pages/Learning")),
   Careers = lazy(() => import("./pages/Careers")),
   Lab = lazy(() => import("./pages/Lab")),
   Field = lazy(() => import("./pages/Field")),
@@ -93,22 +94,31 @@ const menuGroups = [
 ] as const;
 
 function MobileNav() {
-  const { pathname } = useLocation();
-  const items = [
-    { label: "Home", to: "/", Icon: House },
-    { label: "Work", to: "/work", Icon: Briefcase },
-    { label: "Catalog", to: "/catalog", Icon: ShoppingBag },
-    { label: "Systems", to: "/systems", Icon: Workflow },
-    { label: "Account", to: "/account", Icon: UserRound },
-  ];
+  const { pathname, search } = useLocation();
+  const items =
+    pathname === "/academy/workspace"
+      ? ["Home", "Learn", "Projects", "Lab", "Account"].map((label, i) => ({
+          label,
+          Icon: [House, Briefcase, ShoppingBag, Workflow, UserRound][i],
+          to: i === 4 ? "/account" : pathname + "?view=" + label,
+        }))
+      : [
+          { label: "Home", to: "/", Icon: House },
+          { label: "Work", to: "/work", Icon: Briefcase },
+          { label: "Catalog", to: "/catalog", Icon: ShoppingBag },
+          { label: "Systems", to: "/systems", Icon: Workflow },
+          { label: "Account", to: "/account", Icon: UserRound },
+        ];
   return (
     <nav className="mobile-nav" aria-label="Mobile primary">
       {items.map(({ label, to, Icon }) => {
         const current =
-          pathname === to ||
-          (to !== "/" && pathname.startsWith(to + "/")) ||
-          (to === "/work" && pathname === "/photography") ||
-          (to === "/catalog" && pathname === "/beats");
+          pathname === "/academy/workspace"
+            ? label === (new URLSearchParams(search).get("view") || "Home")
+            : pathname === to ||
+              (to !== "/" && pathname.startsWith(to + "/")) ||
+              (to === "/work" && pathname === "/photography") ||
+              (to === "/catalog" && pathname === "/beats");
         return (
           <Link key={to} to={to} aria-current={current ? "page" : undefined}>
             <Icon size={19} aria-hidden="true" />
@@ -352,6 +362,7 @@ export default function App() {
               <Route path="about" element={<About />} />
               <Route path="journal/:slug?" element={<Journal />} />
               <Route path="academy" element={<Academy />} />
+              <Route path="academy/workspace" element={<Learning />} />
               <Route path="careers" element={<Careers />} />
               <Route path="lab/:slug?" element={<Lab />} />
               <Route path="field/:slug?" element={<Field />} />

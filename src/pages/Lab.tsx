@@ -1,3 +1,4 @@
+import { Knowledge } from "./Knowledge";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { Back, Kicker, Missing } from "../ui";
@@ -124,8 +125,15 @@ export default function Lab() {
   return (
     <div className="wrap page narrow">
       <Back to="/">Return to studio</Back>
+      {!slug && (
+        <>
+          <Kicker>Intervised Lab</Kicker>
+          <h1>From question to experiment</h1>
+          <Knowledge />
+        </>
+      )}
       <Kicker>The Lab · Instrument 01</Kicker>
-      <h1>Signal room</h1>
+      {slug ? <h1>Signal room</h1> : <h2>Signal room</h2>}
       <p>
         Tap a pad to change the rhythm. Each column is half a beat. Press play
         to hear your loop.

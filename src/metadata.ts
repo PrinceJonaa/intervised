@@ -27,6 +27,7 @@ export const labels: Record<string, string> = {
   "/journal/sonic-architecture-for-worship": "Sonic Architecture for Worship",
   "/journal/the-theology-of-automation": "The Theology of Automation",
   "/academy": "Academy",
+  "/academy/workspace": "Academy workspace",
   "/careers": "Careers",
   "/terms": "Terms",
   "/privacy": "Privacy",
