@@ -1,4 +1,5 @@
 // Local promotion only. No hosting credentials or deployment actions.
+import console from "node:console";
 import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

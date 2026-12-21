@@ -1,4 +1,6 @@
 // Opt-in real release check. Only generated media is used, in an ephemeral browser.
+import { URL } from "node:url";
+import console from "node:console";
 import { chromium } from "playwright";
 import { preview } from "vite";
 import { mkdtempSync, rmSync } from "node:fs";

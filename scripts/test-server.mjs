@@ -1,4 +1,6 @@
 import { preview } from "vite";
+import { URL } from "node:url";
+import { Buffer } from "node:buffer";
 import { readFileSync, existsSync } from "node:fs";
 import { Miniflare } from "miniflare";
 
