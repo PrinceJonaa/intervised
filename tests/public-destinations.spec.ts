@@ -61,7 +61,7 @@ test("mobile destinations, grouped menu and small-screen overflow", async ({
     ["Catalog", "Catalog"],
     ["Systems", "Systems"],
     ["Account", "Account"],
-    ["Home", "What can we help you accomplish?"],
+    ["Home", "Sound. Image. Systems."],
   ]) {
     await bar.getByRole("link", { name, exact: true }).click();
     await expect(page.locator("h1")).toContainText(heading);

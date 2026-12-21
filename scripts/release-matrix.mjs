@@ -8,22 +8,23 @@ import { gzipSync } from "node:zlib";
 import { URL } from "node:url";
 import { log } from "node:console";
 
+// E10.03 full-bleed stage, expanded proof images and service rows.
 const baseline = {
   390: {
-    ".home-hero": [21, 80, 347, 698],
-    ".home-projects": [21, 894, 347, 475],
-    ".popular": [21, 1369, 347, 954],
-    ".home-beats": [21, 2335, 347, 114],
-    ".collection": [21, 2480, 347, 378],
-    ".studio-pair": [21, 2858, 347, 441],
+    ".home-hero": [0, 70, 390, 766],
+    ".home-projects": [21, 836, 347, 900],
+    ".popular": [21, 1736, 347, 535],
+    ".home-beats": [21, 2283, 347, 114],
+    ".collection": [21, 2428, 347, 378],
+    ".studio-pair": [21, 2806, 347, 445],
   },
   1440: {
-    ".home-hero": [89, 101, 1263, 581],
-    ".home-projects": [89, 744, 1263, 372],
-    ".popular": [89, 1116, 1263, 393],
-    ".home-beats": [89, 1521, 1263, 150],
-    ".collection": [89, 1702, 1263, 564],
-    ".studio-pair": [89, 2266, 1263, 500],
+    ".home-hero": [0, 101, 1440, 798],
+    ".home-projects": [89, 899, 1263, 777],
+    ".popular": [89, 1676, 1263, 601],
+    ".home-beats": [89, 2289, 1263, 150],
+    ".collection": [89, 2470, 1263, 558],
+    ".studio-pair": [89, 3028, 1263, 500],
   },
 };
 const out = ".local/e09";
@@ -169,6 +170,7 @@ try {
             ".home-projects .project-proof-background img",
             ".popular img",
             ".collection .archive-item img",
+            ".studio-pair .film-card img",
           ]) {
             const first = page.locator(selector).first();
             await first.scrollIntoViewIfNeeded({ timeout: 5000 });

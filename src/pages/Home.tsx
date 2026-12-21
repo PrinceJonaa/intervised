@@ -6,7 +6,7 @@ import { Button, Kicker, Cards, catalog, Reel } from "../ui";
 import { Gallery } from "../Photos";
 import { beatPack, productPath } from "../beat-pack";
 import { films } from "../films";
-import HeroPhotos from "../HeroPhotos";
+import Cinema from "../Cinema";
 import { Projects } from "../Projects";
 import { DivisionArt } from "../DivisionArt";
 import { divisions } from "../model";
@@ -14,63 +14,11 @@ import { divisions } from "../model";
 export default function Home() {
   const radio = useRadio();
   const { root, ready } = useNear();
+  const explainer = useNear();
   return (
     <>
-      <section className="home-hero wrap">
-        <svg
-          className="studio-orbit"
-          viewBox="0 0 640 540"
-          fill="none"
-          aria-hidden="true"
-          focusable="false"
-        >
-          {Array.from({ length: 9 }, (_, i) => (
-            <ellipse
-              key={i}
-              cx="336"
-              cy="270"
-              rx={306 - i * 6}
-              ry={162 + i * 9}
-              transform={`rotate(${-31 + i * 2} 336 270)`}
-            />
-          ))}
-        </svg>
-        <div className="home-hero-copy">
-          <Kicker>
-            Creative & technical studio <b>/</b> NYC + remote
-          </Kicker>
-          <h1>
-            What can we help
-            <br className="desktop" /> you <em>accomplish?</em>
-          </h1>
-          <p>
-            Record a song, shoot the cover, build a site or automate a workflow.
-          </p>
-          <div className="row actions">
-            <Button to="/services">Find a service</Button>
-            <Button secondary to="/request/custom">
-              Start a custom project
-            </Button>
-          </div>
-        </div>
-        <HeroPhotos />
-      </section>
+      <Cinema />
       <div className="wrap">
-        <nav className="division-strip" aria-label="Studio disciplines">
-          {divisions.map((division) => {
-            return (
-              <Link
-                to={"/services/" + division.toLowerCase()}
-                key={division}
-                data-division={division}
-              >
-                <span>{division}</span>
-                <DivisionArt division={division} />
-                <ArrowUpRight size={17} />
-              </Link>
-            );
-          })}
-        </nav>
         <section className="home-projects">
           <div className="row section-title">
             <h2>
@@ -91,6 +39,21 @@ export default function Home() {
               View all services <ArrowRight />
             </Link>
           </div>
+          <nav className="division-strip" aria-label="Studio disciplines">
+            {divisions.map((division) => {
+              return (
+                <Link
+                  to={"/services/" + division.toLowerCase()}
+                  key={division}
+                  data-division={division}
+                >
+                  <span>{division}</span>
+                  <DivisionArt division={division} />
+                  <ArrowUpRight size={17} />
+                </Link>
+              );
+            })}
+          </nav>
           <Cards defer items={catalog.slice(0, 4)} />
         </section>
         {beatPack && (
@@ -133,8 +96,12 @@ export default function Home() {
               finished edit, then explore the band’s music page.
             </p>
           </div>
-          <div className="art-link film-card">
-            <img src={films.studio.poster} alt="" loading="lazy" />
+          <div ref={explainer.root} className="art-link film-card">
+            <img
+              src={explainer.ready ? films.studio.poster : undefined}
+              alt=""
+              loading="lazy"
+            />
             <Reel film={films.studio} />
           </div>
         </section>

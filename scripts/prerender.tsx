@@ -58,10 +58,12 @@ for (const path of [...paths, "/404"]) {
     (name) =>
       name.endsWith(".woff2") &&
       (name.startsWith("inter-") ||
-        path === "/" ||
-        path === "/about" ||
-        path === "/work" ||
-        path.startsWith("/field")),
+        (path === "/"
+          ? name.includes("400-normal")
+          : (path === "/about" ||
+              path === "/work" ||
+              path.startsWith("/field")) &&
+            name.includes("400-italic"))),
   );
   const section = path.split("/")[1];
   const moduleName = path.startsWith("/catalog/product/")

@@ -54,6 +54,10 @@ export function validateMedia(approved: Record<string, string> = hashes) {
   }
   for (const pack of packs) check(pack.artwork);
   check("/clips/gallery-session.mp4");
+  check("/cinema/console.webp");
+  check("/cinema/visuals.mp4");
+  check("/cinema/reel.mp4");
+  check("/cinema/reel.vtt");
   check("/clips/gallery-session.webp");
   for (const c of frameCredits)
     if (!photos.some((p) => p.id === c.subject))

@@ -29,7 +29,9 @@ for (const width of [390, 1440])
         page.getByRole("link", { name: "Find a service" }),
       ).toBeInViewport();
       await expect(
-        page.getByRole("link", { name: "Start a custom project" }),
+        page
+          .locator(".transport")
+          .getByRole("link", { name: "Start a project" }),
       ).toBeInViewport();
       await expect(page.locator(".cards a")).toHaveCount(4);
       const action = width < 500 ? "tap" : "click";
@@ -117,20 +119,22 @@ test("reel plays on demand, supports pause, Escape and failed media", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Play studio reel/ }).click();
+  await page.getByRole("button", { name: /Play reel/ }).click();
   await expect
     .poll(() =>
       page
-        .locator("video")
+        .locator("dialog video")
         .evaluate((v) => (v as HTMLVideoElement).currentTime),
     )
     .toBeGreaterThan(0.05);
-  await page.locator("video").evaluate((v) => (v as HTMLVideoElement).pause());
+  await page
+    .locator("dialog video")
+    .evaluate((v) => (v as HTMLVideoElement).pause());
   await page.keyboard.press("Escape");
-  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.locator("dialog video")).toHaveCount(0);
   await page.route("**/reel.mp4", (route) => route.abort());
   await page.reload();
-  await page.getByRole("button", { name: /Play studio reel/ }).click();
+  await page.getByRole("button", { name: /Play reel/ }).click();
   await expect(page.getByText("Download the reel")).toBeVisible();
 });
 test("keyboard menu, Lab, return, reduced motion and mobile overflow", async ({
@@ -324,25 +328,6 @@ test("direct loads resolve the page without inline scripts under the hosting CSP
   expect(errors).toEqual([]);
 });
 
-test("hero photo controls cycle without moving the project buttons", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const photo = page.locator(".photo-window img").last();
-  await expect(photo).toHaveAttribute("src", "/photos/red-stoop.webp");
-  await expect(
-    page.getByRole("button", { name: "Play photo shuffle" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Next hero photo" }).click();
-  await expect(photo).toHaveAttribute("src", "/photos/band-live.webp");
-  await expect(
-    page.getByRole("link", { name: "Find a service" }),
-  ).toBeInViewport();
-  await page.getByRole("button", { name: "Previous hero photo" }).click();
-  await expect(photo).toHaveAttribute("src", "/photos/red-stoop.webp");
-});
-
 test("Step Dad tracks stream on demand and download individually or as a pack", async ({
   page,
 }) => {
@@ -394,21 +379,100 @@ test("studio explainer, band film and gallery tile play on demand", async ({
     ["/", "Play gallery session clip", 4],
   ] as const) {
     await page.goto(path);
-    await expect(page.locator("video")).toHaveCount(0);
+    await expect(page.locator("dialog video")).toHaveCount(0);
     await page.getByRole("button", { name: button }).click();
     await expect
       .poll(() =>
         page
-          .locator("video")
+          .locator("dialog video")
           .evaluate((v) => (v as HTMLVideoElement).currentTime),
       )
       .toBeGreaterThan(0.05);
     expect(
       await page
-        .locator("video")
+        .locator("dialog video")
         .evaluate((v) => (v as HTMLVideoElement).duration),
     ).toBeCloseTo(duration, 0);
     await page.keyboard.press("Escape");
-    await expect(page.locator("video")).toHaveCount(0);
+    await expect(page.locator("dialog video")).toHaveCount(0);
   }
+});
+test("chapter posters and reel seeking stay synchronized with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".projection video,.ident")).toHaveCount(0);
+  const preview = page.getByRole("group", { name: "Preview disciplines" });
+  const start = await page
+    .getByRole("link", { name: "Find a service" })
+    .boundingBox();
+  for (const [name, file] of [
+    ["Visuals", "floral-portrait"],
+    ["Web", "heartz4sale"],
+    ["Systems", "service-workflow"],
+  ]) {
+    const button = preview.getByRole("button", { name: new RegExp(name) });
+    await button.focus();
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".backdrop")).toHaveAttribute(
+      "src",
+      new RegExp(file),
+    );
+  }
+  expect(
+    await page.getByRole("link", { name: "Find a service" }).boundingBox(),
+  ).toEqual(start);
+  await page.getByRole("button", { name: /Play reel/ }).click();
+  const video = page.locator("dialog video");
+  await expect
+    .poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime))
+    .toBeGreaterThanOrEqual(15);
+  await video.evaluate((v) => (v as HTMLVideoElement).pause());
+  await page.getByRole("dialog").getByRole("button", { name: /Web/ }).click();
+  await expect(video).toHaveJSProperty("currentTime", 10);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Play reel/ })).toBeFocused();
+});
+
+test("cinema pauses offscreen, respects a manual pause and skips repeat intros", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".ident")).toHaveCount(0, { timeout: 3500 });
+  const preview = page.locator(".projection video");
+  await expect(preview).toHaveJSProperty("muted", true);
+  await page.getByRole("button", { name: "Pause background" }).click();
+  await expect(preview).toHaveCount(0);
+  await page.locator(".chapters button").nth(2).hover();
+  await expect(page.locator(".backdrop")).toHaveAttribute(
+    "src",
+    "/proof/heartz4sale.webp",
+  );
+  await expect(preview).toHaveCount(0);
+  await page.getByRole("button", { name: "Resume background" }).click();
+  await expect(preview).toHaveAttribute("src", "/proof/heartz4sale.mp4");
+  await page.locator(".popular").scrollIntoViewIfNeeded();
+  await expect(preview).toHaveCount(0);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.reload();
+  await expect(page.locator(".projection video")).toHaveCount(1);
+  await expect(page.locator(".ident")).toHaveCount(0);
+});
+test("data saver keeps a still and skips background media", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "connection", {
+      value: Object.assign(new EventTarget(), { saveData: true }),
+    }),
+  );
+  await page.goto("/");
+  await page.locator(".chapters button").last().click();
+  await expect(page.locator(".backdrop")).toHaveAttribute(
+    "src",
+    "/proof/service-workflow.webp",
+  );
+  await expect(page.locator(".projection video,.ident")).toHaveCount(0);
 });
