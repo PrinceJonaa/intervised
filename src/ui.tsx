@@ -115,7 +115,11 @@ export function Card({
   const Icon = icons[s.division];
   const image = servicePhoto(s.division, s.slug);
   return (
-    <Link className={image ? "card" : "card without-image"} to={path(s)}>
+    <Link
+      data-division={s.division}
+      className={image ? "card" : "card without-image"}
+      to={path(s)}
+    >
       {image ? (
         <img
           loading="lazy"

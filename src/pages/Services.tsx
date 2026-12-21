@@ -1,3 +1,4 @@
+import { DivisionArt } from "../DivisionArt";
 import { serviceCovers } from "../serviceCovers";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, Search, MapPin, Clock, X } from "lucide-react";
@@ -38,7 +39,7 @@ export default function Services() {
   );
   if (s)
     return (
-      <div className="wrap page">
+      <div className="wrap page" data-division={s.division}>
         <Back to={"/services/" + s.division.toLowerCase()}>
           {s.division} services
         </Back>
@@ -115,9 +116,12 @@ export default function Services() {
     );
   if (slug && !division) return <Missing />;
   return (
-    <div className="wrap page">
+    <div className="wrap page" data-division={division}>
       <Kicker>Service catalog</Kicker>
-      <h1>{division || "Find a service"}</h1>
+      <h1 className="division-heading">
+        {division || "Find a service"}
+        {division && <DivisionArt division={division} />}
+      </h1>
       <p className="lead">
         {division
           ? introductions[division]

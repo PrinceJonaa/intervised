@@ -59,6 +59,7 @@ export default function HeroPhotos() {
   return (
     <div
       className="hero-photos"
+      data-frame={photo.id}
       aria-label="Intervised portfolio photos"
       onMouseEnter={() => setInside(true)}
       onMouseLeave={() => setInside(false)}
@@ -98,6 +99,10 @@ export default function HeroPhotos() {
           />
         </picture>
         <Light enabled={playing} />
+        <span className="frame-count" aria-hidden="true">
+          {String(index + 1).padStart(2, "0")} /{" "}
+          {String(photos.length).padStart(2, "0")}
+        </span>
       </div>
 
       <div className="hero-photo-bar">

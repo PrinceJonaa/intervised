@@ -1,0 +1,415 @@
+/* Intervised / E10.02. See docs/implementation/creative-direction.md. */
+:root {
+  --ink: #001428;
+  --paper: #faf6ed;
+  --brass: #f4c95d;
+  --edge: #eee9df42;
+  --caption: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --display: "Instrument Serif", Georgia, serif;
+  --cut: 5px;
+  --settle: cubic-bezier(0.2, 0.75, 0.22, 1);
+}
+[data-division="Audio"] {
+  --signal: var(--brass);
+}
+[data-division="Visuals"] {
+  --signal: #ff9f90;
+}
+[data-division="Web"] {
+  --signal: #91caff;
+}
+[data-division="Systems"] {
+  --signal: #89e0cf;
+}
+
+body {
+  background: linear-gradient(135deg, #061929, var(--ink) 48rem, #031221);
+  color: var(--paper);
+}
+.home main {
+  background: none;
+}
+header,
+.home header {
+  background: #031526;
+  box-shadow: inset 0 -1px var(--edge);
+}
+header .nav,
+header .nav > a,
+header .nav .nav-services,
+header .menu {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 0;
+}
+header .nav > a.active,
+header .nav .nav-services:has(a.active) {
+  background: none;
+  color: var(--brass);
+  box-shadow: inset 0 -2px var(--brass);
+}
+header .nav .nav-services > a.active {
+  color: inherit;
+}
+header .menu:hover,
+header .menu[aria-expanded="true"] {
+  color: var(--brass);
+  background: #ffffff10;
+}
+header .contact,
+main a.button:not(.secondary) {
+  border-radius: var(--cut);
+  color: var(--ink);
+  background: var(--brass);
+  box-shadow: none;
+  border-color: transparent;
+}
+header .contact:hover,
+main a.button:not(.secondary):hover {
+  background: #ffe19a;
+  color: var(--ink);
+}
+main a.button.secondary {
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: var(--cut);
+  border-color: #b8c5d37a;
+}
+main a.button.secondary:hover {
+  background: #ffffff0d;
+  color: var(--paper);
+}
+main .kicker {
+  font-family: var(--caption);
+  letter-spacing: 0.105em;
+  color: var(--signal, var(--brass));
+}
+main .kicker i {
+  height: 2px;
+  width: 22px;
+  box-shadow: none;
+  border-radius: 0;
+  background: var(--signal, var(--brass));
+}
+.home-hero-copy .kicker {
+  color: var(--paper);
+  font-size: clamp(10px, 0.84vw, 13px);
+  gap: 9px;
+}
+.home-hero {
+  position: relative;
+  isolation: isolate;
+}
+.home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 -5vw 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse closest-side at 72% 50%,
+    var(--spill, #a53e3161),
+    transparent 140%
+  );
+}
+.home-hero:has([data-frame="band-live"]) {
+  --spill: #a72b8961;
+}
+.home-hero:has([data-frame="floral-portrait"]) {
+  --spill: #993a526b;
+}
+.home-hero:has([data-frame="street-duo"]) {
+  --spill: #34699375;
+}
+.home-hero:has([data-frame="band-stoop"]) {
+  --spill: #b76c3661;
+}
+.home-hero:has([data-frame="mural-portrait"]) {
+  --spill: #2f7e7661;
+}
+.home-hero h1 {
+  font-weight: 610;
+  letter-spacing: -0.072em;
+}
+.home-hero h1 em,
+.home .section-title h2 em {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  color: var(--brass);
+  background: none;
+}
+.home .section-title h2 em {
+  font-size: 1.15em;
+  line-height: 0.8;
+  color: var(--paper);
+}
+.home .section-title h2 {
+  font-weight: 490;
+}
+.home .section-title .text-link {
+  color: var(--brass);
+}
+.home .hero-photos {
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.home .photo-window {
+  overflow: hidden;
+  border-radius: var(--cut);
+}
+.home .photo-window:after {
+  background: linear-gradient(0deg, #00132687, transparent 35%);
+}
+.frame-count {
+  position: absolute;
+  left: 18px;
+  bottom: 19px;
+  z-index: 1;
+  font: 550 12px var(--caption);
+  letter-spacing: 0.1em;
+  color: white;
+  text-shadow: 0 1px 4px #000;
+}
+.home .hero-photo-bar {
+  border-top: none;
+  border-bottom: 1px solid var(--edge);
+  padding-inline: 0;
+}
+.home .photo-caption {
+  font: italic 400 23px/1.05 var(--display);
+  letter-spacing: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.home .photo-controls button {
+  border: 0;
+  border-radius: var(--cut);
+  background: none;
+}
+.home .photo-controls button:hover {
+  background: #ffffff14;
+  color: var(--brass);
+}
+.home .hero-reel .reel {
+  background: #001428df;
+  box-shadow: none;
+  border: none;
+  border-radius: var(--cut);
+  padding: 4px 12px 4px 4px;
+}
+.home .hero-reel .play {
+  box-shadow: none;
+  border: none;
+  background: none;
+  color: var(--brass);
+}
+.home .division-strip a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border: none;
+  border-block: 1px solid var(--edge);
+  padding: 0 6px;
+}
+.division-strip a span {
+  font-size: clamp(17px, 1.5vw, 24px);
+  letter-spacing: -0.04em;
+}
+.division-art {
+  width: clamp(60px, 8vw, 130px);
+  height: auto;
+  color: var(--signal);
+  pointer-events: none;
+}
+.division-art * {
+  stroke-width: 1.05;
+}
+.division-strip .division-art {
+  position: absolute;
+  right: 14%;
+  z-index: -1;
+  opacity: 0.86;
+}
+.division-strip a > svg:last-child {
+  color: var(--signal);
+}
+.home .division-strip a:is(:hover, :focus-visible) {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+.division-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.division-heading .division-art {
+  width: clamp(70px, 16vw, 250px);
+}
+.cards [data-division].card .tag svg {
+  color: var(--signal);
+}
+.home .project-shell > .project-link,
+.cards .card,
+.home .frame,
+.home .home-beats,
+.home .film-card {
+  border-radius: var(--cut);
+  box-shadow: none;
+}
+.home .project-shell > .project-link {
+  border-color: var(--edge);
+}
+.home .card:before,
+.home .frame:after,
+.home .film-card:after {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+@media (max-width: 850px) {
+  .home .photo-caption {
+    font-size: 20px;
+  }
+  .home .photo-controls {
+    gap: 0;
+  }
+  .home .division-strip .division-art {
+    width: 35%;
+    right: 16%;
+  }
+  .home .division-strip a {
+    padding: 0 2px;
+  }
+  .home .division-strip a span {
+    font-size: 16px;
+  }
+  .home .division-strip a > svg:last-child {
+    width: 14px;
+  }
+  .home .section-title h2 em {
+    font-size: 1.07em;
+  }
+}
+@media (max-width: 370px) {
+  .home-hero-copy .kicker {
+    letter-spacing: 0.06em;
+    gap: 6px;
+  }
+  .home .division-strip .division-art {
+    width: 29%;
+    right: 15%;
+  }
+  .home .section-title h2 {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .division-strip .division-art {
+    transition:
+      transform 0.5s var(--settle),
+      opacity 0.4s;
+  }
+  .division-strip a:is(:hover, :focus-visible) .division-art {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  .division-strip a:is(:hover, :focus-visible) .division-art path {
+    stroke-dasharray: 260;
+    animation: trace-mark 0.6s var(--settle);
+  }
+  @keyframes trace-mark {
+    from {
+      stroke-dashoffset: 260;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+/* The logo's orbit, drawn behind the photograph inside the existing grid. */
+.studio-orbit {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  right: -4.5vw;
+  width: 63%;
+  height: 100%;
+  stroke: #f4c95d63;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 2%,
+    black 34%,
+    black 90%,
+    transparent
+  );
+}
+.studio-orbit ellipse {
+  stroke-width: 0.58;
+}
+@media (max-width: 850px) {
+  .studio-orbit {
+    width: 108%;
+    height: 66%;
+    top: 22%;
+    right: -4%;
+    opacity: 0.55;
+    mask-image: linear-gradient(90deg, transparent 54%, #000);
+  }
+  .mobile-nav {
+    background: #031526f5;
+  }
+  .mobile-nav a[aria-current="page"] {
+    background: none;
+    position: relative;
+  }
+  .mobile-nav a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset: -8px 22% auto;
+    height: 2px;
+    background: var(--brass);
+  }
+}
+@media (max-width: 370px) {
+  .home-hero h1 {
+    font-size: 11.1vw;
+  }
+  .home-hero-copy .kicker i {
+    display: none;
+  }
+  .home-hero-copy .kicker {
+    letter-spacing: 0.02em;
+  }
+  .home .hero-reel .reel {
+    font-size: 12px;
+  }
+  .home .frame-count {
+    left: 11px;
+    letter-spacing: 0;
+  }
+  .home-hero-copy p {
+    font-size: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .home-hero h1 em,
+  .home .section-title h2 em {
+    color: CanvasText;
+  }
+  .studio-orbit {
+    display: none;
+  }
+}
+.home-hero-copy p {
+  text-wrap: balance;
+}

@@ -2,12 +2,13 @@ import { useNear } from "../useNear";
 import { useRadio } from "../Radio";
 import { Link } from "react-router";
 import { AudioLines, ArrowRight, ArrowUpRight } from "lucide-react";
-import { Button, Kicker, Cards, catalog, icons, Reel } from "../ui";
+import { Button, Kicker, Cards, catalog, Reel } from "../ui";
 import { Gallery } from "../Photos";
 import { beatPack, productPath } from "../beat-pack";
 import { films } from "../films";
 import HeroPhotos from "../HeroPhotos";
 import { Projects } from "../Projects";
+import { DivisionArt } from "../DivisionArt";
 import { divisions } from "../model";
 
 export default function Home() {
@@ -16,6 +17,24 @@ export default function Home() {
   return (
     <>
       <section className="home-hero wrap">
+        <svg
+          className="studio-orbit"
+          viewBox="0 0 640 540"
+          fill="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          {Array.from({ length: 9 }, (_, i) => (
+            <ellipse
+              key={i}
+              cx="336"
+              cy="270"
+              rx={306 - i * 6}
+              ry={162 + i * 9}
+              transform={`rotate(${-31 + i * 2} 336 270)`}
+            />
+          ))}
+        </svg>
         <div className="home-hero-copy">
           <Kicker>
             Creative & technical studio <b>/</b> NYC + remote
@@ -25,8 +44,7 @@ export default function Home() {
             <br className="desktop" /> you <em>accomplish?</em>
           </h1>
           <p>
-            Finish the record. Give it a look. Build the site and the systems
-            behind it.
+            Record a song, shoot the cover, build a site or automate a workflow.
           </p>
           <div className="row actions">
             <Button to="/services">Find a service</Button>
@@ -40,11 +58,14 @@ export default function Home() {
       <div className="wrap">
         <nav className="division-strip" aria-label="Studio disciplines">
           {divisions.map((division) => {
-            const Icon = icons[division];
             return (
-              <Link to={"/services/" + division.toLowerCase()} key={division}>
-                <Icon size={22} />
+              <Link
+                to={"/services/" + division.toLowerCase()}
+                key={division}
+                data-division={division}
+              >
                 <span>{division}</span>
+                <DivisionArt division={division} />
                 <ArrowUpRight size={17} />
               </Link>
             );
@@ -52,7 +73,9 @@ export default function Home() {
         </nav>
         <section className="home-projects">
           <div className="row section-title">
-            <h2>Selected work</h2>
+            <h2>
+              Selected <em>work</em>
+            </h2>
             <Link className="text-link" to="/work">
               View all work <ArrowRight />
             </Link>
@@ -61,7 +84,9 @@ export default function Home() {
         </section>
         <section className="popular">
           <div className="row section-title">
-            <h2>Popular services</h2>
+            <h2>
+              Popular <em>services</em>
+            </h2>
             <Link className="text-link" to="/services">
               View all services <ArrowRight />
             </Link>

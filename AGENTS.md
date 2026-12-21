@@ -11,3 +11,6 @@
 
 ## Editorial style
 Keep Intervised copy, controls, metadata and public content free of emoji, decorative Unicode arrows and text-art icons. Use descriptive labels and the existing Lucide SVG components. Hide decorative icons from assistive technology and give icon-only controls an accessible name. Preserve private submissions and evidence verbatim.
+
+## Intervised creative direction
+Before changing public UI, read [E10.02 creative direction](docs/implementation/creative-direction.md). Use the shared tokens in src/direction.css and division artwork in src/DivisionArt.tsx. Keep website and workflow screenshots inside proof viewers. Read the service cover notes before replacing photography. E10.01 was skipped by the owner, E08 is deferred, and E10.03 is a separate homepage pass.
