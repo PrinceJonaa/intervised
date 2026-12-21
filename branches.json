@@ -1,0 +1,560 @@
+[
+  {
+    "branch": "copilot/sub-pr-38",
+    "sha": "d915042705d86313003816f906d6674942ea585d",
+    "subject": "Revert unrelated package-lock.json changes",
+    "paths": [
+      ".jules/sentinel.md",
+      "lib/supabase/aiService.ts",
+      "lib/supabase/client.ts",
+      "public/sitemap.xml",
+      "scripts/generate-sitemap.mjs",
+      "vite-env.d.ts"
+    ]
+  },
+  {
+    "branch": "enhance-g4f-streaming-16413287736121302401",
+    "sha": "6feba4eb1d4dad18823d56872e236939fc5f733b",
+    "subject": "I have removed the redundant G4F stream check. I eliminated a duplicate check for `data: [DONE]` in the stream parsing loop to clean up the code.",
+    "paths": [
+      "AGENTS.md",
+      "hooks/useGeminiAI.ts",
+      "lib/g4fService.ts"
+    ]
+  },
+  {
+    "branch": "fix-ambientlight-jsx-error-16783682281560570411",
+    "sha": "ba7b395cd9ae51f9570b439703916edcef57159e",
+    "subject": "Fix ambientLight JSX error by adding proper R3F type definitions",
+    "paths": [
+      "components/Background3D.tsx",
+      "r3f.d.ts"
+    ]
+  },
+  {
+    "branch": "fix-background3d-types-9157241668332693329",
+    "sha": "cdb31f58eb196716d4b72facd8f5bbceb04510d3",
+    "subject": "Remove unnecessary TS ignores and type augmentations in Background3D.tsx",
+    "paths": [
+      "components/Background3D.tsx",
+      "package-lock.json"
+    ]
+  },
+  {
+    "branch": "palette/booking-console-a11y-6696629857038257940",
+    "sha": "bae3a50f91f732948915264d075b5f5d61da9ce1",
+    "subject": "feat: improve BookingConsole accessibility\\n\\n- Add `htmlFor`/`id` associations using `React.useId`\\n- Add `aria-label` to calendar day buttons\\n- Add `aria-pressed` to toggle buttons\\n- Ensure unique IDs for form elements",
+    "paths": [
+      ".Jules/palette.md",
+      "components/BookingConsole.tsx"
+    ]
+  },
+  {
+    "branch": "palette/chat-accessibility-17125745079344311722",
+    "sha": "5ed5ab243a2590f112eb9ed9567d2d85fa967d08",
+    "subject": "feat: improve accessibility for chat interface buttons",
+    "paths": [
+      ".Jules/palette.md",
+      "components/AIPanelContent.tsx",
+      "features/Chat.tsx"
+    ]
+  },
+  {
+    "branch": "palette/contact-a11y-13651763607567380304",
+    "sha": "68821bd75ccde8c38dfb127600c6e5f07cce5113",
+    "subject": "feat: improve contact form accessibility with aria labels and proper input associations",
+    "paths": [
+      ".Jules/palette.md",
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette/contact-accessibility-2982607286479389281",
+    "sha": "f56e19282d8e4a722d56c1dd55fb236bd31fbb69",
+    "subject": "feat(a11y): enhance contact form accessibility with useId and aria-labels",
+    "paths": [
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette/contact-form-a11y-15750978251763407336",
+    "sha": "b1b6cccca3b9404aaeefa8edd60dfd17769fe04d",
+    "subject": "🎨 Palette: Improve Contact Form Accessibility",
+    "paths": [
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette/contact-form-accessibility-3799743090185651349",
+    "sha": "7327fe347524eb634bd6abd5ae767e714a7742d1",
+    "subject": "Merge branch 'main' into palette/contact-form-accessibility-3799743090185651349",
+    "paths": [
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette/improve-notification-a11y-17018819331395696171",
+    "sha": "13d09248d22115b656ab068dc5ca2db31716a956",
+    "subject": "🎨 Palette: Improve notification accessibility and feedback",
+    "paths": [
+      ".Jules/palette.md",
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette/notification-a11y-improvements-6097914581192737598",
+    "sha": "e82e9ec955542ee9edd2f5e1c776c5875a44c7c3",
+    "subject": "feat: enhance NotificationBell accessibility and interaction",
+    "paths": [
+      ".Jules/palette.md",
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette/notification-bell-a11y-12053919258031916708",
+    "sha": "a706116298e9083410343edee004b05d264ac226",
+    "subject": "feat(ui): enhance NotificationBell accessibility and feedback",
+    "paths": [
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette/toast-accessibility-494359418088263678",
+    "sha": "bd9f70ec5d7f70a91815ed11cb4b751a752e0396",
+    "subject": "feat(ux): add visual timing indicator to toasts",
+    "paths": [
+      ".Jules/palette.md",
+      "components/ToastSystem.tsx"
+    ]
+  },
+  {
+    "branch": "palette-accessibility-fix-14306708113794162952",
+    "sha": "967d43805f2627270888014d86fc144bd4f14205",
+    "subject": "feat(a11y): add aria-labels to AI panel buttons",
+    "paths": [
+      "components/AIPanelContent.tsx"
+    ]
+  },
+  {
+    "branch": "palette-booking-console-a11y-14474522173109821143",
+    "sha": "171885fed8e7e4ab42d60ba1ae1d78068de9dbd3",
+    "subject": "feat(a11y): improve booking console accessibility",
+    "paths": [
+      "components/BookingConsole.tsx"
+    ]
+  },
+  {
+    "branch": "palette-contact-a11y-10765008015005562512",
+    "sha": "317e8b5899ed70ccf4a506e0ba6d1d1ff5560608",
+    "subject": "feat(a11y): improve contact form accessibility",
+    "paths": [
+      ".Jules/palette.md",
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette-contact-a11y-14491118484927019376",
+    "sha": "1d3793d3fe6d8a298ca6c500b25958df0d5810aa",
+    "subject": "🎨 Palette: Improve Contact form accessibility",
+    "paths": [
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette-contact-a11y-fix-7581287727669513345",
+    "sha": "77ef438e17a8a40bce66571e6209657859bacd27",
+    "subject": "feat(a11y): improve contact form accessibility",
+    "paths": [
+      ".Jules/palette.md",
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette-contact-accessibility-16073188494163915938",
+    "sha": "65e709eb42d69cce48c00c5ee9cf6097a12e0939",
+    "subject": "🎨 Palette: Enhance Contact Form Accessibility",
+    "paths": [
+      ".Jules/palette.md",
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette-contact-accessibility-8812642903968546205",
+    "sha": "66f5cc6859a0b715f99d43f84b746af639dbb823",
+    "subject": "feat(a11y): improve contact form accessibility",
+    "paths": [
+      ".Jules/palette.md",
+      "features/Contact.tsx"
+    ]
+  },
+  {
+    "branch": "palette-login-a11y-7599538417626907232",
+    "sha": "35dcb9776754bef57a9634bdaeff7488d4976d85",
+    "subject": "feat(a11y): improve login form accessibility with useId",
+    "paths": [
+      "features/Login.tsx"
+    ]
+  },
+  {
+    "branch": "palette-notification-a11y-9817126894031915456",
+    "sha": "5f7bbfd40d4bb55bc9db9b5b4dc47b6ef4c1df9d",
+    "subject": "feat(ui): improve NotificationBell accessibility",
+    "paths": [
+      ".Jules/palette.md",
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette-notification-dropdown-a11y-12224524801869567375",
+    "sha": "7042461659eec63eb704aafd8361288e87f4ed33",
+    "subject": "feat: add keyboard accessibility to notification dropdown",
+    "paths": [
+      ".Jules/palette.md",
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette-notification-ux-15454097237389611085",
+    "sha": "a601c1a669b704e977a8285ec7497e0df2c11ec5",
+    "subject": "🎨 Palette: Improve NotificationBell accessibility and UX",
+    "paths": [
+      ".Jules/palette.md",
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette-notification-ux-8832351702271818975",
+    "sha": "ef5af15c54bbb497bbf0f72a99ff760f020c6d9a",
+    "subject": "feat(ui): improve notification bell accessibility and ux",
+    "paths": [
+      "components/NotificationBell.tsx"
+    ]
+  },
+  {
+    "branch": "palette-toast-ux-6418935390477134144",
+    "sha": "9b4619db3d6f0d8708e931b52ce49408ab9f9da8",
+    "subject": "feat(ux): add accessible toast progress bar and aria roles",
+    "paths": [
+      ".Jules/palette.md",
+      "components/ToastSystem.tsx"
+    ]
+  },
+  {
+    "branch": "sentinel/fix-hardcoded-key-2408147982435251725",
+    "sha": "23ac933c44f6a0a8a0b7fa2cf821baf974b1e77d",
+    "subject": "🛡️ Sentinel: [CRITICAL] Remove hardcoded G4F API key",
+    "paths": [
+      ".env.example",
+      "lib/g4fService.ts",
+      "vite-env.d.ts"
+    ]
+  },
+  {
+    "branch": "sentinel/fix-hardcoded-secrets-1751531255701510535",
+    "sha": "3e377abbbf9364e3b30e9d92b4e9d2256489d6e4",
+    "subject": "🛡️ Sentinel: [CRITICAL] Remove hardcoded API keys and secrets",
+    "paths": [
+      ".jules/sentinel.md",
+      "features/chat/components/settings/GeneralTab.tsx",
+      "hooks/useGeminiAI.ts",
+      "lib/g4fService.ts",
+      "lib/supabase/client.ts",
+      "scripts/generate-sitemap.mjs"
+    ]
+  },
+  {
+    "branch": "sentinel/fix-rce-tool-executor-4669716913983294726",
+    "sha": "217f03de9b38c917bad30bbf2b38511ce6ca107b",
+    "subject": "feat: implement hybrid execution strategy for AI tools to prevent RCE",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "scripts/verify-tool-executor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel/fix-tool-execution-security-4153310939901733461",
+    "sha": "cb5b5b701f2e41bad959f4c844960f6700561e28",
+    "subject": "Refactor tool execution to prioritize secure function references",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel/fix-unsafe-tool-execution-15352859314854907459",
+    "sha": "0e0392b73e8b65280f13ab253fd246671d634ad9",
+    "subject": "🛡️ Sentinel: Fix unsafe dynamic code execution in AI tools",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "scripts/verify-tool-execution.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-fix-g4f-key-808112076416268696",
+    "sha": "eebb3754cb21055c5331d72784d141d51cd8afb4",
+    "subject": "security: remove hardcoded G4F API key",
+    "paths": [
+      ".env.example",
+      "lib/g4fService.ts",
+      "vite-env.d.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-fix-hardcoded-api-key-9889521269520165411",
+    "sha": "c5e65c1aa341e1136141f3893b4a87f51b702965",
+    "subject": "Security: Remove hardcoded G4F API key",
+    "paths": [
+      ".env.example",
+      ".jules/sentinel.md",
+      "features/chat/components/settings/GeneralTab.tsx",
+      "hooks/useGeminiAI.ts",
+      "lib/g4fService.ts",
+      "pnpm-lock.yaml",
+      "vite-env.d.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-fix-tool-execution-eval-16095266937962182179",
+    "sha": "2ac87554149884a50ff710e81c67b35ffe44763f",
+    "subject": "Refactor tool execution to use direct function calls instead of eval",
+    "paths": [
+      ".jules/sentinel.md",
+      "features/chat/components/ToolEditor.tsx",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-remove-hardcoded-g4f-key-17829419758914997331",
+    "sha": "2decf33e9f3aa51765af802607987486c0995589",
+    "subject": "security: remove hardcoded G4F API key",
+    "paths": [
+      ".env.example",
+      "features/chat/components/settings/GeneralTab.tsx",
+      "hooks/useGeminiAI.ts",
+      "lib/g4fService.ts",
+      "vite-env.d.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-remove-hardcoded-secrets-8997311292508053533",
+    "sha": "0ca1051e173a648522becffc448d33ced05e7ce4",
+    "subject": "🛡️ Sentinel: [CRITICAL] Remove hardcoded Supabase secrets",
+    "paths": [
+      ".jules/sentinel.md",
+      "lib/supabase/aiService.ts",
+      "lib/supabase/client.ts",
+      "scripts/generate-sitemap.mjs",
+      "vite-env.d.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-remove-hardcoded-supabase-227252290506438811",
+    "sha": "3a8d1e1d618e371e78cd62a8794fc82c81161ece",
+    "subject": "Shield: Remove hardcoded Supabase fallback credentials",
+    "paths": [
+      ".jules/sentinel.md",
+      "lib/supabase/client.ts",
+      "scripts/generate-sitemap.mjs"
+    ]
+  },
+  {
+    "branch": "sentinel-safe-tool-execution-1501007662954561317",
+    "sha": "23b74ba0605b8762b016164bb4fd7150267e05ab",
+    "subject": "Refactor AI tool execution to avoid unsafe `new Function`",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-eval-6358848999707541623",
+    "sha": "c72921ac99e9a8b482508ed821069b3b20e77957",
+    "subject": "Shield: Replace eval with direct function execution for built-in tools",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-sitemap-script-15952009650459760151",
+    "sha": "aa8be2fda42ee984e807ecb15c699973254f1b10",
+    "subject": "🛡️ Sentinel: [CRITICAL] Remove hardcoded Supabase key from sitemap script",
+    "paths": [
+      ".jules/sentinel.md",
+      "scripts/generate-sitemap.mjs"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-10198406004636089459",
+    "sha": "2045c73bcf6df6980c694479b390fea96bfe446d",
+    "subject": "Refactor executeTool to prioritize secure implementation reference over new Function.",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-16512827550587350953",
+    "sha": "c426b7aadf4addd280332e03349a500fa798bef8",
+    "subject": "feat(security): Secure tool execution with direct implementation references",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-16655513461032397363",
+    "sha": "be0df0435d58d280823a840bf7b08c72c399b4ea",
+    "subject": "Shield: Secure tool execution by preferring implementation reference over dynamic code evaluation",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-295018772594012258",
+    "sha": "b43cc951ce59168c0022669cad70b06c8525f5af",
+    "subject": "Refactor tool execution to avoid dynamic code evaluation",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-3093104610481369805",
+    "sha": "00c2504f20d0b211d67d76b795d0f74c78fc6825",
+    "subject": "🛡️ Sentinel: [CRITICAL] Prevent RCE by using static tool implementations",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "scripts/verify_tool_security.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-5704525322084709360",
+    "sha": "2076219cb270c3112e5a9d1d0befe97460d88306",
+    "subject": "feat(security): implement hybrid execution strategy for AI tools",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-608292318472237758",
+    "sha": "35faccfd57f18098ecb321303eb8502e3d0aa08e",
+    "subject": "feat(security): remove new Function usage for internal AI tools",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-6128726525568380284",
+    "sha": "d1be19365becfaed74a549caddc2f2eeb11c6d52",
+    "subject": "feat(security): replace insecure `new Function` execution with direct implementation references",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-execution-7153853043410713887",
+    "sha": "eed8cd4b567c06fc6d9a5a2afe90755d4a21a05d",
+    "subject": "feat(security): Secure Tool Execution via Function References",
+    "paths": [
+      ".jules/sentinel.md",
+      "features/chat/components/ToolEditor.tsx",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tool-executor-9428154499783072917",
+    "sha": "1673bd7f178f63ec0f60bf1985787e1b3ca995f1",
+    "subject": "Refactor tool executor to use secure registry for built-in tools",
+    "paths": [
+      ".jules/sentinel.md",
+      "features/chat/components/ToolEditor.tsx",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "lib/toolImplementations.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "sentinel-secure-tools-12539541586627342149",
+    "sha": "157d9468adf8384b1d384f63466c7ec9e2c546ae",
+    "subject": "Security: Replace `new Function` with direct execution for internal AI tools",
+    "paths": [
+      ".jules/sentinel.md",
+      "hooks/useGeminiAI.ts",
+      "lib/aiTools.ts",
+      "lib/toolExecutor.ts",
+      "types.ts"
+    ]
+  },
+  {
+    "branch": "vercel/enable-vercel-speed-insights-o-oi7r6k",
+    "sha": "2403730acc2e4a05d41a25475a6ac368b9e7c5e4",
+    "subject": "Enable Vercel Speed Insights on your project",
+    "paths": [
+      "lib/speedInsights.ts"
+    ]
+  },
+  {
+    "branch": "vercel/set-up-vercel-speed-insights-f-fwfzue",
+    "sha": "d91e1405e2b012476bd96315005aee4b9bcb2304",
+    "subject": "Set up Vercel Speed Insights for your project",
+    "paths": [
+      "App.tsx",
+      "lib/speedInsights.ts"
+    ]
+  }
+]
