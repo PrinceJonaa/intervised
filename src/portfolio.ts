@@ -1,3 +1,5 @@
+import { approvedCuratedPhotos } from "./approved-curated-photos";
+
 export type PortfolioFrame = {
   id: string;
   title: string;
@@ -5,8 +7,12 @@ export type PortfolioFrame = {
   position?: string;
   width: number;
   height: number;
+  score?: number;
+  tier?: "S" | "A";
+  project?: string;
+  hero?: boolean;
 };
-export const photos: PortfolioFrame[] = [
+const legacyPhotos: PortfolioFrame[] = [
   {
     id: "red-stoop",
     width: 700,
@@ -123,7 +129,14 @@ export const photos: PortfolioFrame[] = [
     alt: "A shop sign under two colored lights.",
   },
 ];
-export const heroPhotos = photos.slice(0, 6);
+// Keep the existing portfolio intact; only clearance-verified new files join it.
+export const photos: PortfolioFrame[] = [...legacyPhotos, ...approvedCuratedPhotos];
+// A newly approved hero candidate must explicitly opt into hero placement.
+const heroOverrides = approvedCuratedPhotos.filter((photo) => photo.hero);
+export const heroPhotos = [
+  ...heroOverrides,
+  ...photos.filter((photo) => !heroOverrides.some((hero) => hero.id === photo.id)),
+].slice(0, 6);
 export const featuredProjects = [
   {
     slug: "heartz4sale",
