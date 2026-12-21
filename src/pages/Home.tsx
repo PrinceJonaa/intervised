@@ -1,7 +1,7 @@
 import { useNear } from "../useNear";
 import { useRadio } from "../Radio";
 import { Link } from "react-router";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { AudioLines, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button, Kicker, Cards, catalog, icons, Reel } from "../ui";
 import { Gallery } from "../Photos";
 import { beatPack, productPath } from "../beat-pack";
@@ -91,7 +91,10 @@ export default function Home() {
               aria-label="Open Intervised radio"
               onClick={radio.open}
             >
-              <span aria-hidden="true">▂▅▇▃▆</span> Radio
+              <span aria-hidden="true">
+                <AudioLines size={16} strokeWidth={1.7} />
+              </span>{" "}
+              Radio
             </button>
           </div>
         )}

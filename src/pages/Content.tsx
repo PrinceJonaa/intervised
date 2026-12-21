@@ -1,3 +1,4 @@
+import { hasPictogram, editorialHint } from "../editorialText";
 import { useState } from "react";
 type RecordRow = {
   slug: string;
@@ -16,6 +17,10 @@ export function Content() {
     [note, say] = useState(""),
     [search, find] = useState("");
   async function send(step: string, data: object = {}) {
+    if (Object.values(data).some(hasPictogram)) {
+      say(editorialHint);
+      return;
+    }
     wait(true);
     try {
       const r = await fetch("/api/session", {

@@ -1,3 +1,4 @@
+import { hasPictogram, editorialHint } from "../editorialText";
 import { upload as post } from "../mediaRequest";
 import { useState, type FormEvent } from "react";
 type Draft = {
@@ -39,6 +40,8 @@ export function PhotoDrafts() {
       if (form) {
         const data = new FormData(form),
           file = data.get("original") as File;
+        if (hasPictogram(data.get("title")) || hasPictogram(data.get("alt")))
+          throw Error(editorialHint);
         if (
           !file.size ||
           file.size > 12582912 ||

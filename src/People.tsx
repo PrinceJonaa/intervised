@@ -139,7 +139,7 @@ export function People() {
     return (
       <div className="wrap page">
         <Link className="text-link" to="/about#founders">
-          ← Meet the studio
+          Meet the studio
         </Link>
         <div className="split rule">
           <div>
@@ -172,7 +172,7 @@ export function People() {
             className="text-link"
             to="/contact?topic=Music%20education%20and%20accompaniment"
           >
-            Ask about strings, piano or accompaniment ↗
+            Ask about strings, piano or accompaniment
           </Link>
         )}
         {credits.some((c) => c.person === selected.id) && (
@@ -193,7 +193,6 @@ export function People() {
                             {project.title}
                             <small className="credit-scope">{c.scope}</small>
                           </span>
-                          ↗
                         </Link>
                         {projectProof[c.project] && (
                           <ProofViewer proof={projectProof[c.project]} />
@@ -206,7 +205,7 @@ export function People() {
           </section>
         )}
         <Link className="text-link rule" to="/work-with-us">
-          Work with us ↗
+          Work with us
         </Link>
       </div>
     );
@@ -221,7 +220,7 @@ export function People() {
             <small>{p.role}</small>
             <p>{p.bio}</p>
             <Link className="text-link" to={profile(p.id)}>
-              View {p.name}’s profile ↗
+              View {p.name}’s profile
             </Link>
           </article>
         ))}
@@ -236,7 +235,8 @@ export function People() {
               <img loading="lazy" src="/photos/band-stoop-small.webp" alt="" />
             )}
             <div>
-              {g.name} ↗<small className="credit-scope">{g.role}</small>
+              {g.name}
+              <small className="credit-scope">{g.role}</small>
             </div>
           </Link>
         ))}

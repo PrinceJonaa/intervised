@@ -30,7 +30,7 @@ test("Mobile member workspace and logout", async ({ page }) => {
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
   await page.getByRole("button", { name: "Tools", exact: true }).click();
-  await expect(page.getByText("Studio tools ↗")).toBeVisible();
+  await expect(page.getByText("Studio tools")).toBeVisible();
   await page.getByText("Sign out of studio").click();
   await expect(page.getByText("Studio session ended.")).toBeVisible();
   await expect(page.getByText("My workspace")).toHaveCount(0);

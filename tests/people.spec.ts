@@ -11,7 +11,7 @@ for (const width of [320, 1440])
     await page.getByText("Project credits").click();
     await page.locator(".studio-credits a").click();
     await expect(page.locator("h1")).toHaveText("Prince Jona");
-    await page.getByText("← Meet the studio").click();
+    await page.getByText("Meet the studio").click();
     await page.getByText(/View Reina/).click();
     await page.reload();
     await expect(page.locator("h1")).toHaveText("Reina Hondo");

@@ -72,7 +72,7 @@ export function MemberSession() {
           {state === "reviewer" && (
             <p>
               <Link className="text-link" to="/account?reviews">
-                Review Academy work ↗
+                Review Academy work
               </Link>
             </p>
           )}

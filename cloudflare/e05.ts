@@ -1,3 +1,4 @@
+import { displayCopy, hasPictogram } from "../src/editorialText.ts";
 import type { Env } from "./worker.ts";
 import { transition } from "./commercial.ts";
 import { type Deal, totals } from "../src/commercial.ts";
@@ -293,7 +294,21 @@ export async function published(req: Request, env: Env) {
     const [posts] = await env.DB.batch([
       env.DB.prepare("SELECT * FROM released_posts ORDER BY slug"),
     ]);
-    return reply(200, { posts: posts.results, images: rows.results });
+    return reply(200, {
+      posts: posts.results.map((r) => ({
+        ...r,
+        title: displayCopy(String(r.title)) || "Studio update",
+        body: displayCopy(String(r.body)),
+      })),
+      images: rows.results.map((r) => ({
+        ...r,
+        title: displayCopy(String(r.title)) || "Studio photograph",
+        alt:
+          displayCopy(String(r.alt)) ||
+          displayCopy(String(r.title)) ||
+          "Studio photograph",
+      })),
+    });
   }
   if (!env.MEDIA) return reply(404);
   const row = await env.DB.prepare(
@@ -407,6 +422,8 @@ export async function content(
       source = old;
     } else if (p.step !== "draft") return reply(400);
     const { kind, title, body } = source;
+    if (p.step !== "rollback" && (hasPictogram(title) || hasPictogram(body)))
+      return reply(400);
     if (
       typeof kind !== "string" ||
       ![

@@ -457,7 +457,7 @@ export function Commerce({
                           target="_blank"
                           rel="noreferrer"
                         >
-                          Square receipt ↗
+                          Square receipt
                         </a>
                       )}
                     </>
@@ -472,7 +472,7 @@ export function Commerce({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Sandbox checkout ↗
+                        Sandbox checkout
                       </a>
                     ) : (
                       <button

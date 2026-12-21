@@ -127,7 +127,7 @@ function Viewer({
                   key={c.person}
                   to={"/about?profile=" + c.person}
                 >
-                  {c.role} · {c.label} ↗
+                  {c.role} · {c.label}
                 </Link>
               ))}
           </span>

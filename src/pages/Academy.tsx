@@ -17,7 +17,7 @@ export default function Academy() {
       <h1>Learn with us</h1>
       <p>
         <Link className="text-link" to="/academy/workspace">
-          Open Academy workspace ↗
+          Open Academy workspace
         </Link>
       </p>
       <p className="lead">
@@ -44,7 +44,7 @@ export default function Academy() {
             className="text-link"
             to={"/academy/workspace?view=Learn&q=" + name}
           >
-            Find methods for {name} ↗
+            Find methods for {name}
           </Link>
           <h3>Check your work</h3>
           <p>{check}</p>
@@ -53,7 +53,7 @@ export default function Academy() {
           </Button>
           <p>
             <Link className="text-link" to={"/contact?review=" + name}>
-              Request a work sample review ↗
+              Request a work sample review
             </Link>
           </p>
           <p className="fine">

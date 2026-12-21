@@ -209,7 +209,7 @@ export default function Client() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Square test checkout ↗
+                  Square test checkout
                 </a>
               )}{" "}
               {b.receiptUrl && (
@@ -219,7 +219,7 @@ export default function Client() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  View receipt ↗
+                  View receipt
                 </a>
               )}
             </p>

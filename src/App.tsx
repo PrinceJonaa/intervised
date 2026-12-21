@@ -278,7 +278,7 @@ function Footer() {
           </Link>
         </div>
         <div className="row legal">
-          <span>© {new Date().getFullYear()} Intervised</span>
+          <span>Copyright {new Date().getFullYear()} Intervised</span>
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/field">

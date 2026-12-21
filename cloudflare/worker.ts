@@ -1,3 +1,4 @@
+import { hasPictogram } from "../src/editorialText.ts";
 import { academy } from "./academy.ts";
 import {
   content,
@@ -743,7 +744,12 @@ async function media(req: Request, env: Env) {
       ]);
       return clips();
     }
-    if (!valid(title, 1, 120) || !valid(alt, 1, 500))
+    if (
+      !valid(title, 1, 120) ||
+      !valid(alt, 1, 500) ||
+      hasPictogram(title) ||
+      hasPictogram(alt)
+    )
       return reject(400, "Add a title and image description.");
     const objects = [];
     for (const [key, limit] of [

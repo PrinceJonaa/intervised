@@ -62,7 +62,7 @@ export function Workspace() {
       <h2>My workspace</h2>
       <p>
         <Link className="text-link" to="/academy/workspace">
-          Academy projects and private Lab ↗
+          Academy projects and private Lab
         </Link>
       </p>
       <div className="tabs" style={{ flexWrap: "wrap" }}>
@@ -95,9 +95,9 @@ export function Workspace() {
           </>
         ) : tab === "Tools" ? (
           <div className="ways">
-            <Link to="/academy">Academy exercises ↗</Link>
-            <Link to="/systems">Studio tools ↗</Link>
-            <Link to="/lab">Explore the Lab ↗</Link>
+            <Link to="/academy">Academy exercises</Link>
+            <Link to="/systems">Studio tools</Link>
+            <Link to="/lab">Explore the Lab</Link>
           </div>
         ) : visible.length ? (
           visible.map((i) => (

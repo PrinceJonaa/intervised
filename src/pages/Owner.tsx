@@ -175,7 +175,7 @@ export default function Owner({
     <section className="owner-hub">
       <h2>Studio command center</h2>
       <Link className="text-link" to="/academy/workspace?view=Projects">
-        Academy project desk ↗
+        Academy project desk
       </Link>
       <div className="tabs">
         {navigation.map((t) => (
@@ -236,7 +236,7 @@ export default function Owner({
                     onClick={() => go(String(to))}
                   >
                     <strong>{count}</strong>
-                    {title} ↗
+                    {title}
                   </button>
                 ))}
               </div>
@@ -265,9 +265,9 @@ export default function Owner({
                   Quotes and billing
                 </button>
                 <div className="ways">
-                  <Link to="/catalog">Catalog ↗</Link>
-                  <Link to="/lab">Lab ↗</Link>
-                  <Link to="/systems">Systems ↗</Link>
+                  <Link to="/catalog">Catalog</Link>
+                  <Link to="/lab">Lab</Link>
+                  <Link to="/systems">Systems</Link>
                 </div>
               </div>
             </>

@@ -340,7 +340,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
                   to={productPath(track.pack)}
                   onClick={() => expand(false)}
                 >
-                  {track.pack.name} ↗
+                  {track.pack.name}
                 </Link>
                 <h2>{track.title}</h2>
                 <Progress element={audio.current!} />

@@ -95,7 +95,7 @@ function Release({ beatPack }: { beatPack: Pack }) {
           })}
         </ol>
         <button className="text-link" onClick={open}>
-          Open radio queue ↗
+          Open radio queue
         </button>
       </section>
     </div>

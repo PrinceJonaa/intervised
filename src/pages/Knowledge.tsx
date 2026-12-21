@@ -177,7 +177,7 @@ function Practice({ index }: { index: number }) {
             boxSizing: "border-box",
           }}
         >
-          <Link to="/academy">Explore training ↗</Link>
+          <Link to="/academy">Explore training</Link>
         </div>
       )}
     </div>
@@ -335,7 +335,7 @@ export function Knowledge({ context = "" }: { context?: string }) {
         </details>
         {i === 0 && <Listen />}
         <a className="text-link" href={to}>
-          {source} ↗
+          {source}
         </a>
         <button
           className="text-link"
@@ -344,7 +344,7 @@ export function Knowledge({ context = "" }: { context?: string }) {
             search("");
           }}
         >
-          Pair with {methods[related][2]} →
+          Pair with {methods[related][2]}
         </button>
         {tab === "Tools" && (
           <div className="ways">
@@ -360,7 +360,7 @@ export function Knowledge({ context = "" }: { context?: string }) {
             encodeURIComponent("Correction • " + method + " v1")
           }
         >
-          Suggest a correction ↗
+          Suggest a correction
         </Link>
       </div>
     </section>

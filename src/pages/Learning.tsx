@@ -292,9 +292,9 @@ export default function Learning() {
           <p role="status">{busy ? "Checking workspace…" : message}</p>
           {!board && !busy && (
             <div className="ways">
-              <Link to="/account">Sign in through Account ↗</Link>
-              <Link to="/academy">Explore practice tracks ↗</Link>
-              <Link to="/lab">Visit the public Lab ↗</Link>
+              <Link to="/account">Sign in through Account</Link>
+              <Link to="/academy">Explore practice tracks</Link>
+              <Link to="/lab">Visit the public Lab</Link>
             </div>
           )}
           {board && (
@@ -412,10 +412,10 @@ export default function Learning() {
                     </p>
                     <div className="ways">
                       <Link to="?view=Learn" state={{ project: p.id }}>
-                        Methods for this project ↗
+                        Methods for this project
                       </Link>
                       <Link to={lab ? "?view=Projects" : "?view=Lab"}>
-                        {lab ? "Project actions" : "Private Lab"} ↗
+                        {lab ? "Project actions" : "Private Lab"}
                       </Link>
                     </div>
                     <div className="tabs">

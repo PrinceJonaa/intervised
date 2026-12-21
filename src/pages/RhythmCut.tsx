@@ -55,7 +55,7 @@ export function Guide() {
   return (
     <div className="wrap page">
       <Link className="text-link" to="/systems">
-        ← Systems
+        Back to Systems
       </Link>
       <RhythmCard guide />
       <section className="rc-guide" id="guide">
@@ -85,7 +85,7 @@ export function Guide() {
               target="_blank"
               rel="noreferrer"
             >
-              open the standalone editor ↗
+              open the standalone editor
             </a>
             . That tab may have a separate project library.
           </p>
@@ -98,7 +98,7 @@ export function Guide() {
             media. Publishing is a separate decision.
           </p>
           <Link className="text-link" to={app.support}>
-            Get project support ↗
+            Get project support
           </Link>
         </div>
       </section>
@@ -250,7 +250,7 @@ function Output() {
       </form>
       <p role="status">{note}</p>
       <a className="text-link" href="/account" target="_blank" rel="noreferrer">
-        Account ↗
+        Account
       </a>
     </>
   );
@@ -364,7 +364,7 @@ export function Studio() {
                 rel="noreferrer"
                 href={app.url}
               >
-                Open upstream editor ↗
+                Open upstream editor
               </a>
             </>
           )}
