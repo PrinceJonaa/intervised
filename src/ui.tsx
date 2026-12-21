@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { type Service, path } from "./model";
 import { films, type Film } from "./films";
-import { serviceProof } from "./proof";
+import { serviceCovers } from "./serviceCovers";
 export { catalog } from "./catalog";
 export const icons = {
   Audio: AudioLines,
@@ -80,8 +80,6 @@ export function Kicker({ children }: { children: ReactNode }) {
   );
 }
 const servicePhotos: Record<string, string> = {
-  "recording-session": "session-edit",
-  "mixing-and-mastering": "session-playback",
   "portrait-photography": "floral-portrait",
   "on-location-filming": "band-live",
   "short-form-video-editing": "gallery-duet",
@@ -90,14 +88,10 @@ const servicePhotos: Record<string, string> = {
   "landing-page": "band-stoop",
 };
 export function servicePhoto(division: Service["division"], slug: string) {
-  if (serviceProof[slug]) return serviceProof[slug].poster;
+  if (serviceCovers[slug]) return serviceCovers[slug];
   const name =
     servicePhotos[slug] ??
-    (division === "Audio"
-      ? "session-edit"
-      : division === "Visuals"
-        ? "lighting-set"
-        : undefined);
+    (division === "Visuals" ? "lighting-set" : undefined);
   return name ? "/photos/" + name + "-small.webp" : undefined;
 }
 export function ServiceArtwork({ service }: { service: Service }) {

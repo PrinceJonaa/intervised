@@ -1,3 +1,4 @@
+import { serviceCovers } from "../serviceCovers";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, Search, MapPin, Clock, X } from "lucide-react";
 import { divisions } from "../model";
@@ -63,7 +64,10 @@ export default function Services() {
           </div>
           <div className="scope">
             {serviceProof[s.slug] ? (
-              <ProofViewer proof={serviceProof[s.slug]} />
+              <ProofViewer
+                proof={serviceProof[s.slug]}
+                cover={serviceCovers[s.slug]}
+              />
             ) : (
               <ServiceArtwork service={s} />
             )}

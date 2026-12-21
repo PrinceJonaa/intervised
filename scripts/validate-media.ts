@@ -1,3 +1,4 @@
+import { serviceCovers } from "../src/serviceCovers";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { photos, featuredProjects } from "../src/portfolio";
@@ -45,6 +46,7 @@ export function validateMedia(approved: Record<string, string> = hashes) {
       if (proof.video) check(proof.video);
     }
   }
+  for (const path of Object.values(serviceCovers)) check(path);
   for (const film of Object.values(films)) {
     check(film.src);
     check(film.poster);

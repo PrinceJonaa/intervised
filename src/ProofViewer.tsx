@@ -3,7 +3,13 @@ import { Play, Expand } from "lucide-react";
 import { Modal } from "./ui";
 import type { Proof } from "./proof";
 
-export function ProofViewer({ proof }: { proof: Proof }) {
+export function ProofViewer({
+  proof,
+  cover,
+}: {
+  proof: Proof;
+  cover?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
@@ -17,7 +23,7 @@ export function ProofViewer({ proof }: { proof: Proof }) {
           setFailed(false);
         }}
       >
-        <img src={proof.poster} loading="lazy" alt="" />
+        <img src={cover ?? proof.poster} loading="lazy" alt="" />
         <span className="proof-open-label">
           {proof.video ? <Play size={18} /> : <Expand size={18} />}{" "}
           {proof.title}
@@ -40,7 +46,7 @@ export function ProofViewer({ proof }: { proof: Proof }) {
               onError={() => setFailed(true)}
             />
           ) : (
-            <img src={proof.poster} alt={proof.description} />
+            <img src={cover ?? proof.poster} alt={proof.description} />
           )}
           <p>{proof.description}</p>
           <p className="fine">{proof.source}</p>

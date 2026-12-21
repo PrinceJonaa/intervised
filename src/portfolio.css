@@ -1491,3 +1491,65 @@ body:has(dialog[open]) .air {
     font-size: 16px;
   }
 }
+
+/* Service covers keep one readable layer over the photograph. */
+.cards .card {
+  min-width: 0;
+  width: 100%;
+  border-radius: 18px;
+  gap: 16px;
+}
+.cards .card:after {
+  background: linear-gradient(
+    180deg,
+    #001124e0 0%,
+    #00112495 16%,
+    #00112418 38%,
+    #001124bb 73%,
+    #000d1efa 100%
+  );
+}
+.cards .card > :last-child::before {
+  content: none;
+}
+.cards .card .tag,
+.cards .card .circle {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: white;
+  padding: 0;
+  text-shadow: 0 1px 5px #001020;
+}
+.cards .card .tag {
+  letter-spacing: 0.12em;
+  font-size: 10px;
+}
+.cards .card .tag svg {
+  color: #f4c95d;
+}
+.cards .card .circle {
+  width: 24px;
+  height: 24px;
+}
+.cards .card .row {
+  padding: 0 4px;
+}
+.cards .card h3 {
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cards .card {
+    aspect-ratio: 1.72;
+    min-height: 180px;
+    gap: 12px;
+  }
+  .cards .card .row {
+    padding: 0 2px;
+  }
+}

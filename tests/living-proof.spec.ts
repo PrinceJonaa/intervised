@@ -120,3 +120,30 @@ test("desktop hover and focus select one visible project preview", async ({
   await expect(hbk.locator("video")).toHaveCount(1);
   await expect(page.locator(".project-proof-background video")).toHaveCount(1);
 });
+
+test("Popular services keep distinct covers and equal phone gutters", async ({
+  page,
+}) => {
+  for (const width of [320, 353, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const cards = page.locator(".popular .cards");
+    await cards.scrollIntoViewIfNeeded();
+    await expect(cards.locator("img")).toHaveCount(4);
+    await page.waitForFunction(() =>
+      [
+        ...document.querySelectorAll<HTMLImageElement>(".popular .card img"),
+      ].every((i) => i.naturalWidth > 0),
+    );
+    const sources = await cards
+      .locator("img")
+      .evaluateAll((images) => images.map((i) => i.getAttribute("src")));
+    expect(new Set(sources).size).toBe(4);
+    for (const src of sources) expect(src).toMatch(/^\/services\/.+\.webp$/);
+    for (const card of await cards.locator(".card").all()) {
+      const box = await card.boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.abs(width - 2 * box!.x - box!.width)).toBeLessThan(1);
+    }
+  }
+});
