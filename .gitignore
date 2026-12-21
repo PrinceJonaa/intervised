@@ -9,3 +9,8 @@ playwright-report
 
 .vercel
 .wrangler
+
+# Private curation originals, source links and release forms never enter Git.
+private-media/
+media-review/
+*.private-photo-manifest.json
