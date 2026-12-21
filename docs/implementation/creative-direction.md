@@ -55,8 +55,11 @@ Keep the desktop navigation and mobile bottom bar from section 2 of the [enginee
 
 The native dialog contains keyboard focus, scrolls independently and closes on Escape or selection. Browser Back restores focus to the menu trigger when returning from a menu link. Hover and keyboard focus change the picture. Touch opens a destination immediately. Respect reduced motion and avoid animating restored history positions. Keep the active route distinct from a temporary preview.
 
-### Photo review
+### Photography · December 21
 
-[PR 84](https://github.com/PrinceJonaa/intervised/pull/84) at fe470b5 contains 34 pairs of derivatives. The [Notion ledger](https://app.notion.com/p/43aadfe90e708119b1d2c59d00fe6c7f) separates ranking from publication clearance. The approved gallery remains intact. Three unchanged small derivatives are staged under src/menu-preview for development review. Work uses the violin portrait, Studio uses the duo, and Catalog labels Manhattan as cover artwork. No client images from the new batch enter this pass.
+The owner removed the photo publication step. All 34 selections from PR 84 are part of normal builds. No preview flag, release registry or score threshold applies to this set. Keep asset integrity checks and unrelated contributor records intact. The PR staging code is obsolete.
 
-Run INTERVISED_REVIEW=1 npm run build for a local review build. Vercel preview builds use VERCEL_ENV=preview. Confirm the menu-preview folder has exactly three WebPs, and that opening the menu requests only the selected frame. Standard builds omit these derivatives and use approved portfolio frames. Keep production on hold pending publication review. A future merge of PR 84 must address its public/photos paths separately because Vite copies public assets regardless of registry status.
+- The archive has 48 distinct frames. Genesis gaze replaces the older Flower-wall portrait at the same composition. Preserve the old floral-portrait deep link. Seven cover illustrations and posters are labeled Artwork.
+- Keep the Home and Work strips disjoint. Home opens with the Mel duo, then the closed-eye portrait and neon circle. Work opens with the stoop and stage, followed by the flower-wall edit. Use series links to share a subset.
+- Use the violin portrait for Work in the directory, the garden duo for Studio and Manhattan artwork for Catalog. Keep technical proofs intact.
+- After Dark on Work is a 12-second edit of eight photographs with Nothing New from Step Dad. The silent Visuals preview is a shorter excerpt. Keep full movie bytes on demand.

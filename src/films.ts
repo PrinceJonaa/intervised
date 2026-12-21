@@ -1,4 +1,14 @@
 export const films = {
+  afterDark: {
+    title: "After Dark",
+    action: "Play After Dark",
+    duration: "00:12",
+    src: "/clips/after-dark.mp4",
+    poster: "/photos/curated-s-mel-direct-gaze-small.webp",
+    description:
+      "Eight stills from Mel, Genesis and The Rose, set to Nothing New from Step Dad.",
+    captions: "/clips/after-dark.vtt",
+  },
   reel: {
     title: "In the Room",
     action: "Play studio reel",

@@ -1,4 +1,6 @@
+import { selects } from "./selects";
 export type PortfolioFrame = {
+  series?: string;
   id: string;
   title: string;
   alt: string;
@@ -6,7 +8,7 @@ export type PortfolioFrame = {
   width: number;
   height: number;
 };
-export const photos: PortfolioFrame[] = [
+const legacy: PortfolioFrame[] = [
   {
     id: "red-stoop",
     width: 700,
@@ -22,14 +24,6 @@ export const photos: PortfolioFrame[] = [
     title: "Band under magenta light",
     alt: "A band performs in front of a circular stage backdrop.",
     position: "51% 51%",
-  },
-  {
-    id: "floral-portrait",
-    width: 700,
-    height: 467,
-    title: "Flower-wall portrait",
-    alt: "An artist in a burgundy sweater poses against a wall of flowers.",
-    position: "48% 40%",
   },
   {
     id: "street-duo",
@@ -122,6 +116,49 @@ export const photos: PortfolioFrame[] = [
     title: "Night light",
     alt: "A shop sign under two colored lights.",
   },
+];
+const frames = [...legacy, ...selects];
+function sequence(ids: string[]) {
+  return ids.map((id) => {
+    const frame = frames.find((p) => p.id === id || p.id === "curated-s-" + id);
+    if (!frame) throw Error("Missing frame " + id);
+    return frame;
+  });
+}
+export const homeFrames = sequence([
+  "mel-duo",
+  "genesis-closed-eyes",
+  "rose-neon-duo",
+  "jona-reina-collab",
+  "mel-bench",
+  "rose-fashion",
+  "night-sign",
+]);
+export const workFrames = sequence([
+  "red-stoop",
+  "band-live",
+  "genesis-gaze",
+  "mel-cinematic",
+  "rose-pink",
+  "genesis-street",
+  "band-jacket",
+  "rose-neon-solo",
+]);
+const lead = sequence([
+  "mel-duo",
+  "genesis-closed-eyes",
+  "rose-live-vocal",
+  "jona-reina-violin",
+  "genesis-street",
+  "rose-neon-duo",
+  "mel-bench",
+  "genesis-gaze",
+  "rose-fashion",
+]);
+export const photos: PortfolioFrame[] = [
+  ...lead,
+  ...legacy,
+  ...selects.filter((p) => !lead.includes(p)),
 ];
 export const heroPhotos = photos.slice(0, 6);
 export const featuredProjects = [

@@ -8,7 +8,7 @@ import { projectProof, serviceProof } from "./proof";
 const chapters = [
   { poster: "/cinema/console.webp", video: "/clips/gallery-session.mp4" },
   {
-    poster: "/photos/floral-portrait.webp",
+    poster: "/photos/curated-s-genesis-low-key-small.webp",
     video: "/cinema/visuals.mp4",
   },
   projectProof.heartz4sale,

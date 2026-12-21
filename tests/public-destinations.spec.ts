@@ -31,7 +31,7 @@ test("photography archive uses thumbnails, full viewer and keyboard focus", asyn
 }) => {
   await page.goto("/photography");
   await expect(page.locator("h1")).toHaveText("Photography");
-  await expect(page.locator(".editorial-frames .frame")).toHaveCount(15);
+  await expect(page.locator(".editorial-frames .frame")).toHaveCount(48);
   const card = page.getByRole("button", { name: "View Red stoop" });
   await expect(card.locator("img")).toHaveAttribute(
     "src",

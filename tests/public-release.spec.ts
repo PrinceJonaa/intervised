@@ -71,22 +71,29 @@ test("archive derivatives decode, match their originals and flag near duplicates
     .locator(".editorial-frames img")
     .evaluateAll(async (images) => {
       const canvas = document.createElement("canvas");
-      canvas.width = 9;
-      canvas.height = 8;
+      const block = 16;
+      canvas.width = 9 * block;
+      canvas.height = 8 * block;
       const ctx = canvas.getContext("2d")!;
+      // Average fine texture before comparing 1440px originals with 700px previews.
+      ctx.imageSmoothingQuality = "high";
       async function fingerprint(src: string) {
         const img = new Image();
         img.src = src;
         await img.decode();
-        ctx.drawImage(img, 0, 0, 9, 8);
-        const pixels = ctx.getImageData(0, 0, 9, 8).data;
-        const lum = (i: number) =>
-          pixels[i * 4] * 0.299 +
-          pixels[i * 4 + 1] * 0.587 +
-          pixels[i * 4 + 2] * 0.114;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const cells = new Float64Array(72);
+        for (let y = 0; y < canvas.height; y++) {
+          for (let x = 0; x < canvas.width; x++) {
+            const i = 4 * (y * canvas.width + x);
+            cells[Math.floor(y / block) * 9 + Math.floor(x / block)] +=
+              pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114;
+          }
+        }
         return Array.from({ length: 64 }, (_, i) => {
           const p = i + Math.floor(i / 8);
-          return lum(p) > lum(p + 1);
+          return cells[p] > cells[p + 1];
         });
       }
       const distance = (a: boolean[], b: boolean[]) =>
@@ -119,7 +126,7 @@ test("prerender supports browsing without scripts", async ({ browser }) => {
   });
   await p.goto("/");
   await p.getByRole("link", { name: "Explore photography" }).click();
-  await expect(p.locator(".editorial-frames img")).toHaveCount(15);
+  await expect(p.locator(".editorial-frames img")).toHaveCount(48);
   await p
     .getByRole("navigation", { name: "Mobile primary" })
     .getByText("Catalog")
@@ -130,4 +137,54 @@ test("prerender supports browsing without scripts", async ({ browser }) => {
     "/beats/step-dad-mp3-pack.zip",
   );
   await p.close();
+});
+
+test("Series links preserve context and the former flower-wall URL", async ({
+  page,
+}) => {
+  await page.goto("/photography?photo=floral-portrait");
+  await expect(page.locator(".viewer img")).toHaveAttribute(
+    "src",
+    "/photos/curated-s-genesis-gaze.webp",
+  );
+  await page.keyboard.press("Escape");
+  for (const [series, count] of [
+    ["Genesis", 10],
+    ["Mel", 7],
+    ["The Rose", 7],
+    ["Jona & Reina", 3],
+    ["Studio archive", 14],
+    ["Artwork", 7],
+  ] as const) {
+    await page.getByRole("button", { name: series, exact: true }).click();
+    await expect(page.locator(".editorial-frames img")).toHaveCount(count);
+  }
+  await page.locator(".editorial-frames button").first().click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/series=Artwork$/);
+  await expect(page.locator(".editorial-frames img")).toHaveCount(7);
+});
+test("Home and Work have separate edits and After Dark plays on demand", async ({
+  page,
+}) => {
+  const seen = new Set<string>();
+  for (const route of ["/", "/work"]) {
+    await page.goto(route);
+    await page.locator(".collection").scrollIntoViewIfNeeded();
+    const images = page.locator(".archive-item img");
+    await expect(images.first()).toHaveAttribute("src", /webp/);
+    for (const src of await images.evaluateAll((nodes) =>
+      nodes.map((n) => (n as HTMLImageElement).src),
+    )) {
+      expect(seen.has(src)).toBe(false);
+      seen.add(src);
+    }
+  }
+  await page.getByRole("button", { name: /Play After Dark/ }).click();
+  const video = page.locator("dialog video");
+  await expect
+    .poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime))
+    .toBeGreaterThan(0.1);
+  await expect(video).toHaveJSProperty("duration", 12);
 });

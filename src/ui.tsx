@@ -80,9 +80,9 @@ export function Kicker({ children }: { children: ReactNode }) {
   );
 }
 const servicePhotos: Record<string, string> = {
-  "portrait-photography": "floral-portrait",
-  "on-location-filming": "band-live",
-  "short-form-video-editing": "gallery-duet",
+  "portrait-photography": "curated-s-genesis-flowers",
+  "on-location-filming": "curated-s-rose-live-vocal",
+  "short-form-video-editing": "curated-s-mel-low-angle",
   "youtube-episode-editing": "lighting-set",
   "ai-video-enhancement": "street-duo",
   "landing-page": "band-stoop",

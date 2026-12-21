@@ -4,15 +4,22 @@ import { Kicker, Modal } from "./ui";
 import { Link, useSearchParams, useNavigate } from "react-router";
 
 import { frameCredits } from "./publication";
-import { photos } from "./portfolio";
+import {
+  photos as archive,
+  homeFrames,
+  workFrames,
+  type PortfolioFrame,
+} from "./portfolio";
 
 const number = (n: number) => String(n).padStart(2, "0");
 
 function Viewer({
+  photos,
   index,
   close,
   select,
 }: {
+  photos: PortfolioFrame[];
   index: number;
   close: () => void;
   select: (i: number) => void;
@@ -118,7 +125,7 @@ function Viewer({
         </figcaption>
         <div className="frame-tools">
           <span>
-            Intervised archive · {photo.alt}{" "}
+            {photo.series || "Intervised archive"} · {photo.alt}{" "}
             {frameCredits
               .filter((c) => c.subject === photo.id)
               .map((c) => (
@@ -145,15 +152,41 @@ function Viewer({
 export function Gallery({
   home = false,
   editorial = false,
+  work = false,
 }: {
   home?: boolean;
   editorial?: boolean;
+  work?: boolean;
 }) {
   const [local, setLocal] = useState<number | null>(null);
   const [query, setQuery] = useSearchParams();
   const navigate = useNavigate();
   const opened = useRef(false);
-  const index = photos.findIndex((p) => p.id === query.get("photo"));
+
+  const requested =
+    query.get("photo") === "floral-portrait"
+      ? "curated-s-genesis-gaze"
+      : query.get("photo");
+  const series = query.get("series") || "All";
+  const groups = [
+    "All",
+    "Genesis",
+    "Mel",
+    "The Rose",
+    "Jona & Reina",
+    "Artwork",
+    "Studio archive",
+  ];
+  const photos: PortfolioFrame[] = editorial
+    ? series === "All" || !groups.includes(series)
+      ? archive
+      : archive.filter((p) => (p.series || "Studio archive") === series)
+    : work
+      ? workFrames
+      : homeFrames;
+  const index = photos.findIndex((p) => p.id === requested);
+  const base = series === "All" ? ({} as Record<string, string>) : { series };
+
   const current = editorial ? (index >= 0 ? index : null) : local;
   function set(i: number | null) {
     if (!editorial) return setLocal(i);
@@ -161,10 +194,10 @@ export function Gallery({
       if (opened.current) {
         opened.current = false;
         navigate(-1);
-      } else setQuery({}, { replace: true });
+      } else setQuery(base, { replace: true });
     } else {
       if (current === null) opened.current = true;
-      setQuery({ photo: photos[i].id }, { replace: current !== null });
+      setQuery({ ...base, photo: photos[i].id }, { replace: current !== null });
     }
   }
   const [clipOpen, setClipOpen] = useState(false);
@@ -310,9 +343,27 @@ export function Gallery({
         )}
       </div>
       {editorial && (
-        <p className="lead">
-          Portraits, performances and the spaces where the work happens.
-        </p>
+        <>
+          <p className="lead">
+            Portraits, live sessions and original artwork from the Intervised
+            archive.
+          </p>
+          <div className="series" role="group" aria-label="Browse by series">
+            {groups.map((group) => (
+              <button
+                key={group}
+                aria-pressed={
+                  group === (groups.includes(series) ? series : "All")
+                }
+                onClick={() =>
+                  setQuery(group === "All" ? {} : { series: group })
+                }
+              >
+                {group}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       <div
         className={
@@ -335,7 +386,7 @@ export function Gallery({
       >
         {photos.map(({ id, title, alt, position, width, height }, i) => (
           <div className="archive-item" key={id}>
-            {!editorial && i === 2 && (
+            {!editorial && !work && i === 2 && (
               <button
                 className="frame clip-tile"
                 aria-haspopup="dialog"
@@ -359,7 +410,11 @@ export function Gallery({
                 editorial ? { aspectRatio: width + "/" + height } : undefined
               }
               aria-haspopup="dialog"
-              aria-label={"View " + title}
+              aria-label={
+                "View " +
+                (photos[i].series === "Artwork" ? "Artwork · " : "") +
+                title
+              }
               onClick={() => set(i)}
             >
               <img
@@ -370,7 +425,10 @@ export function Gallery({
                 loading="lazy"
                 style={{ objectPosition: position }}
               />
-              <span className="frame-title">{title}</span>
+              <span className="frame-title">
+                {photos[i].series === "Artwork" ? "Artwork · " : ""}
+                {title}
+              </span>
               <span className="circle">
                 <Expand />
               </span>
@@ -384,7 +442,7 @@ export function Gallery({
           photos
             .slice(0, 6)
             .flatMap((p, i) => [
-              ...(i === 2
+              ...(i === 2 && !work
                 ? [
                     {
                       id: "clip",
@@ -464,7 +522,12 @@ export function Gallery({
         </Modal>
       )}
       {current !== null && (
-        <Viewer index={current} select={set} close={() => set(null)} />
+        <Viewer
+          photos={photos}
+          index={current}
+          select={set}
+          close={() => set(null)}
+        />
       )}
     </section>
   );

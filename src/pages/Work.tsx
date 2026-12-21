@@ -106,7 +106,21 @@ export default function Work() {
           </nav>
           <div id="web" />
           <Projects />
-          <Gallery home />
+          <Gallery home work />
+          <section className="after-dark">
+            <div>
+              <Kicker>Photo essay · 01</Kicker>
+              <h2>After Dark</h2>
+              <p>{films.afterDark.description}</p>
+              <Link className="text-link" to="/photography?series=Artwork">
+                Browse cover and poster art <ArrowUpRight />
+              </Link>
+            </div>
+            <div className="art-link film-card">
+              <img loading="lazy" alt="" src={films.afterDark.poster} />
+              <Reel film={films.afterDark} />
+            </div>
+          </section>
           <div className="studies" id="studies">
             <h2>Studio studies</h2>
             <p>Explore the archive reel and two interactive projects.</p>

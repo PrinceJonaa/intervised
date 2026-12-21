@@ -75,7 +75,7 @@ export default function Services() {
             {s.slug === "portrait-photography" && (
               <Link
                 className="text-link"
-                to="/photography?photo=floral-portrait"
+                to="/photography?photo=curated-s-genesis-flowers"
               >
                 View a portrait session
               </Link>

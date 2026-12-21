@@ -247,16 +247,19 @@ test("Intervised gallery opens on demand, wraps with keys and restores focus", a
   page,
 }) => {
   await page.goto("/");
-  const open = page.getByRole("button", { name: "View Red stoop" });
+  const open = page.getByRole("button", { name: "View Side by side" });
   await open.click();
   const viewer = page.getByRole("dialog", { name: /Intervised photography/ });
   const image = viewer.locator("img");
-  await expect(image).toHaveAttribute("src", "/photos/red-stoop.webp");
+  await expect(image).toHaveAttribute("src", "/photos/curated-s-mel-duo.webp");
   await page.keyboard.press("ArrowLeft");
   await expect(image).toHaveAttribute("src", "/photos/night-sign.webp");
   await page.keyboard.press("ArrowRight");
   await viewer.getByLabel("Next photograph").click();
-  await expect(image).toHaveAttribute("src", "/photos/band-live.webp");
+  await expect(image).toHaveAttribute(
+    "src",
+    "/photos/curated-s-genesis-closed-eyes.webp",
+  );
   await image.evaluate((el) => (el as HTMLImageElement).decode());
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
@@ -408,7 +411,7 @@ test("chapter posters and reel seeking stay synchronized with reduced motion", a
     .getByRole("link", { name: "Find a service" })
     .boundingBox();
   for (const [name, file] of [
-    ["Visuals", "floral-portrait"],
+    ["Visuals", "genesis-low-key"],
     ["Web", "heartz4sale"],
     ["Systems", "service-workflow"],
   ]) {

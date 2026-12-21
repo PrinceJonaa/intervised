@@ -61,12 +61,12 @@ const pages = {
   Contact: "/contact",
 };
 const mainLinks = [
-  ["Work", "/work", "band-live"],
+  ["Work", "/work", "curated-s-jona-reina-violin"],
   ["Services", "/services", "session-detail"],
-  ["Studio", "/about#founders", "gallery-duet"],
+  ["Studio", "/about#founders", "curated-s-jona-reina-duo"],
   ["Systems", "/systems", "production-detail"],
-  ["Catalog", "/catalog", "artist-detail"],
-  ["Journal", "/journal", "street-duo"],
+  ["Catalog", "/catalog", "curated-s-manhattan-cover"],
+  ["Journal", "/journal", "curated-s-night-life-art"],
 ] as const;
 const moreLinks = [
   "Photography",
@@ -91,15 +91,7 @@ function Directory({ close }: { close: () => void }) {
     ),
   );
   const [name, , frame] = mainLinks[index];
-  const preview: Record<string, string> = {
-    Work: "jona-reina-violin",
-    Studio: "jona-reina-duo",
-    Catalog: "manhattan-cover",
-  };
-  const photo =
-    import.meta.env.VITE_MENU_PREVIEW && preview[name]
-      ? "/menu-preview/curated-s-" + preview[name] + "-small.webp"
-      : "/photos/" + frame + "-small.webp";
+  const photo = "/photos/" + frame + "-small.webp";
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
