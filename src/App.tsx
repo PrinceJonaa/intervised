@@ -1,5 +1,12 @@
 import { RadioProvider } from "./Radio";
-import { lazy, Suspense, useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import {
   Link,
   Navigate,
@@ -53,46 +60,129 @@ const pages = {
   "The Field": "/field",
   Contact: "/contact",
 };
-const menuGroups = [
-  {
-    title: "Explore",
-    links: [
-      ["Home", "/"],
-      ["Work", "/work"],
-      ["Photography", "/photography"],
-      ["Catalog", "/catalog"],
-    ],
-  },
-  {
-    title: "Create",
-    links: [
-      ["Studio", "/about#founders"],
-      ["Services", "/services"],
-      ["Systems", "/systems"],
-      ["Start a project", "/request/custom"],
-    ],
-  },
-  {
-    title: "Develop",
-    links: [
-      ["Lab", "/lab"],
-      ["Academy", "/academy"],
-      ["Journal", "/journal"],
-      ["The Field", "/field"],
-    ],
-  },
-  {
-    title: "Connect",
-    links: [
-      ["About", "/about"],
-      ["Work with us", "/work-with-us"],
-      ["Careers", "/careers"],
-      ["Contact", "/contact"],
-      ["Account", "/account"],
-    ],
-  },
+const mainLinks = [
+  ["Work", "/work", "band-live"],
+  ["Services", "/services", "session-detail"],
+  ["Studio", "/about#founders", "gallery-duet"],
+  ["Systems", "/systems", "production-detail"],
+  ["Catalog", "/catalog", "artist-detail"],
+  ["Journal", "/journal", "street-duo"],
+] as const;
+const moreLinks = [
+  "Photography",
+  "Academy",
+  "Lab",
+  "The Field",
+  "About",
+  "Work with us",
+  "Careers",
+  "Contact",
 ] as const;
 
+function Directory({ close }: { close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { pathname, hash } = useLocation();
+  const [index, select] = useState(
+    Math.max(
+      0,
+      mainLinks.findIndex(
+        ([, url]) => url === pathname + hash || pathname.startsWith(url + "/"),
+      ),
+    ),
+  );
+  const [name, , frame] = mainLinks[index];
+  const preview: Record<string, string> = {
+    Work: "jona-reina-violin",
+    Studio: "jona-reina-duo",
+    Catalog: "manhattan-cover",
+  };
+  const photo =
+    import.meta.env.VITE_MENU_PREVIEW && preview[name]
+      ? "/menu-preview/curated-s-" + preview[name] + "-small.webp"
+      : "/photos/" + frame + "-small.webp";
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    node.querySelector("button")?.focus({ preventScroll: true });
+    return () => node.close();
+  }, []);
+  return (
+    <dialog
+      className="directory"
+      ref={dialog}
+      id="expanded-menu"
+      aria-label="Site menu"
+      onCancel={close}
+      onClick={(e) => {
+        if (
+          (e.target as Element).closest("a") &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.shiftKey
+        )
+          close();
+      }}
+    >
+      <div className="directory-head">
+        <Brand />
+        <NavLink to="/" end>
+          Home
+        </NavLink>
+        <NavLink to="/account">Account</NavLink>
+        <button type="button" aria-label="Close menu" onClick={close}>
+          <X aria-hidden="true" />
+        </button>
+      </div>
+      <nav aria-label="Explore">
+        <div className="directory-list">
+          {mainLinks.map(([label, to], i) => (
+            <NavLink
+              key={to}
+              to={to}
+              onFocus={() => select(i)}
+              onMouseEnter={() => select(i)}
+              aria-current={
+                label === "Studio" && hash !== "#founders" ? false : "page"
+              }
+            >
+              <small aria-hidden="true">0{i + 1}</small>
+              {label}
+              <ArrowUpRight aria-hidden="true" />
+            </NavLink>
+          ))}
+        </div>
+        <div className="directory-side">
+          <div className="directory-image" aria-hidden="true">
+            <img src={photo} key={photo} alt="" />
+            <span>
+              {name === "Catalog" && photo.includes("manhattan")
+                ? "Manhattan · Cover artwork"
+                : name === "Studio"
+                  ? "Studio"
+                  : name}
+            </span>
+          </div>
+          <div className="directory-more">
+            {moreLinks.map((label) => (
+              <NavLink
+                key={label}
+                to={pages[label]}
+                aria-current={
+                  label === "About" && hash === "#founders" ? false : "page"
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+          </div>
+          <Link className="directory-start" to="/request/custom">
+            Start a project <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </div>
+      </nav>
+    </dialog>
+  );
+}
 function MobileNav() {
   const { pathname, search } = useLocation();
   const items =
@@ -133,7 +223,7 @@ function Header() {
   const [menu, toggle] = useState("");
   useEffect(() => {
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (menu === "divisions" && e.key === "Escape") {
         toggle("");
         document.getElementById(menu)?.focus();
       }
@@ -145,7 +235,11 @@ function Header() {
     <>
       <header
         onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) toggle("");
+          if (
+            menu === "divisions" &&
+            !e.currentTarget.contains(e.relatedTarget)
+          )
+            toggle("");
         }}
         onClick={(e) => {
           if ((e.target as Element).closest("a")) toggle("");
@@ -198,7 +292,8 @@ function Header() {
             <button
               className="menu"
               id="menu"
-              aria-label={menu === "menu" ? "Close menu" : "Open menu"}
+              aria-haspopup="dialog"
+              aria-label="Open menu"
               aria-expanded={menu === "menu"}
               aria-controls={menu === "menu" ? "expanded-menu" : undefined}
               onClick={() => toggle(menu === "menu" ? "" : "menu")}
@@ -218,29 +313,11 @@ function Header() {
                 </svg>
               )}
             </button>
-            {menu === "menu" && (
-              <nav
-                className="popup grouped-menu"
-                id="expanded-menu"
-                aria-label="Explore"
-              >
-                {menuGroups.map(({ title, links }) => (
-                  <section key={title} aria-label={title}>
-                    <h2>{title}</h2>
-                    {links.map(([name, to]) => (
-                      <NavLink key={to} to={to} end={to === "/"}>
-                        {name}
-                        <ArrowUpRight aria-hidden="true" />
-                      </NavLink>
-                    ))}
-                  </section>
-                ))}
-              </nav>
-            )}
           </div>
         </div>
       </header>
-      {menu && (
+      {menu === "menu" && <Directory close={() => toggle("")} />}
+      {menu === "divisions" && (
         <div
           className="dismiss"
           onClick={() => {
@@ -312,6 +389,7 @@ function useReflections() {
 export default function App() {
   useReflections();
   const { pathname } = useLocation();
+  const travel = useNavigationType();
   const studio = pathname === "/systems/rhythm-cut/workspace";
   return (
     <RadioProvider>
@@ -320,7 +398,12 @@ export default function App() {
           Skip to content
         </a>
         {!studio && <Header key={pathname} />}
-        <main key={"page:" + pathname} id="content" tabIndex={-1}>
+        <main
+          data-travel={travel}
+          key={"page:" + pathname}
+          id="content"
+          tabIndex={-1}
+        >
           <Suspense
             fallback={
               <p className="wrap page" role="status">
@@ -383,7 +466,10 @@ export default function App() {
   );
 }
 
-const returns = new Map<string, { y: number; href: string; index: number }>();
+const returns = new Map<
+  string,
+  { directory: boolean; y: number; href: string; index: number }
+>();
 function RouteFocus() {
   const { pathname, search, hash, key } = useLocation();
   const action = useNavigationType();
@@ -407,6 +493,7 @@ function RouteFocus() {
       );
       if (returns.size >= 60) returns.delete(returns.keys().next().value!);
       returns.set(key, {
+        directory: !!link.closest("#expanded-menu"),
         y: scrollY,
         href: link.href,
         index: peers.indexOf(link),
@@ -445,7 +532,12 @@ function RouteFocus() {
     else if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
     if (!document.querySelector("dialog[open]"))
-      (back || target || main)?.focus({ preventScroll: true });
+      (
+        (saved?.directory && document.getElementById("menu")) ||
+        back ||
+        target ||
+        main
+      )?.focus({ preventScroll: true });
     // Filter edits replace history entries without moving the cursor.
   }, [identity]);
   return null;

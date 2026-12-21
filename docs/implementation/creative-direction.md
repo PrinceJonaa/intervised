@@ -1,4 +1,4 @@
-# Intervised creative direction · E10.03
+# Intervised creative direction · E10.04
 
 December 21, 2026 · Development direction for review. The owner skipped E10.01. This document records the implementation choices for this pass so future contributors can continue them. It does not imply owner approval of later redesigns or production release.
 
@@ -43,8 +43,20 @@ On mobile, use a clear active indicator and preserve the existing five destinati
 
 ## Subsequent work
 
-E10.03 replaces the opening photo carousel, expands project imagery and moves the four service destinations into Popular services. The six-section Chromium baselines now reflect these changes at the same widths and tolerance. Keep tests/journey.spec.ts coverage for chapter selection, focus, motion and data saver. E10.04 covers navigation and spatial transitions. E10.05 covers interactive proof. E10.06 expands the four disciplines. E10.07 develops photography, catalog and audio. E10.08 covers Lab, Academy and Systems. E10.09 focuses on mobile art direction. E10.10 verifies the assembled experience. These are planned passes. Preserve the existing account, commerce, permission, media and release controls throughout.
+E10.03 replaces the opening photo carousel, expands project imagery and moves the four service destinations into Popular services. The six-section Chromium baselines now reflect these changes at the same widths and tolerance. Keep tests/journey.spec.ts coverage for chapter selection, focus, motion and data saver. E10.04 implements the navigation described below. E10.05 covers interactive proof. E10.06 expands the four disciplines. E10.07 develops photography, catalog and audio. E10.08 covers Lab, Academy and Systems. E10.09 focuses on mobile art direction. E10.10 verifies the assembled experience. These are planned passes. Preserve the existing account, commerce, permission, media and release controls throughout.
 
 ## E10.03 verification notes
 
 Run the E09 matrix against the local preview with the same 390 and 1440 pixel viewports. The initial reduced-motion page stayed below 350 KB across Chromium, Firefox and WebKit. Interactive playback and motion-enabled previews add media bytes. The explainer poster loads near its section and the favicon is a 64 px export of the existing mark. The 20-second film loads only on activation. Confirm motion, sound, browser controls and safe areas on physical phones before production.
+
+## E10.04 · Full-screen navigation
+
+Keep the desktop navigation and mobile bottom bar from section 2 of the [engineering specification](https://app.notion.com/p/43badfe90e7081d3945ce331ce276a99). The black and champagne navigation shell follows visitors across routes. Home and Account are explicit in the menu. Work, Services, Studio, Systems, Catalog and Journal are numbered. Services remains a direct path to intake. Studio targets the founders section. Photography, Academy, Lab, The Field, About, Work with us, Careers and Contact remain one tap away. The final action opens a custom project request.
+
+The native dialog contains keyboard focus, scrolls independently and closes on Escape or selection. Browser Back restores focus to the menu trigger when returning from a menu link. Hover and keyboard focus change the picture. Touch opens a destination immediately. Respect reduced motion and avoid animating restored history positions. Keep the active route distinct from a temporary preview.
+
+### Photo review
+
+[PR 84](https://github.com/PrinceJonaa/intervised/pull/84) at fe470b5 contains 34 pairs of derivatives. The [Notion ledger](https://app.notion.com/p/43aadfe90e708119b1d2c59d00fe6c7f) separates ranking from publication clearance. The approved gallery remains intact. Three unchanged small derivatives are staged under src/menu-preview for development review. Work uses the violin portrait, Studio uses the duo, and Catalog labels Manhattan as cover artwork. No client images from the new batch enter this pass.
+
+Run INTERVISED_REVIEW=1 npm run build for a local review build. Vercel preview builds use VERCEL_ENV=preview. Confirm the menu-preview folder has exactly three WebPs, and that opening the menu requests only the selected frame. Standard builds omit these derivatives and use approved portfolio frames. Keep production on hold pending publication review. A future merge of PR 84 must address its public/photos paths separately because Vite copies public assets regardless of registry status.

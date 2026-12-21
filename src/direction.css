@@ -961,3 +961,266 @@ main .kicker i {
 .home footer em {
   font-style: normal;
 }
+
+/* E10.04 / The full-screen directory uses native modal focus and scroll containment. */
+dialog.directory {
+  --brass: #c7a574;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(16px, env(safe-area-inset-top)) 6vw
+    max(24px, env(safe-area-inset-bottom));
+  background: #080808;
+  color: #f1ebdf;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 14px/1.35 var(--caption);
+}
+.directory-head,
+.directory-list a,
+.directory-more a,
+.directory-start {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.directory-head {
+  gap: clamp(16px, 3vw, 48px);
+  border-bottom: 1px solid #38342f;
+  padding-bottom: 16px;
+}
+.directory-head .brand {
+  margin-right: auto;
+}
+.directory-head .brand img {
+  width: clamp(96px, 15vw, 174px);
+}
+.directory-head a:not(.brand),
+.directory-more a,
+.directory-start,
+.directory-image span {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.directory-head button {
+  border: 1px solid #645a4a;
+  background: none;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.directory a:is(:hover, :focus-visible, [aria-current="page"]),
+.directory-head button:hover {
+  color: var(--brass);
+}
+.directory :focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.directory nav {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 9vw;
+  padding-top: 4vh;
+  max-width: 1550px;
+  margin: auto;
+}
+.directory-list a {
+  gap: 2vw;
+  font: 400 clamp(48px, min(6.6vw, 9vh), 110px)/1 var(--display);
+  border-bottom: 1px solid #38342f;
+  padding: 1.3vh 0 1.7vh;
+  letter-spacing: -0.025em;
+}
+.directory-list small {
+  font: 15px var(--caption);
+  letter-spacing: 0.04em;
+  color: var(--brass);
+}
+.directory-list svg {
+  margin-left: auto;
+  color: var(--brass);
+  width: 0.52em;
+  height: 0.52em;
+  stroke-width: 1.25;
+}
+.directory-side {
+  min-width: 0;
+  align-self: center;
+}
+.directory-image {
+  height: clamp(148px, 32vh, 440px);
+  position: relative;
+  overflow: hidden;
+  background: #151410;
+  margin-bottom: 18px;
+}
+.directory-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+.directory-image span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 42px 18px 14px;
+  background: linear-gradient(transparent, #000e);
+  font-size: 12px;
+}
+.directory-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: #cec5b9;
+  gap: 0 10px;
+}
+.directory-start {
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid var(--brass);
+  color: var(--brass);
+  min-height: 56px;
+  margin-top: 18px;
+  background: #c7a5740b;
+}
+.directory-start:hover {
+  background: #c7a57421;
+}
+@media (max-width: 760px) {
+  dialog.directory {
+    padding-inline: 5vw;
+    font-size: clamp(11px, 3.25vw, 15px);
+  }
+  .directory-head {
+    gap: 3vw;
+    padding-bottom: 10px;
+  }
+  .directory-head .brand img {
+    width: clamp(88px, 29vw, 140px);
+  }
+  .directory nav {
+    display: block;
+    padding-top: 8px;
+  }
+  .directory-list a {
+    font-size: clamp(36px, min(12vw, 6.1svh), 66px);
+    gap: 5vw;
+    padding: 1.2svh 0;
+  }
+  .directory-list small {
+    font-size: 13px;
+  }
+  .directory-side {
+    display: flex;
+    flex-direction: column;
+  }
+  .directory-more {
+    margin-top: 12px;
+  }
+  .directory-image {
+    order: 3;
+    margin: 24px 0 0;
+    height: auto;
+    aspect-ratio: 1.8;
+  }
+  .directory-start {
+    margin-top: 10px;
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.directory[open] {
+    animation: directory-in 0.28s var(--settle);
+  }
+  .directory-list a {
+    animation: directory-row 0.36s var(--settle) backwards;
+  }
+  .directory-list a:nth-child(n + 3) {
+    animation-delay: 0.04s;
+  }
+  .directory-list a:nth-child(n + 5) {
+    animation-delay: 0.08s;
+  }
+  .directory-image img {
+    animation: directory-in 0.36s var(--settle);
+  }
+  .directory-list svg {
+    transition: transform 0.24s var(--settle);
+  }
+  .directory-list a:is(:hover, :focus-visible) svg {
+    transform: translate(3px, -3px);
+  }
+  main[data-travel="PUSH"] > .page {
+    animation: directory-row 0.3s var(--settle);
+  }
+  @keyframes directory-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes directory-row {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.directory[open],
+  main[data-travel] > .page {
+    animation: none;
+  }
+}
+/* Carry the same navigation shell across destinations. */
+header,
+.mobile-nav,
+header .divisions.popup {
+  --brass: #c7a574;
+  background: #080808;
+  color: #f1ebdf;
+  border-color: #38342f;
+}
+header .menu,
+header .contact,
+header .divisions.popup {
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid #c7a57466;
+}
+header .contact,
+header .menu {
+  background: transparent;
+  color: #dfbd89;
+}
+.mobile-nav a[aria-current="page"] {
+  color: #dfbd89;
+}
+.directory-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #080808;
+}
+.directory-head:before {
+  content: "";
+  position: absolute;
+  inset: -60px 0 100%;
+  background: #080808;
+}
+.directory {
+  scroll-padding-top: 110px;
+}
+@media (max-width: 760px) {
+  .directory {
+    scroll-padding-top: 90px;
+  }
+}
