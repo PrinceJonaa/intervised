@@ -30,6 +30,8 @@ import { divisions } from "./model";
 import { Brand, Missing, icons } from "./ui";
 import Home from "./pages/Home";
 import { canonicalFor, titleFor } from "./metadata";
+import { InstallAppButton, PwaStatusBars } from "./components/PwaChrome";
+import { useStandaloneMode } from "./pwa";
 
 const Services = lazy(() => import("./pages/Services")),
   Request = lazy(() => import("./pages/Request")),
@@ -178,6 +180,7 @@ function Directory({ close }: { close: () => void }) {
 }
 function MobileNav() {
   const { pathname, search } = useLocation();
+  const standalone = useStandaloneMode();
   const items =
     pathname === "/academy/workspace"
       ? ["Home", "Learn", "Projects", "Lab", "Account"].map((label, i) => ({
@@ -185,13 +188,20 @@ function MobileNav() {
           Icon: [House, Briefcase, ShoppingBag, Workflow, UserRound][i],
           to: i === 4 ? "/account" : pathname + "?view=" + label,
         }))
-      : [
-          { label: "Home", to: "/", Icon: House },
-          { label: "Work", to: "/work", Icon: Briefcase },
-          { label: "Catalog", to: "/catalog", Icon: ShoppingBag },
-          { label: "Systems", to: "/systems", Icon: Workflow },
-          { label: "Account", to: "/account", Icon: UserRound },
-        ];
+      : standalone
+        ? [
+            { label: "Home", to: "/", Icon: House },
+            { label: "Explore", to: "/work", Icon: Briefcase },
+            { label: "Projects", to: "/packages", Icon: ShoppingBag },
+            { label: "Account", to: "/account", Icon: UserRound },
+          ]
+        : [
+            { label: "Home", to: "/", Icon: House },
+            { label: "Work", to: "/work", Icon: Briefcase },
+            { label: "Catalog", to: "/catalog", Icon: ShoppingBag },
+            { label: "Systems", to: "/systems", Icon: Workflow },
+            { label: "Account", to: "/account", Icon: UserRound },
+          ];
   return (
     <nav className="mobile-nav" aria-label="Mobile primary">
       {items.map(({ label, to, Icon }) => {
@@ -351,6 +361,7 @@ function Footer() {
           <span>Copyright {new Date().getFullYear()} Intervised</span>
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
+          <InstallAppButton compact />
           <Link to="/field">
             <em>Mutually Envisioned</em>
           </Link>
@@ -379,18 +390,60 @@ function useReflections() {
   }, []);
 }
 
+function InstalledHomeStrip() {
+  return (
+    <section className="pwa-home-strip" aria-label="Studio quick launch">
+      <div className="wrap">
+        <div className="pwa-home-head">
+          <div>
+            <p className="eyebrow">Your Workspace</p>
+            <h2>Create without limits</h2>
+          </div>
+          <Link className="text-link" to="/account">
+            Open account <ArrowUpRight />
+          </Link>
+        </div>
+        <div className="pwa-home-grid">
+          <Link className="pwa-home-card" to="/packages">
+            <strong>Book a session</strong>
+            <span>Recording, mixing &amp; visuals</span>
+          </Link>
+          <Link className="pwa-home-card" to="/account">
+            <strong>Your projects</strong>
+            <span>Files, progress &amp; deliveries</span>
+          </Link>
+          <Link className="pwa-home-card" to="/systems">
+            <strong>Soundcraft &amp; Systems</strong>
+            <span>Creative toolkit &amp; apps</span>
+          </Link>
+          <Link className="pwa-home-card" to="/academy">
+            <strong>Academy</strong>
+            <span>Learn, create &amp; develop</span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   useReflections();
+  const standalone = useStandaloneMode();
   const { pathname } = useLocation();
   const travel = useNavigationType();
   const studio = pathname === "/systems/rhythm-cut/workspace";
   return (
     <RadioProvider>
-      <div className={pathname === "/" ? "home" : ""}>
+      <div
+        className={pathname === "/" ? "home" : ""}
+        data-standalone={standalone ? "true" : undefined}
+      >
         <a className="skip" href="#content">
           Skip to content
         </a>
+        <PwaStatusBars />
         {!studio && <Header key={pathname} />}
+        {standalone && pathname === "/" && <InstalledHomeStrip />}
         <main
           data-travel={travel}
           key={"page:" + pathname}

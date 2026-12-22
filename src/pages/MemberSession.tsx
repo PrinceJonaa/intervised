@@ -2,6 +2,8 @@ import { StudioIdentity } from "./StudioIdentity";
 import { Editorial } from "./Editorial";
 import { Assignments } from "./Assignments";
 import { Workspace } from "./Workspace";
+import { InstallAppButton } from "../components/PwaChrome";
+import { clearPrivateClientCaches } from "../pwa";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 const Client = lazy(() => import("./Client"));
@@ -67,6 +69,7 @@ export function MemberSession() {
         if (result.signedIn !== false) throw Error();
         set("guest");
         own(false); edit(false); manage(false); setDesk("Studio");
+        clearPrivateClientCaches();
         say("Studio session ended.");
       } else {
         let current = await call("status");
@@ -153,6 +156,7 @@ export function MemberSession() {
           ? (unavailable ? "Retry studio sign-in" : "Continue with studio account")
           : "Sign out of studio"}
       </button>}
+      <InstallAppButton compact />
     </div>
   );
 }

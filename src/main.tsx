@@ -7,6 +7,7 @@ import "./style.css";
 import "./glass.css";
 import "./portfolio.css";
 import "./direction.css";
+import "./pwa-adm.css";
 
 const root = document.getElementById("root")!;
 const app = (

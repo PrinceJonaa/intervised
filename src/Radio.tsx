@@ -141,7 +141,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         mark((old) => old.filter((v) => v !== song.url));
         return;
       }
-      await navigator.serviceWorker.register("/radio-sw.js");
+      await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       const res = await fetch(song.url);
       if (
         res.status !== 200 ||
