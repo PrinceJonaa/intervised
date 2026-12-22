@@ -108,10 +108,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     }
     const quiet = () => pauseOthers();
     document.addEventListener("play", exclusive, true);
-    window.addEventListener("studio-lab", quiet);
     return () => {
       document.removeEventListener("play", exclusive, true);
-      window.removeEventListener("studio-lab", quiet);
     };
   }, []);
   useEffect(() => {

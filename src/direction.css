@@ -1559,14 +1559,14 @@ dialog:has(.viewer,.station),dialog:has(.viewer,.station) .modal {border-radius:
 .division-paths strong {font-size:1.15rem;}
 .division-paths span {font-size:.9rem;line-height:1.5;}
 .instrument-heading,#methods {scroll-margin-top:100px;}
-.signal-console {padding:clamp(12px,3vw,28px);}
-.signal-pad {height:55px;min-width:0;background:#243f5a;border:2px solid transparent;border-radius:6px;transition:background .12s,border-color .08s;}
-.signal-pad[data-on=true] {background:var(--accent);}
-.signal-pad[data-beat=true] {border-color:white;}
+
+
+
+
 .academy-desk-tabs {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;}
 .academy-desk-tabs a {min-height:44px;display:flex;align-items:center;justify-content:center;}
-@media(max-width:600px){.division-paths {grid-template-columns:1fr;gap:12px;}.division-paths > a {padding:16px;}.academy-desk-tabs {grid-template-columns:repeat(2,minmax(0,1fr));}.signal-pad {height:48px;}.signal-console .row {flex-wrap:wrap;}}
-@media(prefers-reduced-motion:reduce){.division-paths > a,.signal-pad {transition:none;}}
+@media(max-width:600px){.division-paths {grid-template-columns:1fr;gap:12px;}.division-paths > a {padding:16px;}.academy-desk-tabs {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(prefers-reduced-motion:reduce){}
 
 /* E10.08-D / Studio identity & TOTP enrollment */
 .studio-identity {

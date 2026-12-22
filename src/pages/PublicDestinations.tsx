@@ -13,8 +13,8 @@ const systems = [
   {
     name: "SoundCraft",
     description: "Open-source multitrack recording, MIDI editing and professional mixing.",
-    path: "https://getartcraft.com/apps/soundcraft",
-    action: "Explore SoundCraft",
+    path: "https://intervised-soundcraft.pages.dev",
+    action: "Launch SoundCraft",
   },
   {
     name: "Service finder",
