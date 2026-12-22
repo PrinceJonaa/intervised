@@ -1,6 +1,6 @@
 import { Knowledge } from "./Knowledge";
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Back, Kicker, Missing } from "../ui";
 import { Pause, Play } from "lucide-react";
 const tracks = ["Kick", "Snare", "Hat"],
@@ -47,7 +47,8 @@ export default function Lab() {
     [bpm, tempo] = useState(105),
     [level, volume] = useState(0.45),
     [step, tick] = useState(-1),
-    [error, report] = useState(false);
+    [error, report] = useState(false),
+    [starting, setStarting] = useState(false);
   const player = useRef<{
     ctx: AudioContext;
     gain: GainNode;
@@ -91,6 +92,9 @@ export default function Lab() {
       tick(-1);
       return;
     }
+    if (starting) return;
+    setStarting(true);
+    report(false);
     try {
       window.dispatchEvent(new Event("studio-lab"));
       const ctx = new AudioContext(),
@@ -120,7 +124,7 @@ export default function Lab() {
     } catch {
       stop();
       report(true);
-    }
+    } finally { setStarting(false); }
   }
   return (
     <div className="wrap page narrow">
@@ -129,16 +133,18 @@ export default function Lab() {
         <>
           <Kicker>Intervised Lab</Kicker>
           <h1>From question to experiment</h1>
-          <Knowledge />
+          <p className="lead">Explore a method, test an idea, and carry what works into real creative practice.</p>
+          <nav className="division-paths" aria-label="Lab pathways"><a href="#signal-room"><small>01 / Instrument</small><strong>Signal Room</strong><span>Build a rhythm in your browser.</span></a><a href="#methods"><small>02 / Research</small><strong>Methods library</strong><span>Find a practical starting point.</span></a><Link to="/academy/workspace?view=Lab"><small>03 / Private</small><strong>Project experiments</strong><span>Record comparisons with authorized access.</span></Link></nav>
+          <section id="methods"><Knowledge /></section>
         </>
       )}
-      <Kicker>The Lab · Instrument 01</Kicker>
+      <div id="signal-room" className="instrument-heading"><Kicker>The Lab · Instrument 01</Kicker></div>
       {slug ? <h1>Signal room</h1> : <h2>Signal room</h2>}
       <p>
         Tap a pad to change the rhythm. Each column is half a beat. Press play
         to hear your loop.
       </p>
-      <div className="panel stack">
+      <div className="panel stack signal-console">
         {tracks.map((name, n) => (
           <div key={name}>
             <h3>{name}</h3>
@@ -161,12 +167,9 @@ export default function Lab() {
                     onClick={() =>
                       set(on ? steps.filter((x) => x !== id) : [...steps, id])
                     }
-                    style={{
-                      height: 55,
-                      background: on ? "var(--accent)" : "#243f5a",
-                      border: step === i ? "3px solid white" : "none",
-                      borderRadius: 6,
-                    }}
+                    className="signal-pad"
+                    data-beat={step === i}
+                    data-on={on}
                   />
                 );
               })}
@@ -201,7 +204,7 @@ export default function Lab() {
           </label>
         </div>
         <div className="row">
-          <button className="button" onClick={toggle}>
+          <button className="button" disabled={starting} onClick={toggle}>
             {step < 0 ? (
               <>
                 <Play />
@@ -214,7 +217,8 @@ export default function Lab() {
               </>
             )}
           </button>
-          <button onClick={() => set(initial)}>Reset pattern</button>
+          <button className="button secondary" onClick={() => set(initial)}>Reset pattern</button>
+          <button className="button secondary" onClick={() => set([])}>Clear pattern</button>
         </div>
         {error && (
           <p role="alert">
@@ -222,6 +226,7 @@ export default function Lab() {
           </p>
         )}
       </div>
+      <nav className="division-paths" aria-label="Continue from Lab"><Link to="/academy"><strong>Practice a capability</strong><span>Academy learning tracks</span></Link><Link to="/systems"><strong>Use a studio system</strong><span>Available applications</span></Link></nav>
     </div>
   );
 }

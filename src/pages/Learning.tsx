@@ -265,7 +265,7 @@ export default function Learning() {
               ? "Find a method"
               : "Learn by doing"}
       </h1>
-      <nav className="tabs" aria-label="Academy workspace">
+      <nav className="tabs academy-desk-tabs" aria-label="Academy workspace">
         {["Home", "Learn", "Projects", "Lab"].map((t) => (
           <Link
             className="text-link"
@@ -294,7 +294,7 @@ export default function Learning() {
             <div className="ways">
               <Link to="/account">Sign in through Account</Link>
               <Link to="/academy">Explore practice tracks</Link>
-              <Link to="/lab">Visit the public Lab</Link>
+              <Link to="/lab">Visit the public Lab</Link><Link to="/systems">Explore studio applications</Link>
             </div>
           )}
           {board && (
@@ -352,7 +352,7 @@ export default function Learning() {
                   )}
                 </details>
               )}
-              {!projects.length && <p>No projects assigned yet.</p>}
+              {!projects.length && <div className="private-empty"><h3>No projects assigned yet</h3><p>Practice independently while your project lead arranges an assignment.</p><Link to="/academy">Explore practice tracks</Link></div>}
               {projects.map((p) => {
                 const brief = p.events[0].data,
                   grant = p.remaining > 0 && p.expires > Date.now() / 1000;

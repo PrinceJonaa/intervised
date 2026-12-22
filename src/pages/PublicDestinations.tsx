@@ -39,9 +39,11 @@ export default function PublicDestinations() {
   if (pathname === "/systems")
     return (
       <div className="wrap page">
-        <Kicker>Functional tools</Kicker>
-        <h1>Systems</h1>
-        <p className="lead">Explore the applications you can use today.</p>
+        <Kicker>Intervised / Systems</Kicker>
+        <h1>Tools that carry the work.</h1>
+        <p className="lead">Open an application, learn its workflow, or commission a system built around your own practice.</p>
+        <nav className="division-paths" aria-label="Systems pathways"><Link to="/systems/rhythm-cut"><small>01 / Application</small><strong>RhythmCut</strong><span>Explore the editing workflow.</span></Link><Link to="/lab/signal-room"><small>02 / Instrument</small><strong>Signal Room</strong><span>Experiment with rhythm.</span></Link><Link to="/services/systems"><small>03 / Commission</small><strong>Custom systems</strong><span>Discuss a system for your work.</span></Link></nav>
+        <h2>Available applications</h2>
         <RhythmCard />
         <div className="destination-grid">
           {systems.map((tool) => (
@@ -52,6 +54,7 @@ export default function PublicDestinations() {
             </article>
           ))}
         </div>
+        <section className="rule"><h2>Continue your work</h2><nav className="division-paths" aria-label="Related workspaces"><Link to="/account"><strong>Private workspace</strong><span>Access shared work and commitments.</span></Link><Link to="/academy"><strong>Academy</strong><span>Develop practical capability.</span></Link><Link to="/lab"><strong>Lab</strong><span>Explore methods and experiments.</span></Link></nav></section>
       </div>
     );
   if (pathname === "/account" && new URLSearchParams(search).has("reviews"))
