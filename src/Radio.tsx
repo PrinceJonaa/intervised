@@ -106,7 +106,6 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         window.dispatchEvent(new Event("studio-media"));
       }
     }
-    const quiet = () => pauseOthers();
     document.addEventListener("play", exclusive, true);
     return () => {
       document.removeEventListener("play", exclusive, true);
