@@ -332,11 +332,15 @@ export async function published(req: Request, env: Env) {
 export async function supabaseIdentity(req: Request, env: Env) {
   const ref = env.AUTH_REF,
     key = env.AUTH_PUBLISHABLE;
-  const jwt = req.headers.get("authorization")?.match(/^Bearer ([\\w-]+\\.[\\w-]+\\.[\\w-]+)$/)?.[1] ?? req.headers
-    .get("cookie")
-    ?.match(
-      /(?:^|;\s*)__Host-studio-assertion=([\w-]+\.[\w-]+\.[\w-]+)(?:;|$)/,
-    )?.[1];
+  const jwt =
+    req.headers
+      .get("authorization")
+      ?.match(/^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/)?.[1] ??
+    req.headers
+      .get("cookie")
+      ?.match(
+        /(?:^|;\s*)__Host-studio-assertion=([\w-]+\.[\w-]+\.[\w-]+)(?:;|$)/,
+      )?.[1];
   if (!ref || !key || !jwt || !/^[a-z0-9]{20}$/.test(ref) || jwt.length > 8192)
     return reply(403);
   const issuer = "https://" + ref + ".supabase.co/auth/v1";
@@ -345,13 +349,30 @@ export async function supabaseIdentity(req: Request, env: Env) {
     redirect: "manual",
   });
   if (!res.ok) return reply(403);
-  const user = await res.json(),
-    encoded = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const claims = JSON.parse(
-    new TextDecoder().decode(
-      Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
-    ),
-  );
+  const user = await res.json();
+  let claims: Record<string, unknown>;
+  try {
+    const raw = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = raw.padEnd(Math.ceil(raw.length / 4) * 4, "=");
+    claims = JSON.parse(
+      new TextDecoder().decode(
+        Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)),
+      ),
+    );
+  } catch {
+    return reply(403);
+  }
+  if (!claims || typeof claims !== "object") return reply(403);
+  const exp = claims.exp;
+  const hasTotp =
+    claims.amr === undefined ||
+    (Array.isArray(claims.amr) &&
+      claims.amr.some(
+        (entry) =>
+          entry &&
+          typeof entry === "object" &&
+          (entry as { method?: unknown }).method === "totp",
+      ));
   if (
     !user.id ||
     claims.iss !== issuer ||
@@ -359,8 +380,10 @@ export async function supabaseIdentity(req: Request, env: Env) {
     claims.aud !== "authenticated" ||
     claims.role !== "authenticated" ||
     claims.aal !== "aal2" ||
-    !Number.isSafeInteger(claims.exp) ||
-    claims.exp <= Date.now() / 1000 ||
+    !hasTotp ||
+    typeof exp !== "number" ||
+    !Number.isSafeInteger(exp) ||
+    exp <= Date.now() / 1000 ||
     user.is_anonymous ||
     !claims.session_id
   )
@@ -375,10 +398,10 @@ export async function supabaseIdentity(req: Request, env: Env) {
     env.DB.prepare("DELETE FROM used_assertions WHERE expires<=unixepoch()"),
     env.DB.prepare(
       "INSERT INTO used_assertions VALUES(?,?) ON CONFLICT DO NOTHING RETURNING digest",
-    ).bind(digest, claims.exp),
+    ).bind(digest, exp),
   ]);
   return added.results.length
-    ? reply(200, { principal: user.id, mfa: true, expires: claims.exp })
+    ? reply(200, { principal: user.id, mfa: true, expires: exp })
     : reply(403);
 }
 

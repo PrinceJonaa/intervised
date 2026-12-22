@@ -97,7 +97,7 @@ export function MemberSession() {
         <>
           {desk === "Client" && <Suspense fallback={<p>Opening client workspace…</p>}><Client /></Suspense>}
           {desk === "Academy" && <section className="private-desk-intro"><h2>Academy workspace</h2><p>Practice a capability, develop evidence and request feedback. Training does not automatically grant client work.</p><div className="ways"><Link to="/academy/workspace?view=Learn">Learning methods</Link><Link to="/academy/workspace?view=Projects">Practice projects</Link><Link to="/academy">Choose a skill</Link></div></section>}
-          <button className="button" onClick={() => change(true)}>
+          <button className="button secondary" onClick={() => change(true)}>
             Sign out all studio sessions
           </button>
         </>

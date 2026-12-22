@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { URL } from "node:url";
 import { isPublicSampleLink } from "../src/sample-link.ts";
 
 test("work sample links require HTTPS and reject embedded credentials", () => {

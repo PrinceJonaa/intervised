@@ -816,7 +816,7 @@ main .kicker i {
     --dock: calc(56px + max(7px, env(safe-area-inset-bottom)));
   }
   .home .cinema {
-    font-size: clamp(10px, 2.75vw, 13px);
+    font-size: clamp(11px, 2.75vw, 13px);
   }
   .home .cinema h1 {
     font-size: min(23vw, 12svh);
@@ -851,7 +851,7 @@ main .kicker i {
     width: 26px;
   }
   .home .section-title .text-link {
-    font-size: 10px;
+    font-size: 12px;
   }
   .home .section-title h2,
   .home .section-title h2 em {
@@ -1567,3 +1567,192 @@ dialog:has(.viewer,.station),dialog:has(.viewer,.station) .modal {border-radius:
 .academy-desk-tabs a {min-height:44px;display:flex;align-items:center;justify-content:center;}
 @media(max-width:600px){.division-paths {grid-template-columns:1fr;gap:12px;}.division-paths > a {padding:16px;}.academy-desk-tabs {grid-template-columns:repeat(2,minmax(0,1fr));}.signal-pad {height:48px;}.signal-console .row {flex-wrap:wrap;}}
 @media(prefers-reduced-motion:reduce){.division-paths > a,.signal-pad {transition:none;}}
+
+/* E10.08-D / Studio identity & TOTP enrollment */
+.studio-identity {
+  display: grid;
+  gap: 16px;
+  margin-block: 20px 8px;
+  max-width: 34rem;
+}
+.studio-identity label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--paper);
+}
+.studio-identity input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 16px;
+  background: #0a0a09;
+  border: 1px solid #8a8376;
+  border-radius: var(--cut);
+  color: var(--paper);
+}
+.studio-identity input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-color: var(--brass);
+}
+.studio-identity-enroll {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--edge);
+  background: rgba(255, 255, 255, 0.03);
+}
+.studio-identity-enroll p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #e2dbd0;
+}
+.studio-identity-qr {
+  background: #fff;
+  padding: 12px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 4px;
+}
+.studio-identity-qr img {
+  display: block;
+  width: min(196px, 100%);
+  height: auto;
+}
+.studio-identity-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+}
+.studio-identity-secret code {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #050504;
+  border: 1px solid var(--edge);
+  font: 14px/1.5 var(--caption);
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  color: #f4dfb4;
+}
+.studio-identity-secret .button {
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+.studio-identity-status {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f2d49f;
+}
+.studio-identity-status:empty {
+  min-height: 0;
+}
+.studio-identity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.studio-identity-actions .button {
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+}
+
+/* E10.09 & E10.10 / Mobile art direction, form sizing, and WCAG 2.2 AA polish */
+input:is([type="checkbox"], [type="radio"]) {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0;
+  margin: 2px 0 0;
+  flex: none;
+  border-radius: 3px;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+label:has(> input:is([type="checkbox"], [type="radio"])) {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+:is(.mobile-nav a, .air button, .studio-identity button, .owner-hub button, .private-desk-nav button, .academy-desk-tabs a):focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.owner-hub .owner-grid button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: var(--cut);
+}
+.owner-hub h2,
+.owner-hub h3,
+.private-desk-intro h2,
+.member-session-panel {
+  scroll-margin-top: 96px;
+}
+.air-title small {
+  font-size: 11px;
+}
+@media (max-width: 620px) {
+  .tune span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 600px) {
+  .studio-identity {
+    max-width: none;
+  }
+  .studio-identity-enroll {
+    padding: 14px;
+  }
+  .studio-identity-qr {
+    margin-inline: auto;
+  }
+  .studio-identity-secret .button,
+  .studio-identity-actions .button {
+    width: 100%;
+  }
+  .owner-hub .owner-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .owner-hub .owner-grid button {
+    padding: 14px 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .owner-hub .owner-grid strong {
+    font-size: 1.65rem;
+  }
+  .member-session-panel {
+    margin-block-end: 28px;
+  }
+}
+@media (max-width: 420px) {
+  .air-title small {
+    font-size: 11px;
+  }
+  .owner-hub .owner-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-identity,
+  .studio-identity *,
+  .owner-hub .owner-grid button {
+    transition: none;
+  }
+}

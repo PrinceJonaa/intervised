@@ -154,37 +154,67 @@ test("A05, A08, W01 sandbox MFA, scoped signing, signed payment and refund repla
     )
     .bind(receipt)
     .run();
-  const session = (cookie: string, data: object) =>
+  const session = (
+    cookie: string,
+    data: object,
+    extraHeaders: Record<string, string> = {},
+  ) =>
     mf.dispatchFetch(origin + "/api/session", {
       method: "POST",
-      headers: { origin, cookie, "content-type": "application/json" },
+      headers: {
+        origin,
+        cookie,
+        "content-type": "application/json",
+        ...extraHeaders,
+      },
       body: JSON.stringify(data),
     });
   const claims = {
     iss: "https://" + ref + ".supabase.co/auth/v1",
     sub: "client",
     aal: "aal2",
+    amr: [{ method: "password" }, { method: "totp" }],
     aud: "authenticated",
     role: "authenticated",
     session_id: "s",
     exp: Math.floor(Date.now() / 1000) + 300,
   };
+  const makeJwt = (extra: object = {}) =>
+    "x." +
+    Buffer.from(JSON.stringify({ ...claims, ...extra })).toString("base64url") +
+    ".x";
   const login = (extra: object = {}) =>
-    session(
-      "__Host-studio-assertion=x." +
-        Buffer.from(JSON.stringify({ ...claims, ...extra })).toString(
-          "base64url",
-        ) +
-        ".x",
-      { action: "exchange" },
-    );
+    session("__Host-studio-assertion=" + makeJwt(extra), {
+      action: "exchange",
+    });
   for (const bad of [
     { iss: "other" },
     { aud: "other" },
     { aal: "aal1" },
+    { amr: [{ method: "sms" }] },
     { exp: 0 },
   ])
     assert.equal((await login(bad)).status, 403);
+  assert.equal(
+    (
+      await session("__Host-studio-assertion=a.!!!.c", {
+        action: "exchange",
+      })
+    ).status,
+    403,
+  );
+  // Bearer header exchange (regression check for double-escaped regex).
+  const bearerRes = await session(
+    "",
+    { action: "exchange" },
+    {
+      authorization: "Bearer " + makeJwt({ session_id: "bearer-1" }),
+      "content-type": "application/json; charset=utf-8",
+    },
+  );
+  assert.equal(bearerRes.status, 200);
+  const bearerCookie = bearerRes.headers.get("set-cookie")!.split(";")[0];
+  await session(bearerCookie, { action: "logout" });
   const result = await login();
   assert.equal(result.status, 200);
   assert.equal((await login()).status, 403);

@@ -55,7 +55,7 @@ const response = (status: number, body: object) =>
   Response.json(body, {
     status,
     headers: {
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });
@@ -102,7 +102,7 @@ async function studioSession(req: Request, env: Env) {
   if (
     req.method !== "POST" ||
     !origins.has(req.headers.get("origin") || "") ||
-    req.headers.get("content-type") !== "application/json"
+    req.headers.get("content-type")?.split(";")[0].trim() !== "application/json"
   )
     return reject(403, "Access denied.");
   const input = await bodyOf(req);
@@ -573,7 +573,7 @@ async function review(req: Request, env: Env) {
   if (
     req.method !== "POST" ||
     !origins.has(req.headers.get("origin") || "") ||
-    req.headers.get("content-type") !== "application/json"
+    req.headers.get("content-type")?.split(";")[0].trim() !== "application/json"
   )
     return reject(403, "Review access required.");
   const token = req.headers
