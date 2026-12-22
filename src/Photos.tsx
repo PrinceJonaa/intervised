@@ -13,7 +13,7 @@ import {
 
 const number = (n: number) => String(n).padStart(2, "0");
 
-function Viewer({
+export function Viewer({
   photos,
   index,
   close,

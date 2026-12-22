@@ -63,3 +63,14 @@ The owner removed the photo publication step. All 34 selections from PR 84 are p
 - Keep the Home and Work strips disjoint. Home opens with the Mel duo, then the closed-eye portrait and neon circle. Work opens with the stoop and stage, followed by the flower-wall edit. Use series links to share a subset.
 - Use the violin portrait for Work in the directory, the garden duo for Studio and Manhattan artwork for Catalog. Keep technical proofs intact.
 - After Dark on Work is a 12-second edit of eight photographs with Nothing New from Step Dad. The silent Visuals preview is a shorter excerpt. Keep full movie bytes on demand.
+
+## E10.06 · Division experiences
+
+Each /services/<division> page opens with a demonstration and a request link. Browse services moves focus directly to the filtered list. The unfiltered catalog and individual service scopes retain their existing routes.
+
+- Audio shares the radio player and the first three Step Dad tracks. The session photograph illustrates recording. The tracks are instrumentals, not mix comparisons.
+- Visuals uses four archive frames in the existing viewer. Keep complete compositions, swipe, keyboard, deep links and available contributor credits.
+- Web switches between the two E10.05 projects. Open the preview for recorded scenes and use Live site for the running project.
+- Systems computes five cut positions locally from a constant tempo in 4/4. Position zero is the first downbeat. Each timestamp is rounded independently to the nearest millisecond. CSV export contains only the bar and time columns.
+
+Run tests/divisions.spec.ts with the directory and journey checks. The division tests cover 320, 390, 768, 1024 and 1440 CSS pixels, plus playback, gallery navigation, previews, CSV export and service filtering.

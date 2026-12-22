@@ -1,4 +1,4 @@
-import { DivisionArt } from "../DivisionArt";
+import { DivisionStage } from "../DivisionStage";
 import { serviceCovers } from "../serviceCovers";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, Search, MapPin, Clock, X } from "lucide-react";
@@ -15,13 +15,6 @@ import {
   useInteractive,
   ServiceArtwork,
 } from "../ui";
-const introductions = {
-  Audio: "Record a vocal, refine your mix or prepare a release.",
-  Web: "Fix an issue, launch a page or build a home for your work.",
-  Visuals: "From portraits on location to the final cut of your video.",
-  Systems:
-    "Connect your tools, simplify a repetitive task or solve a technical problem.",
-};
 export default function Services() {
   const interactive = useInteractive();
   const { slug } = useParams(),
@@ -117,16 +110,22 @@ export default function Services() {
   if (slug && !division) return <Missing />;
   return (
     <div className="wrap page" data-division={division}>
-      <Kicker>Service catalog</Kicker>
-      <h1 className="division-heading">
-        {division || "Find a service"}
-        {division && <DivisionArt division={division} />}
-      </h1>
-      <p className="lead">
-        {division
-          ? introductions[division]
-          : "Choose a service to see what’s included and request a quote."}
-      </p>
+      {division ? (
+        <DivisionStage division={division} />
+      ) : (
+        <>
+          <Kicker>Service catalog</Kicker>
+          <h1>Find a service</h1>
+          <p className="lead">
+            Choose a service to see what’s included and request a quote.
+          </p>
+        </>
+      )}
+      {division && (
+        <h2 className="division-list" id="offerings" tabIndex={-1}>
+          {division} services
+        </h2>
+      )}
       <div className="filters">
         <nav aria-label="Filter by division" className="tabs">
           {["All", ...divisions].map((d) => (
