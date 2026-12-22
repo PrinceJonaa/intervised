@@ -1,4 +1,21 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+
+function useIsDesktopTable() {
+  const [desktop, setDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(min-width: 760px)").matches
+      : true,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(min-width: 760px)");
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+  return desktop;
+}
 
 export function csvCell(raw: unknown): string {
   const s = String(raw ?? "");
@@ -58,6 +75,7 @@ export function AdminTable<T extends { id: string }>({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(0);
   const [hidden, setHidden] = useState<string[]>([]);
+  const isDesktop = useIsDesktopTable();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -176,47 +194,49 @@ export function AdminTable<T extends { id: string }>({
         <p className="adm-card-sub">{emptyLabel}</p>
       ) : (
         <>
-          <div className="adm-table-wrap adm-desktop-only">
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  {visibleCols.map((c) => (
-                    <th key={c.key}>
-                      {c.sortValue ? (
-                        <button
-                          type="button"
-                          className="adm-sort-btn"
-                          onClick={() => toggleSort(c.key)}
-                        >
-                          {c.label}
-                          {sortKey === c.key ? (sortDir === "asc" ? " (asc)" : " (desc)") : ""}
-                        </button>
-                      ) : (
-                        c.label
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {slice.map((row) => (
-                  <tr key={row.id}>
+          {isDesktop ? (
+            <div className="adm-table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
                     {visibleCols.map((c) => (
-                      <td key={c.key}>{c.render(row)}</td>
+                      <th key={c.key}>
+                        {c.sortValue ? (
+                          <button
+                            type="button"
+                            className="adm-sort-btn"
+                            onClick={() => toggleSort(c.key)}
+                          >
+                            {c.label}
+                            {sortKey === c.key ? (sortDir === "asc" ? " (asc)" : " (desc)") : ""}
+                          </button>
+                        ) : (
+                          c.label
+                        )}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="adm-record-cards adm-mobile-only">
-            {slice.map((row) => (
-              <article className="adm-record-card" key={row.id}>
-                {renderCard(row)}
-              </article>
-            ))}
-          </div>
+                </thead>
+                <tbody>
+                  {slice.map((row) => (
+                    <tr key={row.id}>
+                      {visibleCols.map((c) => (
+                        <td key={c.key}>{c.render(row)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="adm-record-cards">
+              {slice.map((row) => (
+                <article className="adm-record-card" key={row.id}>
+                  {renderCard(row)}
+                </article>
+              ))}
+            </div>
+          )}
 
           {totalPages > 1 && (
             <div className="adm-toolbar" style={{ justifyContent: "space-between" }}>

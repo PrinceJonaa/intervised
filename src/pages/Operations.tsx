@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { formatNy, nyLocalToUtcIso, type CatalogItem } from "../e11";
+import { BarBreakdownChart } from "../components/AdminCharts";
+import { exportCsv } from "../components/AdminTable";
+import { useOnlineStatus } from "../pwa";
 
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -45,7 +48,9 @@ async function e11Call(operation: string, fields: Record<string, unknown> = {}) 
 }
 
 export function Operations() {
+  const online = useOnlineStatus();
   const [section, setSection] = useState<Section>("Home");
+  const [scheduleView, setScheduleView] = useState<"list" | "calendar">("calendar");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [overview, setOverview] = useState<{
@@ -122,6 +127,10 @@ export function Operations() {
     form?: HTMLFormElement,
     success = "Saved.",
   ) {
+    if (!online) {
+      setNote("You are offline. Reconnect before saving bookings, payments, or records.");
+      return;
+    }
     setBusy(true);
     setNote("");
     try {
@@ -165,6 +174,17 @@ export function Operations() {
       setNote(err instanceof Error ? err.message : "Invalid date or time.");
     }
   }
+
+  const bookingsByDay = useMemo(() => {
+    const map = new Map<string, Record<string, unknown>[]>();
+    for (const b of bookings) {
+      const day = formatNy(String(b.start_utc)).split(",").slice(0, 2).join(",");
+      const list = map.get(day) ?? [];
+      list.push(b);
+      map.set(day, list);
+    }
+    return Array.from(map.entries());
+  }, [bookings]);
 
   return (
     <section className="e11-ops">
@@ -316,8 +336,88 @@ export function Operations() {
             </button>
           </form>
 
-          <h3>Bookings &amp; blocks</h3>
+          <div className="adm-card-head">
+            <h3>Bookings &amp; blocks ({bookings.length})</h3>
+            <div className="adm-toolbar">
+              <button
+                type="button"
+                className="adm-btn"
+                aria-pressed={scheduleView === "calendar"}
+                onClick={() => setScheduleView("calendar")}
+              >
+                Day view
+              </button>
+              <button
+                type="button"
+                className="adm-btn"
+                aria-pressed={scheduleView === "list"}
+                onClick={() => setScheduleView("list")}
+              >
+                List
+              </button>
+              <button
+                type="button"
+                className="adm-btn"
+                disabled={bookings.length === 0}
+                onClick={() =>
+                  exportCsv(
+                    "intervised-bookings.csv",
+                    ["ID", "Title", "Resource", "Start (UTC)", "End (UTC)", "Status", "Buffer Min"],
+                    bookings.map((b) => [
+                      b.id,
+                      b.title,
+                      b.resource,
+                      b.start_utc,
+                      b.end_utc,
+                      b.status,
+                      b.buffer_min,
+                    ]),
+                  )
+                }
+              >
+                Export CSV
+              </button>
+            </div>
+          </div>
           {bookings.length ? (
+            scheduleView === "calendar" ? (
+              <div className="adm-main">
+                {bookingsByDay.map(([day, list]) => (
+                  <section className="adm-card" key={day}>
+                    <h4 style={{ margin: 0, color: "#c7a574" }}>{day} (America/New_York)</h4>
+                    {list.map((b) => (
+                      <article className="rule" key={String(b.id)}>
+                        <strong>
+                          {String(b.title)} · {String(b.status)}
+                        </strong>
+                        <p>
+                          {formatNy(String(b.start_utc))} – {formatNy(String(b.end_utc))} ·{" "}
+                          {String(b.resource)} · Buffer {String(b.buffer_min)}m
+                        </p>
+                        <div className="tabs">
+                          {["confirmed", "completed", "cancelled", "no_show"].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              disabled={busy || !online || b.status === st}
+                              onClick={() =>
+                                void submitOp("bookingTransition", {
+                                  id: b.id,
+                                  version: Number(b.version),
+                                  status: st,
+                                })
+                              }
+                            >
+                              {st.replace("_", " ")}
+                            </button>
+                          ))}
+                        </div>
+                      </article>
+                    ))}
+                  </section>
+                ))}
+              </div>
+            ) : (
             bookings.map((b) => (
               <article className="rule" key={String(b.id)}>
                 <strong>
@@ -332,7 +432,7 @@ export function Operations() {
                     <button
                       key={st}
                       type="button"
-                      disabled={busy || b.status === st}
+                      disabled={busy || !online || b.status === st}
                       onClick={() =>
                         void submitOp("bookingTransition", {
                           id: b.id,
@@ -346,7 +446,7 @@ export function Operations() {
                   ))}
                 </div>
               </article>
-            ))
+            )))
           ) : (
             <div className="private-empty">
               <p>No bookings recorded yet.</p>
@@ -529,7 +629,30 @@ export function Operations() {
             </button>
           </form>
 
-          <h3>Active clients ({clients.length})</h3>
+          <div className="adm-card-head">
+            <h3>Active clients ({clients.length})</h3>
+            <button
+              type="button"
+              className="adm-btn"
+              disabled={clients.length === 0}
+              onClick={() =>
+                exportCsv(
+                  "intervised-clients.csv",
+                  ["ID", "Name", "Kind", "Email", "Consent Updates", "Consent Marketing"],
+                  clients.map((c) => [
+                    c.id,
+                    c.display_name,
+                    c.kind,
+                    c.email || "",
+                    c.consent_updates,
+                    c.consent_marketing,
+                  ]),
+                )
+              }
+            >
+              Export CSV
+            </button>
+          </div>
           {clients.length ? (
             clients.map((c) => (
               <article className="rule" key={String(c.id)}>
@@ -703,7 +826,42 @@ export function Operations() {
 
       {section === "Finance" && !financeDenied && financeData && (
         <>
-          <p className="fine">{financeData.disclaimer}</p>
+          <div className="adm-card-head">
+            <p className="fine" style={{ margin: 0 }}>{financeData.disclaimer}</p>
+            <button
+              type="button"
+              className="adm-btn"
+              disabled={financeData.entries.length === 0}
+              onClick={() =>
+                exportCsv(
+                  "intervised-ledger.csv",
+                  ["ID", "Division", "Category", "Amount USD", "Reference", "Evidence"],
+                  financeData.entries.map((en) => [
+                    en.id,
+                    en.division,
+                    en.category,
+                    (Number(en.amount_cents || 0) / 100).toFixed(2),
+                    en.reference || "",
+                    en.evidence || "",
+                  ]),
+                )
+              }
+            >
+              Export ledger CSV
+            </button>
+          </div>
+          <BarBreakdownChart
+            title="Separated financial categories (USD)"
+            subtitle="Cash collected, earned revenue, refunds, costs, and compensation stay separate."
+            data={[
+              { label: "Cash collected", value: financeData.overall.cashCollected ?? 0, displayValue: money(financeData.overall.cashCollected ?? 0) },
+              { label: "Earned revenue", value: financeData.overall.earnedRevenue ?? 0, displayValue: money(financeData.overall.earnedRevenue ?? 0) },
+              { label: "Refunds", value: financeData.overall.refunds ?? 0, displayValue: money(financeData.overall.refunds ?? 0) },
+              { label: "Direct costs", value: financeData.overall.directCosts ?? 0, displayValue: money(financeData.overall.directCosts ?? 0) },
+              { label: "Compensation due", value: financeData.overall.compensationDue ?? 0, displayValue: money(financeData.overall.compensationDue ?? 0) },
+              { label: "Proposed allocations", value: financeData.overall.proposedAllocations ?? 0, displayValue: money(financeData.overall.proposedAllocations ?? 0) },
+            ]}
+          />
           <div className="owner-grid">
             <div>
               <strong>{money(financeData.overall.cashCollected ?? 0)}</strong>

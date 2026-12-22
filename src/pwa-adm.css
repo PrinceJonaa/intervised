@@ -341,8 +341,13 @@
   background: #031526;
 }
 
+.adm-tablet-tabs {
+  display: flex;
+}
+
 @media (min-width: 960px) {
-  .adm-mobile-bar {
+  .adm-mobile-bar,
+  .adm-tablet-tabs {
     display: none;
   }
 }

@@ -123,6 +123,23 @@ const tabIcons: Record<TabName, typeof BarChart3> = {
 
 const projectPhases = ["Active", "Awaiting review", "Delivered", "Archived"];
 
+function useIsWideDesktop() {
+  const [wide, setWide] = useState<boolean>(() =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(min-width: 960px)").matches
+      : true,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(min-width: 960px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+  return wide;
+}
+
 export default function Owner({
   editor,
   reviewer,
@@ -132,6 +149,7 @@ export default function Owner({
 }) {
   const online = useOnlineStatus();
   const standalone = useStandaloneMode();
+  const wide = useIsWideDesktop();
   const { prefs, update: updatePrefs, reset: resetPrefs } = useAdmPrefs();
   const [tab, setTab] = useState<TabName>("Overview"),
     [data, set] = useState<Dashboard>(),
@@ -383,34 +401,36 @@ export default function Owner({
       data-sidebar={prefs.sidebarOpen ? "open" : "collapsed"}
       data-density={prefs.density}
     >
-      <aside className="adm-sidebar" aria-label="Owner navigation">
-        <button
-          type="button"
-          className="adm-nav-item"
-          aria-label={prefs.sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-          onClick={() => updatePrefs({ sidebarOpen: !prefs.sidebarOpen })}
-        >
-          {prefs.sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          {prefs.sidebarOpen && <span>Collapse</span>}
-        </button>
-        {navigation.map((t) => {
-          const Icon = tabIcons[t];
-          return (
-            <button
-              key={t}
-              type="button"
-              className="adm-nav-item"
-              disabled={busy}
-              aria-pressed={tab === t}
-              title={t}
-              onClick={() => go(t)}
-            >
-              <Icon size={16} aria-hidden="true" />
-              {prefs.sidebarOpen && <span>{t}</span>}
-            </button>
-          );
-        })}
-      </aside>
+      {wide && (
+        <aside className="adm-sidebar" aria-label="Owner navigation">
+          <button
+            type="button"
+            className="adm-nav-item"
+            aria-label={prefs.sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            onClick={() => updatePrefs({ sidebarOpen: !prefs.sidebarOpen })}
+          >
+            {prefs.sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+            {prefs.sidebarOpen && <span>Collapse</span>}
+          </button>
+          {navigation.map((t) => {
+            const Icon = tabIcons[t];
+            return (
+              <button
+                key={t}
+                type="button"
+                className="adm-nav-item"
+                disabled={busy}
+                aria-pressed={tab === t}
+                title={t}
+                onClick={() => go(t)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {prefs.sidebarOpen && <span>{t}</span>}
+              </button>
+            );
+          })}
+        </aside>
+      )}
 
       <div className="adm-main">
         <div className="adm-topbar">
@@ -449,39 +469,28 @@ export default function Owner({
           </div>
         </div>
 
-        <nav className="adm-mobile-bar" aria-label="Owner quick navigation">
-          {[
-            { name: "Overview" as TabName, label: "Overview", Icon: BarChart3 },
-            { name: "Projects" as TabName, label: "Projects", Icon: FolderKanban },
-            { name: "Operations" as TabName, label: "Schedule", Icon: CalendarClock },
-          ].map(({ name, label: text, Icon }) => (
+        {!wide && (
+          <div className="tabs owner-desk-tabs" aria-label="Owner operations">
+            {navigation.map((t) => (
+              <button
+                key={t}
+                type="button"
+                disabled={busy}
+                aria-pressed={tab === t}
+                onClick={() => go(t)}
+              >
+                {t}
+              </button>
+            ))}
             <button
-              key={name}
               type="button"
-              aria-pressed={tab === name}
-              onClick={() => go(name)}
+              aria-pressed={moreOpen}
+              onClick={() => setMoreOpen(true)}
             >
-              <Icon size={17} aria-hidden="true" />
-              <span>{text}</span>
+              <Menu size={14} aria-hidden="true" /> All sections
             </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={moreOpen}
-            onClick={() => setMoreOpen(true)}
-          >
-            <Menu size={17} aria-hidden="true" />
-            <span>More</span>
-          </button>
-        </nav>
-
-        <div className="tabs owner-desk-tabs adm-mobile-only" style={{ display: "none" }} aria-hidden="true">
-          {navigation.map((t) => (
-            <button key={t} type="button" onClick={() => go(t)}>
-              {t}
-            </button>
-          ))}
-        </div>
+          </div>
+        )}
 
         <p role="status" className="adm-card-sub">
           {busy ? "Loading…" : note}
@@ -586,7 +595,7 @@ export default function Owner({
                   </div>
                 )}
 
-                <div className="adm-kpi-grid">
+                <div className="owner-grid adm-kpi-grid">
                   {[
                     [
                       "New inquiries",
@@ -761,7 +770,7 @@ export default function Owner({
                       render: (m) => (
                         <details>
                           <summary className="adm-btn" style={{ listStyle: "none" }}>
-                            Open
+                            {m.name} · {m.service}
                           </summary>
                           <div style={{ marginTop: "0.5rem" }}>
                             {detail?.id === m.id ? (
@@ -984,7 +993,7 @@ export default function Owner({
                           ) : (
                             list.map((p) => (
                               <article className="adm-record-card" key={p.id + p.version}>
-                                <strong>{p.title}</strong>
+                                <strong>{p.title} · {p.phase}</strong>
                                 <span className="adm-card-sub">{label(p.member)}</span>
                                 <details>
                                   <summary className="adm-card-sub" style={{ cursor: "pointer" }}>

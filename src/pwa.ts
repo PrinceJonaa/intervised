@@ -111,9 +111,11 @@ export function useServiceWorkerUpdate() {
 
     let cancelled = false;
     let refreshing = false;
+    const hadController = !!navigator.serviceWorker.controller;
 
     const onControllerChange = () => {
-      if (refreshing) return;
+      // Only reload on a real user-approved update, never on first-time install/claim.
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
     };
