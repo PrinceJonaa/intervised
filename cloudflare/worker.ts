@@ -7,6 +7,7 @@ import {
   publicCatalog,
   publicQuote,
 } from "./e11.ts";
+import { pushAction } from "./push.ts";
 import {
   content,
   supabaseIdentity,
@@ -34,6 +35,9 @@ export type Env = {
   SQUARE_SANDBOX_TOKEN?: string;
   SQUARE_LOCATION?: string;
   SQUARE_AFTERPAY_ENABLED?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
   REPORTING_REF?: string;
   REPORTING_SECRET?: string;
   MEDIA?: {
@@ -122,6 +126,7 @@ async function studioSession(req: Request, env: Env) {
   if (input && action === "academy") return academy(env, digest, input);
   if (input && action === "e11") return e11Owner(env, digest, input);
   if (input && action === "e11Client") return e11ClientPortal(env, digest);
+  if (input && action === "push") return pushAction(env, digest, input);
   const cookie = (token: string, seconds: number) => {
     const result = response(200, { signedIn: !!token });
     result.headers.set(
