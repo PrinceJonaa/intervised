@@ -11,12 +11,6 @@ import { Button, Kicker, Missing } from "../ui";
 
 const systems = [
   {
-    name: "Signal Room",
-    description: "Build and play an eight-step rhythm using your device.",
-    path: "/lab/signal-room",
-    action: "Launch instrument",
-  },
-  {
     name: "Service finder",
     description: "Find the right service and scope for your project.",
     path: "/services",
