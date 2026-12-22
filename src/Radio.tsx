@@ -509,9 +509,31 @@ function Progress({
       duration(Number.isFinite(element.duration) ? element.duration : 0);
     };
     update();
-    const events = ["timeupdate", "durationchange", "emptied"];
+    const events = ["timeupdate", "durationchange", "emptied", "seeking", "seeked", "pause", "ended"];
     events.forEach((e) => element.addEventListener(e, update));
-    return () => events.forEach((e) => element.removeEventListener(e, update));
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      if (now - last >= 50) { seek(element.currentTime); last = now; }
+      frame = requestAnimationFrame(tick);
+    };
+    const stop = () => { cancelAnimationFrame(frame); frame = 0; update(); };
+    const start = () => {
+      if (!frame && !element.paused && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        frame = requestAnimationFrame(tick);
+    };
+    const visibility = () => { if (document.hidden) stop(); else start(); };
+    element.addEventListener("playing", start);
+    ["pause", "ended", "waiting", "emptied"].forEach(e => element.addEventListener(e, stop));
+    document.addEventListener("visibilitychange", visibility);
+    start();
+    return () => {
+      cancelAnimationFrame(frame);
+      events.forEach(e => element.removeEventListener(e, update));
+      element.removeEventListener("playing", start);
+      ["pause", "ended", "waiting", "emptied"].forEach(e => element.removeEventListener(e, stop));
+      document.removeEventListener("visibilitychange", visibility);
+    };
   }, [element]);
   return compact ? (
     <progress aria-label="Playback progress" value={pos} max={length || 1} />

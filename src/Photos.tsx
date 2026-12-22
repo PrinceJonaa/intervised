@@ -13,6 +13,45 @@ import {
 
 const number = (n: number) => String(n).padStart(2, "0");
 
+// Keep the previous decoded frame visible until the requested frame is ready.
+function ImmersiveFrame({ photo, neighbors }: { photo: PortfolioFrame; neighbors: PortfolioFrame[] }) {
+  const [visible, setVisible] = useState(photo);
+  const [failed, setFailed] = useState(false);
+  const adjacent = neighbors.map((item) => item.id).join(",");
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    const image = new Image();
+    image.src = "/photos/" + photo.id + ".webp";
+    const ready = () => { if (active) setVisible(photo); };
+    const fail = () => { if (active) setFailed(true); };
+    image.decode().then(ready, () => {
+      if (image.complete && image.naturalWidth) ready();
+      else fail();
+    });
+    return () => { active = false; };
+  }, [photo]);
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    const images = adjacent.split(",").filter(Boolean).map((id) => {
+      const image = new Image();
+      image.src = "/photos/" + id + ".webp";
+      return image;
+    });
+    return () => { images.length = 0; };
+  }, [adjacent]);
+  return (
+    <>
+      <img key={visible.id} src={"/photos/" + visible.id + ".webp"} alt={visible.alt} draggable={false} />
+      {failed && <span className="frame-load-status" role="status">Photograph unavailable. Choose another frame.</span>}
+    </>
+  );
+}
+function adjacentFrames(items: PortfolioFrame[], index: number) {
+  return items.length > 1 ? [items[(index + 1) % items.length], items[(index + items.length - 1) % items.length]] : [];
+}
+
 export function Viewer({
   photos,
   index,
@@ -92,12 +131,7 @@ export function Viewer({
             start.current = null;
           }}
         >
-          <img
-            key={photo.id}
-            alt={photo.alt}
-            src={"/photos/" + photo.id + ".webp"}
-            draggable={false}
-          />
+          <ImmersiveFrame photo={photo} neighbors={adjacentFrames(photos, index)} />
         </div>
         <figcaption className="row">
           <div aria-live="polite" aria-atomic="true">
@@ -187,11 +221,7 @@ function Sequence({
         aria-haspopup="dialog"
         onClick={() => inspect(position)}
       >
-        <img
-          key={photo.id}
-          src={"/photos/" + photo.id + ".webp"}
-          alt={photo.alt}
-        />
+        <ImmersiveFrame photo={photo} neighbors={adjacentFrames(items, position)} />
         <Expand aria-hidden="true" />
       </button>
       <div className="sequence-copy">

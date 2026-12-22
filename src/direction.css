@@ -1506,3 +1506,21 @@ dialog:has(.viewer,.station),dialog:has(.viewer,.station) .modal {border-radius:
  .record-room h2 {margin:6px 0}
  .record-sleeve {margin-top:12px}
 }
+
+/* E10.07 — restrained editorial motion; no layout-affecting animation. */
+.sequence-image,.viewer .negative {position:relative;overflow:hidden}
+.frame-load-status {position:absolute;inset:auto 12px 12px;background:#111;color:#fff;padding:10px;font-size:12px}
+.sequence-strip button {outline-offset:3px}
+.record-cut[data-selected=true] {background:rgba(232,200,145,.055)}
+@media(prefers-reduced-motion:no-preference){
+ .sequence-image img,.viewer .negative img {animation:immersive-frame-in .32s cubic-bezier(.2,.7,.2,1)}
+ .sequence-nav button,.cut-play,.sequence-strip button,.record-cut {transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}
+ .sound-wave path {transition:clip-path 65ms linear}
+ @keyframes immersive-frame-in {from{opacity:.78}to{opacity:1}}
+}
+@media(max-width:600px){
+ .photo-sequence {gap:24px}
+ .sequence-copy h2 {font-size:clamp(32px,9vw,42px)}
+ .sequence-strip {gap:8px}
+ .sequence-strip button {min-height:44px}
+}
