@@ -12,9 +12,12 @@ export function MemberSession() {
   const [state, set] = useState<"guest" | "member" | "reviewer">("guest");
   const [busy, wait] = useState(false),
     [notice, say] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
   async function change(all = false) {
     const logout = state !== "guest";
     wait(true);
+    setUnavailable(false);
+    say("");
     try {
       const call = async (action: string) => {
         const response = await fetch("/api/session", {
@@ -45,6 +48,7 @@ export function MemberSession() {
         say("Studio session active.");
       }
     } catch {
+      if (!logout) setUnavailable(true);
       say(
         logout
           ? "Could not confirm sign-out. Try again."
@@ -61,7 +65,7 @@ export function MemberSession() {
           Continue with your verified studio account to access your workspace.
         </p>
       )}
-      <p className="member-session-notice" role="status">{notice}</p>
+      <p className="member-session-notice" role="status">{busy ? (state === "guest" ? "Checking studio access…" : "Ending studio session…") : notice}</p>
       {owner && state !== "guest" && !busy ? (
         <Suspense fallback={<p>Opening studio…</p>}>
           <Owner editor={editor} reviewer={state === "reviewer"} />
@@ -91,9 +95,9 @@ export function MemberSession() {
           </button>
         </>
       )}
-      <button className="button" disabled={busy} onClick={() => change()}>
-        {state === "guest"
-          ? (notice ? "Retry studio sign-in" : "Continue with studio account")
+      <button className={unavailable ? "button secondary" : "button"} disabled={busy} aria-busy={busy} onClick={() => change()}>
+        {busy ? "Please wait…" : state === "guest"
+          ? (unavailable ? "Retry studio sign-in" : "Continue with studio account")
           : "Sign out of studio"}
       </button>
     </div>
