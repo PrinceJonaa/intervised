@@ -29,7 +29,23 @@ cat > dist/_headers <<'HEADERS'
 HEADERS
 python3 - <<'PY'
 from pathlib import Path
-for p in Path('dist').rglob('*'):
+import gzip, shutil, re
+root=Path('dist')
+for p in root.rglob('*.wasm'):
+    if p.stat().st_size <= 25*1024*1024: continue
+    target=p.with_suffix('.wasm.gz')
+    with p.open('rb') as src, gzip.open(target,'wb',compresslevel=9) as dst:
+        shutil.copyfileobj(src,dst)
+    # Serve the compressed bytes with HTTP content encoding; the browser
+    # transparently decompresses before WebAssembly streaming compilation.
+    for f in root.rglob('*'):
+        if f.is_file() and f.suffix in ('.js','.html','.mjs','.json'):
+            s=f.read_text(encoding='utf-8')
+            if p.name in s: f.write_text(s.replace(p.name,target.name),encoding='utf-8')
+    with (root/'_headers').open('a') as h:
+        h.write('/'+target.relative_to(root).as_posix()+'\n  Content-Type: application/wasm\n  Content-Encoding: gzip\n')
+    p.unlink()
+for p in root.rglob('*'):
     if p.is_file() and p.stat().st_size > 25*1024*1024:
         raise ValueError(f'Cloudflare Pages asset exceeds 25 MiB: {p}')
 PY
