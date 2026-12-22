@@ -1,3 +1,4 @@
+import { StudioIdentity } from "./StudioIdentity";
 import { Editorial } from "./Editorial";
 import { Assignments } from "./Assignments";
 import { Workspace } from "./Workspace";
@@ -13,7 +14,8 @@ export function MemberSession() {
   const [busy, wait] = useState(false),
     [notice, say] = useState("");
   const [unavailable, setUnavailable] = useState(false);
-  async function change(all = false) {
+  const [identity, showIdentity] = useState(false);
+  async function change(all = false, assertion?: string) {
     const logout = state !== "guest";
     wait(true);
     setUnavailable(false);
@@ -22,7 +24,7 @@ export function MemberSession() {
       const call = async (action: string) => {
         const response = await fetch("/api/session", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(action === "exchange" && assertion ? { Authorization: "Bearer " + assertion } : {}) },
           body: JSON.stringify({ action }),
           cache: "no-store",
         });
@@ -37,6 +39,7 @@ export function MemberSession() {
       } else {
         let current = await call("status");
         if (!current.signedIn) {
+          if (!assertion) { showIdentity(true); return; }
           await call("exchange");
           current = await call("status");
         }
@@ -45,10 +48,12 @@ export function MemberSession() {
         edit(current.editor === true);
         manage(current.manager === true);
         set(current.reviewer ? "reviewer" : "member");
+        showIdentity(false);
         say("Studio session active.");
       }
     } catch {
       if (!logout) setUnavailable(true);
+      if (assertion) throw Error("Studio exchange failed.");
       say(
         logout
           ? "Could not confirm sign-out. Try again."
@@ -95,11 +100,12 @@ export function MemberSession() {
           </button>
         </>
       )}
-      <button className={unavailable ? "button secondary" : "button"} disabled={busy} aria-busy={busy} onClick={() => change()}>
+      {identity && state === "guest" && <StudioIdentity complete={token => change(false, token)} cancel={() => showIdentity(false)} />}
+      {!identity && <button className={unavailable ? "button secondary" : "button"} disabled={busy} aria-busy={busy} onClick={() => change()}>
         {busy ? "Please wait…" : state === "guest"
           ? (unavailable ? "Retry studio sign-in" : "Continue with studio account")
           : "Sign out of studio"}
-      </button>
+      </button>}
     </div>
   );
 }

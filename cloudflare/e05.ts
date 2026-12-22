@@ -332,7 +332,7 @@ export async function published(req: Request, env: Env) {
 export async function supabaseIdentity(req: Request, env: Env) {
   const ref = env.AUTH_REF,
     key = env.AUTH_PUBLISHABLE;
-  const jwt = req.headers
+  const jwt = req.headers.get("authorization")?.match(/^Bearer ([\\w-]+\\.[\\w-]+\\.[\\w-]+)$/)?.[1] ?? req.headers
     .get("cookie")
     ?.match(
       /(?:^|;\s*)__Host-studio-assertion=([\w-]+\.[\w-]+\.[\w-]+)(?:;|$)/,
