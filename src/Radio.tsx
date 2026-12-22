@@ -1,3 +1,4 @@
+import envelopes from "./waveforms.json" with { type: "json" };
 import {
   createContext,
   useContext,
@@ -18,6 +19,24 @@ import { Link } from "react-router";
 import { packs, productPath } from "./beat-pack";
 import { Modal } from "./ui";
 
+// Build one path per recording so time updates only move the played edge.
+const waves: Record<string, { seconds: number; path: string }> =
+  Object.fromEntries(
+    Object.entries(envelopes).map(([id, { seconds, levels }]) => [
+      id,
+      {
+        seconds,
+        path: levels
+          .map((level, i) => {
+            const height = Math.max(3, level);
+            return (
+              "M" + (4 * i + 1.5) + " " + (100 - height) / 2 + "v" + height
+            );
+          })
+          .join(""),
+      },
+    ]),
+  );
 const library = packs.flatMap((pack) =>
   pack.tracks.map((track) => ({
     ...track,
@@ -32,6 +51,7 @@ const Radio = createContext<{
   playing: boolean;
   play: (id: string) => void;
   open: () => void;
+  audio?: React.RefObject<HTMLAudioElement | null>;
 }>({ id: "", playing: false, play: () => {}, open: () => {} });
 export function useRadio() {
   return useContext(Radio);
@@ -281,6 +301,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     <Radio.Provider
       value={{
         id,
+        audio,
         playing,
         play: (key) => {
           filter(false);
@@ -342,8 +363,20 @@ export function RadioProvider({ children }: { children: ReactNode }) {
                 >
                   {track.pack.name}
                 </Link>
-                <h2>{track.title}</h2>
-                <Progress element={audio.current!} />
+                <div className="station-now">
+                  <img src={track.pack.artwork} alt="" />
+                  <div>
+                    <h2>{track.title}</h2>
+                    <small>
+                      {track.bpm} BPM · {track.key}
+                    </small>
+                  </div>
+                </div>
+                <Progress
+                  key={track.id}
+                  element={audio.current!}
+                  song={track.id}
+                />
                 <div className="bank">{controls}</div>
               </>
             )}
@@ -462,9 +495,11 @@ export function RadioProvider({ children }: { children: ReactNode }) {
 function Progress({
   element,
   compact = false,
+  song,
 }: {
   element: HTMLAudioElement;
   compact?: boolean;
+  song?: string;
 }) {
   const [pos, seek] = useState(0),
     [length, duration] = useState(0);
@@ -481,21 +516,65 @@ function Progress({
   return compact ? (
     <progress aria-label="Playback progress" value={pos} max={length || 1} />
   ) : (
-    <label className="seek">
+    <label className="seek sound-seek">
       {time(pos)}{" "}
-      <input
-        type="range"
-        aria-label="Seek"
-        min={0}
-        max={length || 1}
-        step=".1"
-        value={pos}
-        onChange={(e) => {
-          element.currentTime = +e.target.value;
-          seek(+e.target.value);
-        }}
-      />{" "}
+      <span className="sound-scrub">
+        <Wave id={song || ""} percent={length ? (100 * pos) / length : 0} />
+        <input
+          type="range"
+          aria-label="Seek"
+          aria-valuetext={time(pos) + " of " + time(length)}
+          disabled={!length}
+          min={0}
+          max={length || 1}
+          step=".1"
+          value={pos}
+          onChange={(e) => {
+            element.currentTime = +e.target.value;
+            seek(+e.target.value);
+          }}
+        />
+      </span>{" "}
       {time(length)}
     </label>
+  );
+}
+
+function Wave({ id, percent = 0 }: { id: string; percent?: number }) {
+  const wave = waves[id];
+  return (
+    <svg
+      className="sound-wave"
+      viewBox="0 0 384 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d={wave?.path} strokeWidth="2.6" stroke="#8d877e" />
+      {percent > 0 && (
+        <path
+          d={wave?.path}
+          strokeWidth="2.6"
+          stroke="#f8ce86"
+          style={{
+            clipPath: "inset(0 " + Math.max(0, 100 - percent) + "% 0 0)",
+          }}
+        />
+      )}
+    </svg>
+  );
+}
+export function TrackWave({ song }: { song: string }) {
+  const { audio, id } = useRadio();
+  const [element, bind] = useState<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    bind(audio?.current ?? null);
+  }, [audio]);
+  return id === song && element ? (
+    <Progress key={song} element={element} song={song} />
+  ) : (
+    <div className="idle-wave">
+      <Wave id={song} />
+      <small>{waves[song] ? time(waves[song].seconds) : ""}</small>
+    </div>
   );
 }

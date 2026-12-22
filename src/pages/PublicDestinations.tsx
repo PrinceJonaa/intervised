@@ -1,3 +1,5 @@
+import { useRadio, TrackWave } from "../Radio";
+import { Play, Pause } from "lucide-react";
 import { RhythmCard, Studio, Guide } from "./RhythmCut";
 import { MemberSession } from "./MemberSession";
 import { Reviewer } from "../Reviewer";
@@ -112,6 +114,7 @@ export default function PublicDestinations() {
 }
 
 function Releases() {
+  const { id, play, playing, open } = useRadio();
   const all = useLocation().pathname === "/catalog";
   const [params, set] = useSearchParams();
   function change(field: string, value: string) {
@@ -126,18 +129,34 @@ function Releases() {
       tracks: pack.tracks.filter((t) => matches(pack, t, params)),
     }))
     .filter((r) => r.tracks.length);
+  const cuts = results.flatMap(({ pack, tracks }) =>
+    tracks.map((track) => ({
+      song: pack.slug + "/" + track.slug,
+      title: track.title,
+    })),
+  );
+  const lead = cuts.find((c) => c.song === id) ?? cuts[0];
+  const running = playing && lead?.song === id;
   if (!all && !packs.length) return <Missing />;
   return (
-    <div className="wrap page">
+    <div className="wrap page record-room">
       <Kicker>Intervised catalog</Kicker>
       <h1>{all ? "Catalog" : "Beat packs"}</h1>
-      <p className="lead">
-        Listen, download or ask about licensing. For custom work,{" "}
-        <Link className="text-link" to="/services">
-          explore services
+      <div className="record-start">
+        {lead && (
+          <button onClick={() => play(lead.song)}>
+            {running ? (
+              <Pause aria-hidden="true" />
+            ) : (
+              <Play aria-hidden="true" />
+            )}
+            {running ? "Pause" : "Listen"} · {lead.title}
+          </button>
+        )}
+        <Link to="/services/audio">
+          Studio services <ArrowUpRight size={16} />
         </Link>
-        .
-      </p>
+      </div>
       {all ? (
         packs.length > 0 && (
           <h2>
@@ -199,31 +218,66 @@ function Releases() {
       )}
       <p role="status">
         {results.length
-          ? results.length + " " + (results.length === 1 ? "pack" : "packs")
+          ? cuts.length +
+            (cuts.length === 1 ? " track" : " tracks") +
+            " · " +
+            results.length +
+            (results.length === 1 ? " pack" : " packs")
           : "No matching releases"}
       </p>
-      <div className="destination-grid">
-        {results.map(({ pack, tracks }) => (
-          <Link
-            key={pack.slug}
-            className="destination-card"
-            to={productPath(pack)}
-          >
-            <img loading="lazy" src={pack.artwork} alt="" />
+      {results.map(({ pack, tracks }) => (
+        <article key={pack.slug} className="record-sleeve">
+          <Link className="record-cover" to={productPath(pack)}>
+            <img src={pack.artwork} alt="" />
             <div>
+              <small>{pack.tracks.length} instrumentals · MP3</small>
               <h3>{pack.name}</h3>
-              <p>
-                {tracks.length === pack.tracks.length
-                  ? tracks.length + " instrumentals · MP3 pack"
-                  : tracks.map((t) => t.title).join(" · ")}
-              </p>
-              <span className="text-link">
-                Listen and explore <ArrowUpRight />
+              <span>
+                Open pack <ArrowUpRight aria-hidden="true" />
               </span>
             </div>
           </Link>
-        ))}
-      </div>
+          <div className="record-list">
+            {tracks.map((track) => {
+              const song = pack.slug + "/" + track.slug,
+                active = id === song && playing;
+              return (
+                <div
+                  key={song}
+                  className="record-cut"
+                  data-selected={id === song}
+                >
+                  <button
+                    className="cut-play"
+                    aria-label={(active ? "Pause " : "Play ") + track.title}
+                    onClick={() => play(song)}
+                  >
+                    {active ? <Pause /> : <Play />}
+                  </button>
+                  <div className="cut-info">
+                    <strong>{track.title}</strong>
+                    <small>
+                      {track.bpm} BPM · {track.key}
+                    </small>
+                  </div>
+                  <TrackWave song={song} />
+                </div>
+              );
+            })}
+            <div className="record-actions">
+              <button onClick={open}>Open radio queue</button>
+              <Link
+                to={
+                  "/contact?topic=" +
+                  encodeURIComponent(pack.name + " beat licensing")
+                }
+              >
+                Ask about licensing
+              </Link>
+            </div>
+          </div>
+        </article>
+      ))}
     </div>
   );
 }

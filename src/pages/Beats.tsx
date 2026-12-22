@@ -1,4 +1,4 @@
-import { useRadio } from "../Radio";
+import { TrackWave, useRadio } from "../Radio";
 import { Download, Headphones, Pause, Play } from "lucide-react";
 import { Link } from "react-router";
 import { Kicker } from "../ui";
@@ -20,7 +20,7 @@ function Release({ beatPack }: { beatPack: Pack }) {
     play(beatPack.slug + "/" + beatPack.tracks[index].slug);
   }
   return (
-    <div className="wrap page">
+    <div className="wrap page release-room">
       <Link className="text-link" to="/catalog/beats">
         All beat packs
       </Link>
@@ -90,6 +90,9 @@ function Release({ beatPack }: { beatPack: Pack }) {
                 >
                   <Download size={19} /> <span>MP3</span>
                 </a>
+                <div className="track-shape">
+                  <TrackWave song={beatPack.slug + "/" + track.slug} />
+                </div>
               </li>
             );
           })}

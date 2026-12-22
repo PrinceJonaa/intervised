@@ -74,3 +74,13 @@ Each /services/<division> page opens with a demonstration and a request link. Br
 - Systems computes five cut positions locally from a constant tempo in 4/4. Position zero is the first downbeat. Each timestamp is rounded independently to the nearest millisecond. CSV export contains only the bar and time columns.
 
 Run tests/divisions.spec.ts with the directory and journey checks. The division tests cover 320, 390, 768, 1024 and 1440 CSS pixels, plus playback, gallery navigation, previews, CSV export and service filtering.
+
+## E10.07 · Photography, catalog and audio
+
+The archive opens as a grid of thumbnails. Sequence mode keeps the current frame and series in the URL. Only the selected frame uses its full derivative. The viewer continues to support direct photo links, keyboard navigation, zoom, credits and swipe.
+
+Catalog and pack pages share the Intervised FM audio element. Search and facets change the results and the lead listening control. Browsing and filtering do not start audio. The product page retains MP3 and ZIP downloads. Only the playing or paused track exposes a seek control. Its elapsed time is synchronized with the radio queue.
+
+Run `node --experimental-strip-types scripts/audio-envelopes.mjs` with FFmpeg after changing the beat catalog. Commit src/waveforms.json alongside the audio change. Each waveform represents the relative RMS level in 96 equal intervals of decoded mono audio. Playback uses the media element's duration rather than the rounded length shown before playback.
+
+Run tests/immersion.spec.ts alongside the public destination, directory, division and journey tests. Use a server with byte-range support to test seeking.

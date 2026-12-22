@@ -149,6 +149,92 @@ export function Viewer({
   );
 }
 
+function Sequence({
+  items,
+  inspect,
+}: {
+  items: PortfolioFrame[];
+  inspect: (i: number) => void;
+}) {
+  const [params, update] = useSearchParams();
+  const position = Math.max(
+    0,
+    items.findIndex((item) => item.id === params.get("frame")),
+  );
+  function choose(i: number) {
+    const next = new URLSearchParams(params);
+    next.set("frame", items[i].id);
+    update(next, { replace: true });
+  }
+  const photo = items[position];
+  const move = (offset: number) =>
+    choose((position + items.length + offset) % items.length);
+  return (
+    <div
+      className="photo-sequence"
+      role="group"
+      aria-label="Photo sequence"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          move(e.key === "ArrowRight" ? 1 : -1);
+        }
+      }}
+    >
+      <button
+        className="sequence-image"
+        aria-label={"Enlarge " + photo.title}
+        aria-haspopup="dialog"
+        onClick={() => inspect(position)}
+      >
+        <img
+          key={photo.id}
+          src={"/photos/" + photo.id + ".webp"}
+          alt={photo.alt}
+        />
+        <Expand aria-hidden="true" />
+      </button>
+      <div className="sequence-copy">
+        <div aria-live="polite">
+          <small>
+            {photo.series || "Studio archive"} · {number(position + 1)} /{" "}
+            {number(items.length)}
+          </small>
+          <h2>{photo.title}</h2>
+          <p>{photo.alt}</p>
+        </div>
+        <div className="sequence-nav">
+          <button aria-label="Previous frame" onClick={() => move(-1)}>
+            <ArrowLeft />
+          </button>
+          <button aria-label="Next frame" onClick={() => move(1)}>
+            <ArrowRight />
+          </button>
+        </div>
+        <div className="sequence-strip">
+          {Array.from({ length: Math.min(5, items.length) }, (_, i) => {
+            const n = (position + i) % items.length;
+            return (
+              <button
+                key={i}
+                aria-label={"Select " + items[n].title}
+                aria-pressed={i === 0}
+                onClick={() => choose(n)}
+              >
+                <img
+                  loading="lazy"
+                  src={"/photos/" + items[n].id + "-small.webp"}
+                  alt=""
+                />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Gallery({
   home = false,
   editorial = false,
@@ -167,6 +253,7 @@ export function Gallery({
     query.get("photo") === "floral-portrait"
       ? "curated-s-genesis-gaze"
       : query.get("photo");
+  const sequence = editorial && query.get("view") === "sequence";
   const series = query.get("series") || "All";
   const groups = [
     "All",
@@ -185,7 +272,13 @@ export function Gallery({
       ? workFrames
       : homeFrames;
   const index = photos.findIndex((p) => p.id === requested);
-  const base = series === "All" ? ({} as Record<string, string>) : { series };
+  const base: Record<string, string> = {};
+  if (series !== "All") base.series = series;
+  if (sequence) {
+    base.view = "sequence";
+    const frame = query.get("frame");
+    if (frame) base.frame = frame;
+  }
 
   const current = editorial ? (index >= 0 ? index : null) : local;
   function set(i: number | null) {
@@ -356,135 +449,163 @@ export function Gallery({
                   group === (groups.includes(series) ? series : "All")
                 }
                 onClick={() =>
-                  setQuery(group === "All" ? {} : { series: group })
+                  setQuery({
+                    ...(sequence ? { view: "sequence" } : {}),
+                    ...(group === "All" ? {} : { series: group }),
+                  })
                 }
               >
                 {group}
               </button>
             ))}
           </div>
+          <div className="archive-bar">
+            <span role="status">{photos.length} frames</span>
+            <button
+              aria-pressed={!sequence}
+              onClick={() => {
+                const next = new URLSearchParams(base);
+                next.delete("view");
+                next.delete("frame");
+                setQuery(next);
+              }}
+            >
+              Grid
+            </button>
+            <button
+              aria-pressed={sequence}
+              onClick={() => setQuery({ ...base, view: "sequence" })}
+            >
+              Sequence
+            </button>
+            <Link to="/request/portrait-photography">Plan a shoot</Link>
+          </div>
         </>
       )}
-      <div
-        className={
-          editorial
-            ? "frames editorial-frames"
-            : "frames scroll-frames" + (moving ? " auto-motion" : "")
-        }
-        ref={strip}
-        onMouseEnter={() => setInteracting(true)}
-        onMouseLeave={() => setInteracting(false)}
-        onWheel={() => setAuto(false)}
-        onTouchStart={() => setAuto(false)}
-        onFocus={() => {
-          setNear(true);
-          setFocused(true);
-        }}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
-        }}
-      >
-        {photos.map(({ id, title, alt, position, width, height }, i) => (
-          <div className="archive-item" key={id}>
-            {!editorial && !work && i === 2 && (
+      {sequence && photos.length > 0 ? (
+        <Sequence key={series} items={photos} inspect={set} />
+      ) : (
+        <div
+          className={
+            editorial
+              ? "frames editorial-frames"
+              : "frames scroll-frames" + (moving ? " auto-motion" : "")
+          }
+          ref={strip}
+          onMouseEnter={() => setInteracting(true)}
+          onMouseLeave={() => setInteracting(false)}
+          onWheel={() => setAuto(false)}
+          onTouchStart={() => setAuto(false)}
+          onFocus={() => {
+            setNear(true);
+            setFocused(true);
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+          }}
+        >
+          {photos.map(({ id, title, alt, position, width, height }, i) => (
+            <div className="archive-item" key={id}>
+              {!editorial && !work && i === 2 && (
+                <button
+                  className="frame clip-tile"
+                  aria-haspopup="dialog"
+                  aria-label="Play gallery session clip"
+                  onClick={() => setClipOpen(true)}
+                >
+                  <img
+                    src={near ? "/clips/gallery-session.webp" : undefined}
+                    alt="A violinist and DJ in an art gallery"
+                    loading="lazy"
+                  />
+                  <span className="frame-title">Gallery session clip</span>
+                  <span className="circle">
+                    <Play />
+                  </span>
+                </button>
+              )}
               <button
-                className="frame clip-tile"
+                className="frame"
+                style={
+                  editorial ? { aspectRatio: width + "/" + height } : undefined
+                }
                 aria-haspopup="dialog"
-                aria-label="Play gallery session clip"
-                onClick={() => setClipOpen(true)}
+                aria-label={
+                  "View " +
+                  (photos[i].series === "Artwork" ? "Artwork · " : "") +
+                  title
+                }
+                onClick={() => set(i)}
               >
                 <img
-                  src={near ? "/clips/gallery-session.webp" : undefined}
-                  alt="A violinist and DJ in an art gallery"
+                  src={near ? "/photos/" + id + "-small.webp" : undefined}
+                  alt={alt}
+                  width={width}
+                  height={height}
                   loading="lazy"
+                  style={{ objectPosition: position }}
                 />
-                <span className="frame-title">Gallery session clip</span>
+                <span className="frame-title">
+                  {photos[i].series === "Artwork" ? "Artwork · " : ""}
+                  {title}
+                </span>
                 <span className="circle">
-                  <Play />
+                  <Expand />
                 </span>
               </button>
-            )}
-            <button
-              className="frame"
-              style={
-                editorial ? { aspectRatio: width + "/" + height } : undefined
-              }
-              aria-haspopup="dialog"
-              aria-label={
-                "View " +
-                (photos[i].series === "Artwork" ? "Artwork · " : "") +
-                title
-              }
-              onClick={() => set(i)}
-            >
-              <img
-                src={near ? "/photos/" + id + "-small.webp" : undefined}
-                alt={alt}
-                width={width}
-                height={height}
-                loading="lazy"
-                style={{ objectPosition: position }}
-              />
-              <span className="frame-title">
-                {photos[i].series === "Artwork" ? "Artwork · " : ""}
-                {title}
-              </span>
-              <span className="circle">
-                <Expand />
-              </span>
-            </button>
-          </div>
-        ))}
-        {home &&
-          near &&
-          allowed &&
-          !editorial &&
-          photos
-            .slice(0, 6)
-            .flatMap((p, i) => [
-              ...(i === 2 && !work
-                ? [
-                    {
-                      id: "clip",
-                      src: "/clips/gallery-session.webp",
-                      title: "Gallery session clip",
-                    },
-                  ]
-                : []),
-              {
-                id: p.id,
-                src: "/photos/" + p.id + "-small.webp",
-                title: p.title,
-              },
-            ])
-            .map((p, i) => (
-              <div
-                key={"loop" + p.id}
-                ref={i === 0 ? loop : undefined}
-                aria-hidden="true"
-                className="frame loop-frame"
-                onClick={() =>
-                  p.id === "clip"
-                    ? setClipOpen(true)
-                    : set(photos.findIndex((photo) => photo.id === p.id))
-                }
-              >
-                <img
-                  loading="lazy"
-                  src={p.src}
-                  alt=""
-                  style={{
-                    objectPosition: photos.find((photo) => photo.id === p.id)
-                      ?.position,
-                  }}
-                />
-                <span className="frame-title">{p.title}</span>
-                <span className="circle">
-                  {p.id === "clip" ? <Play /> : <Expand />}
-                </span>
-              </div>
-            ))}
-      </div>
+            </div>
+          ))}
+          {home &&
+            near &&
+            allowed &&
+            !editorial &&
+            photos
+              .slice(0, 6)
+              .flatMap((p, i) => [
+                ...(i === 2 && !work
+                  ? [
+                      {
+                        id: "clip",
+                        src: "/clips/gallery-session.webp",
+                        title: "Gallery session clip",
+                      },
+                    ]
+                  : []),
+                {
+                  id: p.id,
+                  src: "/photos/" + p.id + "-small.webp",
+                  title: p.title,
+                },
+              ])
+              .map((p, i) => (
+                <div
+                  key={"loop" + p.id}
+                  ref={i === 0 ? loop : undefined}
+                  aria-hidden="true"
+                  className="frame loop-frame"
+                  onClick={() =>
+                    p.id === "clip"
+                      ? setClipOpen(true)
+                      : set(photos.findIndex((photo) => photo.id === p.id))
+                  }
+                >
+                  <img
+                    loading="lazy"
+                    src={p.src}
+                    alt=""
+                    style={{
+                      objectPosition: photos.find((photo) => photo.id === p.id)
+                        ?.position,
+                    }}
+                  />
+                  <span className="frame-title">{p.title}</span>
+                  <span className="circle">
+                    {p.id === "clip" ? <Play /> : <Expand />}
+                  </span>
+                </div>
+              ))}
+        </div>
+      )}
       {!editorial && (
         <div className="gallery-actions">
           <Link className="text-link gallery-link" to="/photography">
