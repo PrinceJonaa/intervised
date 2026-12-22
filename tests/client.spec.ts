@@ -36,6 +36,7 @@ test("Client reads terms, accepts exact revision and loses access on refresh", a
   });
   await page.goto("/account");
   await page.getByText("Continue with studio account").click();
+  await page.getByRole("button", { name: "Client", exact: true }).click();
   const refresh = page.getByRole("button", { name: "Refresh my agreements" });
   await refresh.click();
   await expect(page.getByText("Refund before booking")).toBeVisible();

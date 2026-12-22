@@ -1,6 +1,13 @@
 import { hasPictogram } from "../src/editorialText.ts";
 import { academy } from "./academy.ts";
 import {
+  e11ClientPortal,
+  e11Owner,
+  publicAvailability,
+  publicCatalog,
+  publicQuote,
+} from "./e11.ts";
+import {
   content,
   supabaseIdentity,
   client,
@@ -26,6 +33,7 @@ export type Env = {
   PREVIEW_RELEASES?: string;
   SQUARE_SANDBOX_TOKEN?: string;
   SQUARE_LOCATION?: string;
+  SQUARE_AFTERPAY_ENABLED?: string;
   REPORTING_REF?: string;
   REPORTING_SECRET?: string;
   MEDIA?: {
@@ -112,6 +120,8 @@ async function studioSession(req: Request, env: Env) {
     ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
   const digest = old ? await hash(old) : "";
   if (input && action === "academy") return academy(env, digest, input);
+  if (input && action === "e11") return e11Owner(env, digest, input);
+  if (input && action === "e11Client") return e11ClientPortal(env, digest);
   const cookie = (token: string, seconds: number) => {
     const result = response(200, { signedIn: !!token });
     result.headers.set(
@@ -1009,6 +1019,16 @@ async function media(req: Request, env: Env) {
 async function handle(req: Request, env: Env) {
   const route = new URL(req.url).pathname;
   if (route === "/api/square") return webhook(req, env);
+  if (route === "/api/catalog") return publicCatalog(req, env);
+  if (route === "/api/availability") return publicAvailability(req, env);
+  if (route === "/api/quote") {
+    if (req.method !== "POST") return reject(405, "Use POST.");
+    if (
+      req.headers.get("content-type")?.split(";")[0].trim() !== "application/json"
+    )
+      return reject(415, "Use JSON.");
+    return publicQuote(env, await bodyOf(req));
+  }
   if (route === "/api/releases") return published(req, env);
   if (route === "/api/media") return media(req, env);
   if (route === "/api/session") return studioSession(req, env);

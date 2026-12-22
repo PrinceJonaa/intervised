@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatNy } from "../e11";
 import type { Bill, Deal } from "../commercial";
 const money = (v: number) => "$" + (v / 100).toFixed(2);
 type Agreement = Omit<Deal, "cancelled" | "bills"> & {
@@ -12,6 +13,11 @@ type Agreement = Omit<Deal, "cancelled" | "bills"> & {
 };
 export default function Client() {
   const [items, set] = useState<Agreement[]>([]),
+    [e11, setE11] = useState<{
+      bookings: { id: string; title: string; start_utc: string; end_utc: string; status: string; resource: string }[];
+      agreements: { id: string; division: string; revision: number; state: string; total_cents: number; deposit_pct: number; deposit_cents: number; payment_method: string }[];
+      payments: { id: string; agreement_id: string; method: string; status: string; amount_cents: number }[];
+    } | null>(null),
     [note, say] = useState(""),
     [busy, wait] = useState(false);
   async function load(d?: Agreement, evidence?: string, reply = false) {
@@ -38,6 +44,19 @@ export default function Client() {
       if (!r.ok) throw Error();
       const { agreements } = await r.json();
       set(agreements);
+      if (!d) {
+        try {
+          const er = await fetch("/api/session", {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "e11Client" }),
+          });
+          if (er.ok) setE11(await er.json());
+        } catch {
+          setE11(null);
+        }
+      }
       say(
         agreements.length
           ? d
@@ -227,6 +246,27 @@ export default function Client() {
           ))}
         </article>
       ))}
+      {e11 && ((e11.bookings?.length ?? 0) > 0 || (e11.agreements?.length ?? 0) > 0) && (
+        <section className="rule">
+          <h3>Scheduled sessions &amp; studio agreements</h3>
+          {(e11.bookings ?? []).map((b) => (
+            <p key={b.id}>
+              <strong>{b.title}</strong> · {formatNy(b.start_utc)} · {b.resource} · {b.status}
+            </p>
+          ))}
+          {(e11.agreements ?? []).map((a) => (
+            <p key={a.id}>
+              <strong>{a.division} agreement rev {a.revision}</strong> · {a.state} ·{" "}
+              {money(a.total_cents)} ({a.deposit_pct}% schedule · {a.payment_method})
+            </p>
+          ))}
+          {(e11.payments ?? []).map((p) => (
+            <p key={p.id}>
+              Payment {money(p.amount_cents)} · {p.method} · {p.status}
+            </p>
+          ))}
+        </section>
+      )}
     </section>
   );
 }

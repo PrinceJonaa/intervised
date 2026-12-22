@@ -1,5 +1,6 @@
 import { Content } from "./Content";
 import { Commerce } from "./Commerce";
+import { Operations } from "./Operations";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { Assignments } from "./Assignments";
@@ -59,6 +60,7 @@ async function request(operation: string, fields: object = {}) {
 }
 const tabs = [
   "Overview",
+  "Operations",
   "Inbox",
   "Commerce",
   "Projects",
@@ -273,6 +275,7 @@ export default function Owner({
               </div>
             </>
           )}
+          {tab === "Operations" && <Operations />}
           {tab === "Commerce" && (
             <Commerce messages={data.messages} projects={data.projects} />
           )}

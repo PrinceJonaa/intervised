@@ -119,6 +119,11 @@ export default function Services() {
           <p className="lead">
             Choose a service to see what’s included and request a quote.
           </p>
+          <p>
+            <Link className="text-link" to="/packages">
+              Build a package estimate &amp; check ET availability <ArrowRight />
+            </Link>
+          </p>
         </>
       )}
       {division && (

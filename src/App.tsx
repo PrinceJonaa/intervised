@@ -43,6 +43,7 @@ const Services = lazy(() => import("./pages/Services")),
   Lab = lazy(() => import("./pages/Lab")),
   Field = lazy(() => import("./pages/Field")),
   Policy = lazy(() => import("./pages/Policy")),
+  PackageBuilder = lazy(() => import("./pages/PackageBuilder")),
   PublicDestinations = lazy(() => import("./pages/PublicDestinations"));
 const pages = {
   Work: "/work",
@@ -407,6 +408,7 @@ export default function App() {
             <Routes>
               <Route index element={<Home />} />
               <Route path="services/:slug?" element={<Services />} />
+              <Route path="packages" element={<PackageBuilder />} />
               <Route
                 path="request/:slug"
                 element={<Request key={pathname} />}

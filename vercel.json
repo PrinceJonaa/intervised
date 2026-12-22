@@ -103,6 +103,18 @@
     {
       "source": "/api/releases",
       "destination": "https://intervised-inquiries.jbonner.workers.dev/api/releases"
+    },
+    {
+      "source": "/api/catalog",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/catalog"
+    },
+    {
+      "source": "/api/availability",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/availability"
+    },
+    {
+      "source": "/api/quote",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/quote"
     }
   ],
   "headers": [

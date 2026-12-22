@@ -20,6 +20,7 @@ export const labels: Record<string, string> = {
   "/about": "About the studio",
   "/contact": "Get in touch",
   "/services": "Find a service",
+  "/packages": "Build a package",
   "/request/custom": "Start a custom project",
   "/lab": "The Lab",
   "/lab/signal-room": "Signal room",
