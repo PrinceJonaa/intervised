@@ -12,7 +12,11 @@
       "destination": "/catalog/product/step-dad",
       "permanent": true
     },
-    { "source": "/work/the-isms", "destination": "/work", "permanent": false },
+    {
+      "source": "/work/the-isms",
+      "destination": "/work",
+      "permanent": false
+    },
     {
       "source": "/:path*",
       "has": [
@@ -83,6 +87,22 @@
     {
       "source": "/api/health",
       "destination": "https://intervised-inquiries.jbonner.workers.dev/api/health"
+    },
+    {
+      "source": "/api/session",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/session"
+    },
+    {
+      "source": "/api/reviews",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/reviews"
+    },
+    {
+      "source": "/api/media",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/media"
+    },
+    {
+      "source": "/api/releases",
+      "destination": "https://intervised-inquiries.jbonner.workers.dev/api/releases"
     }
   ],
   "headers": [
@@ -127,7 +147,10 @@
     {
       "source": "/systems/rhythm-cut/workspace",
       "headers": [
-        {"key":"Permissions-Policy","value":"camera=(self \"https://princejona.me\"), microphone=(self \"https://princejona.me\"), geolocation=()"}
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self \"https://princejona.me\"), microphone=(self \"https://princejona.me\"), geolocation=()"
+        }
       ]
     }
   ]
