@@ -497,6 +497,15 @@ function RouteFocus() {
     return () => document.removeEventListener("click", remember, true);
   }, [key]);
   useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      pathname !== "/account" &&
+      hash.includes("type=recovery") &&
+      (hash.includes("access_token=") || hash.includes("error="))
+    ) {
+      window.location.replace("/account" + hash);
+      return;
+    }
     document.title = titleFor(pathname);
     document
       .querySelector("link[rel=canonical]")

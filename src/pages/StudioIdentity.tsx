@@ -15,7 +15,7 @@ async function auth(
   path: string,
   body?: object,
   token?: string,
-  method: "POST" | "DELETE" = "POST",
+  method: "POST" | "PUT" | "DELETE" = "POST",
 ): Promise<AuthResult> {
   const res = await fetch(base + path, {
     method,
@@ -50,12 +50,23 @@ function safeQrDataUrl(raw?: string): string {
 export function StudioIdentity({
   complete,
   cancel,
+  initialRecoveryToken = "",
+  initialError = "",
+  onRecoveryConsumed,
 }: {
   complete: (token: string) => Promise<void>;
   cancel: () => void;
+  initialRecoveryToken?: string;
+  initialError?: string;
+  onRecoveryConsumed?: () => void;
 }) {
+  const [mode, setMode] = useState<"signin" | "reset" | "recovery">(
+    initialRecoveryToken ? "recovery" : "signin",
+  );
+  const [recoveryToken, setRecoveryToken] = useState(initialRecoveryToken);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
+    [confirmPassword, setConfirmPassword] = useState(""),
     [code, setCode] = useState("");
   const [token, setToken] = useState(""),
     [factor, setFactor] = useState(""),
@@ -64,7 +75,8 @@ export function StudioIdentity({
     [qr, setQr] = useState(""),
     [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [notice, setNotice] = useState(""),
+    [error, setError] = useState(initialError);
 
   async function resetAndCancel() {
     if (enrolledThisRun && token && factor) {
@@ -75,6 +87,9 @@ export function StudioIdentity({
       }
     }
     setPassword("");
+    setConfirmPassword("");
+    setRecoveryToken("");
+    onRecoveryConsumed?.();
     setCode("");
     setSecret("");
     setQr("");
@@ -82,8 +97,73 @@ export function StudioIdentity({
     setFactor("");
     setEnrolledThisRun(false);
     setCopied(false);
+    setNotice("");
     setError("");
+    setMode("signin");
     cancel();
+  }
+
+  async function requestPasswordLink() {
+    if (busy) return;
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError("Enter your studio email address.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const redirectTo =
+        typeof window !== "undefined"
+          ? window.location.origin + "/account"
+          : "https://www.intervised.com/account";
+      await auth(
+        "/recover?redirect_to=" + encodeURIComponent(redirectTo),
+        { email: trimmed },
+      );
+      setNotice(
+        "If an account exists for that email, a password link has been sent. Open it to set your password, then sign in here.",
+      );
+    } catch {
+      setError(
+        "Could not send a password link right now. Wait a moment and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveNewPassword() {
+    if (busy) return;
+    if (password.length < 8) {
+      setError("Choose a password with at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await auth("/user", { password }, recoveryToken, "PUT");
+      setPassword("");
+      setConfirmPassword("");
+      setRecoveryToken("");
+      onRecoveryConsumed?.();
+      setMode("signin");
+      setNotice(
+        "Password updated. Sign in below with your email and new password to set up or verify your authenticator app.",
+      );
+    } catch {
+      setError(
+        "Could not update your password. The link may have expired—request a new password link and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function copySecret() {
@@ -98,9 +178,18 @@ export function StudioIdentity({
   }
 
   async function submit() {
+    if (mode === "reset") {
+      await requestPasswordLink();
+      return;
+    }
+    if (mode === "recovery") {
+      await saveNewPassword();
+      return;
+    }
     if (busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       if (!token) {
         const result = await auth("/token?grant_type=password", {
@@ -204,28 +293,76 @@ export function StudioIdentity({
       aria-busy={busy}
     >
       {!token ? (
-        <>
-          <label>
-            Email
-            <input
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </label>
-        </>
+        mode === "recovery" ? (
+          <>
+            <p className="studio-identity-enroll-copy">
+              Set a new password for your studio account. After saving, sign in
+              to set up or verify your authenticator app.
+            </p>
+            <label>
+              New password
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+            <label>
+              Confirm new password
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+            </label>
+          </>
+        ) : mode === "reset" ? (
+          <>
+            <p className="studio-identity-enroll-copy">
+              Enter your studio account email to receive a one-time link to set
+              or reset your password.
+            </p>
+            <label>
+              Email
+              <input
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <label>
+              Email
+              <input
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+          </>
+        )
       ) : (
         <>
           {secret && (
@@ -273,12 +410,54 @@ export function StudioIdentity({
         </>
       )}
       <p className="studio-identity-status" role="status">
-        {error || (busy ? "Verifying access…" : "")}
+        {error ||
+          (busy
+            ? mode === "reset"
+              ? "Sending link…"
+              : mode === "recovery"
+                ? "Saving password…"
+                : "Verifying access…"
+            : notice)}
       </p>
       <div className="studio-identity-actions">
         <button className="button" disabled={busy} type="submit">
-          {token ? "Verify authenticator" : "Sign in"}
+          {token
+            ? "Verify authenticator"
+            : mode === "reset"
+              ? "Send password link"
+              : mode === "recovery"
+                ? "Save password"
+                : "Sign in"}
         </button>
+        {!token && mode === "signin" && (
+          <button
+            className="button secondary"
+            disabled={busy}
+            type="button"
+            onClick={() => {
+              setPassword("");
+              setError("");
+              setNotice("");
+              setMode("reset");
+            }}
+          >
+            Set / reset password
+          </button>
+        )}
+        {!token && mode === "reset" && (
+          <button
+            className="button secondary"
+            disabled={busy}
+            type="button"
+            onClick={() => {
+              setError("");
+              setNotice("");
+              setMode("signin");
+            }}
+          >
+            Back to sign in
+          </button>
+        )}
         <button
           className="button secondary"
           disabled={busy}

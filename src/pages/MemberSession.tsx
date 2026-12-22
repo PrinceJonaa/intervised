@@ -2,7 +2,7 @@ import { StudioIdentity } from "./StudioIdentity";
 import { Editorial } from "./Editorial";
 import { Assignments } from "./Assignments";
 import { Workspace } from "./Workspace";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 const Client = lazy(() => import("./Client"));
 const Owner = lazy(() => import("./Owner"));
@@ -16,6 +16,36 @@ export function MemberSession() {
   const [unavailable, setUnavailable] = useState(false);
   const [desk, setDesk] = useState("Studio");
   const [identity, showIdentity] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState("");
+  const [recoveryError, setRecoveryError] = useState("");
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const raw = window.location.hash.replace(/^#/, "");
+    const params = new URLSearchParams(raw);
+    const type = params.get("type");
+    const accessToken = params.get("access_token");
+    const err = params.get("error");
+    if (type === "recovery" && accessToken) {
+      setRecoveryToken(accessToken);
+      setRecoveryError("");
+      showIdentity(true);
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    } else if (err && (type === "recovery" || params.has("error_code"))) {
+      setRecoveryError(
+        "This password link has expired or is invalid. Request a new password link below.",
+      );
+      showIdentity(true);
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+  }, []);
   async function change(all = false, assertion?: string) {
     const logout = state !== "guest";
     wait(true);
@@ -102,7 +132,22 @@ export function MemberSession() {
           </button>
         </>
       )}
-      {identity && state === "guest" && <StudioIdentity complete={token => change(false, token)} cancel={() => showIdentity(false)} />}
+      {identity && state === "guest" && (
+        <StudioIdentity
+          complete={(token) => change(false, token)}
+          cancel={() => {
+            setRecoveryToken("");
+            setRecoveryError("");
+            showIdentity(false);
+          }}
+          initialRecoveryToken={recoveryToken}
+          initialError={recoveryError}
+          onRecoveryConsumed={() => {
+            setRecoveryToken("");
+            setRecoveryError("");
+          }}
+        />
+      )}
       {!identity && <button className={unavailable ? "button secondary" : "button"} disabled={busy} aria-busy={busy} onClick={() => change()}>
         {busy ? "Please wait…" : state === "guest"
           ? (unavailable ? "Retry studio sign-in" : "Continue with studio account")
