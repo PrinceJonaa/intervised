@@ -11,6 +11,12 @@ import { Button, Kicker, Missing } from "../ui";
 
 const systems = [
   {
+    name: "SoundCraft",
+    description: "Open-source multitrack recording, MIDI editing and professional mixing.",
+    path: "https://getartcraft.com/apps/soundcraft",
+    action: "Explore SoundCraft",
+  },
+  {
     name: "Service finder",
     description: "Find the right service and scope for your project.",
     path: "/services",
@@ -41,7 +47,11 @@ export default function PublicDestinations() {
             <article className="panel destination-panel" key={tool.path}>
               <h2>{tool.name}</h2>
               <p>{tool.description}</p>
-              <Button to={tool.path}>{tool.action}</Button>
+              {tool.path.startsWith("https://") ? (
+                <a className="button" href={tool.path}>{tool.action}</a>
+              ) : (
+                <Button to={tool.path}>{tool.action}</Button>
+              )}
             </article>
           ))}
         </div>
