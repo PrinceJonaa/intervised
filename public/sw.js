@@ -4,10 +4,10 @@
 // - Preserves explicit byte-range offline playback for freely downloadable /beats/*.mp3 files.
 // - Never caches /api/*, /account, authenticated HTML, payment state, or private media.
 // - Updates strictly via explicit SKIP_WAITING message so active uploads, recordings, or audio stay safe.
-const SHELL_CACHE = "intervised-shell-v1";
+const SHELL_CACHE = "intervised-shell-v2";
 const MP3_STORE = "intervised-free-mp3-v1";
 const SHELL_ASSETS = [
-  "/offline.html",
+  "/offline",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -88,7 +88,7 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).catch(async () => {
-        const hit = await caches.open(SHELL_CACHE).then((c) => c.match("/offline.html"));
+        const hit = await caches.open(SHELL_CACHE).then((c) => c.match("/offline"));
         return (
           hit ||
           new Response("You are offline. Reconnect to reach Intervised.", {
