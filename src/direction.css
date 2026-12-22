@@ -1524,3 +1524,20 @@ dialog:has(.viewer,.station),dialog:has(.viewer,.station) .modal {border-radius:
  .sequence-strip {gap:8px}
  .sequence-strip button {min-height:44px}
 }
+
+/* Mobile layout rhythm: separate controls from the content they navigate. */
+.page .tabs {gap:10px; margin-block: 16px 24px;}
+.page .tabs > :is(a,button) {min-height:44px; box-sizing:border-box;}
+.page .work-section-tabs {margin-block:24px 28px;}
+.member-session-panel {margin-block-end:24px;}
+.member-session-panel > .button {max-width:100%;white-space:normal;text-align:center;}
+.member-session-panel > .button + .button {margin-block-start:12px;}
+.member-session-panel > p {margin-block:0 18px;}
+.member-session-panel > .member-session-notice:empty {margin:0;}
+.member-session-panel + .button {border-radius:100px;}
+@media(max-width:600px){
+ .page .work-section-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;}
+ .page .work-section-tabs > a {display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 8px;}
+ .member-session-panel > .button {width:100%;padding-inline:12px;}
+ .member-session-panel + .button {width:100%;justify-content:center;}
+}

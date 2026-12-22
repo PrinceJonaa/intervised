@@ -55,13 +55,13 @@ export function MemberSession() {
     }
   }
   return (
-    <div className="panel">
+    <div className="panel member-session-panel">
       {state === "guest" && (
         <p>
           Continue with your verified studio account to access your workspace.
         </p>
       )}
-      <p role="status">{notice}</p>
+      <p className="member-session-notice" role="status">{notice}</p>
       {owner && state !== "guest" && !busy ? (
         <Suspense fallback={<p>Opening studio…</p>}>
           <Owner editor={editor} reviewer={state === "reviewer"} />
@@ -93,7 +93,7 @@ export function MemberSession() {
       )}
       <button className="button" disabled={busy} onClick={() => change()}>
         {state === "guest"
-          ? "Continue with studio account"
+          ? (notice ? "Retry studio sign-in" : "Continue with studio account")
           : "Sign out of studio"}
       </button>
     </div>
