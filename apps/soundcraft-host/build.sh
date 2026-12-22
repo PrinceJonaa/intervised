@@ -19,3 +19,17 @@ PY
 for file in LICENSE-APACHE LICENSE-MIT NOTICE ATTRIBUTION.md; do
   curl --fail --location --retry 2 --proto '=https' -o "dist/$file" "https://raw.githubusercontent.com/storytold/soundcraft/v0.21.0/$file"
 done
+
+cat > dist/_headers <<'HEADERS'
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+HEADERS
+python3 - <<'PY'
+from pathlib import Path
+for p in Path('dist').rglob('*'):
+    if p.is_file() and p.stat().st_size > 25*1024*1024:
+        raise ValueError(f'Cloudflare Pages asset exceeds 25 MiB: {p}')
+PY
