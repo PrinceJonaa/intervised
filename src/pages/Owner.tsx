@@ -173,11 +173,11 @@ export default function Owner({
   }
   return (
     <section className="owner-hub">
-      <h2>Studio command center</h2>
+      <div className="private-desk-intro"><h2>Studio command center</h2><p>Coordinate commitments, people, inquiries and delivery from one place.</p></div>
       <Link className="text-link" to="/academy/workspace?view=Projects">
         Academy project desk
       </Link>
-      <div className="tabs">
+      <div className="tabs owner-desk-tabs" aria-label="Owner operations">
         {navigation.map((t) => (
           <button
             key={t}
@@ -193,6 +193,7 @@ export default function Owner({
         Refresh dashboard
       </button>
       <p role="status">{busy ? "Loading…" : note}</p>
+      {!data && !busy && <div className="private-empty"><h3>Dashboard unavailable</h3><p>Refresh to recover the latest verified studio records.</p><button className="button secondary" onClick={() => run("load")}>Retry dashboard</button></div>}
       {data && (
         <>
           {["Inbox", "Projects", "People", "Activity"].includes(tab) && (

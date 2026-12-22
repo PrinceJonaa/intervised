@@ -14,7 +14,7 @@ export default function Academy() {
   return (
     <div className="wrap page">
       <Kicker>Academy</Kicker>
-      <h1>Learn with us</h1>
+      <h1>Learn with us</h1><p className="fine">Practice · Evidence · Feedback · Independent capability</p>
       <p>
         <Link className="text-link" to="/academy/workspace">
           Open Academy workspace

@@ -14,6 +14,7 @@ export function MemberSession() {
   const [busy, wait] = useState(false),
     [notice, say] = useState("");
   const [unavailable, setUnavailable] = useState(false);
+  const [desk, setDesk] = useState("Studio");
   const [identity, showIdentity] = useState(false);
   async function change(all = false, assertion?: string) {
     const logout = state !== "guest";
@@ -35,6 +36,7 @@ export function MemberSession() {
         const result = await call(all ? "revokeSessions" : "logout");
         if (result.signedIn !== false) throw Error();
         set("guest");
+        own(false); edit(false); manage(false); setDesk("Studio");
         say("Studio session ended.");
       } else {
         let current = await call("status");
@@ -71,30 +73,30 @@ export function MemberSession() {
         </p>
       )}
       <p className="member-session-notice" role="status">{busy ? (state === "guest" ? "Checking studio access…" : "Ending studio session…") : notice}</p>
-      {owner && state !== "guest" && !busy ? (
+      {state !== "guest" && !busy && <nav className="private-desk-nav tabs" aria-label="Private workspaces">{[...(owner ? ["Studio"] : []), "My work", "Client", "Academy"].map(name => <button key={name} aria-pressed={(owner ? desk : desk === "Studio" ? "My work" : desk) === name} onClick={() => setDesk(name)}>{name}</button>)}</nav>}
+      {owner && state !== "guest" && !busy && desk === "Studio" ? (
         <Suspense fallback={<p>Opening studio…</p>}>
           <Owner editor={editor} reviewer={state === "reviewer"} />
         </Suspense>
       ) : (
         <>
           {" "}
-          {state === "reviewer" && (
+          {state === "reviewer" && desk === "Academy" && (
             <p>
               <Link className="text-link" to="/account?reviews">
                 Review Academy work
               </Link>
             </p>
           )}
-          {editor && state !== "guest" && !busy && <Editorial />}
-          {manager && state !== "guest" && !busy && <Assignments />}
-          {state !== "guest" && !busy && <Workspace />}
+          {editor && state !== "guest" && !busy && desk === "My work" && <Editorial />}
+          {manager && state !== "guest" && !busy && desk === "My work" && <Assignments />}
+          {state !== "guest" && !busy && (desk === "My work" || (!owner && desk === "Studio")) && <Workspace />}
         </>
       )}
       {state !== "guest" && !busy && (
         <>
-          <Suspense fallback={null}>
-            <Client />
-          </Suspense>
+          {desk === "Client" && <Suspense fallback={<p>Opening client workspace…</p>}><Client /></Suspense>}
+          {desk === "Academy" && <section className="private-desk-intro"><h2>Academy workspace</h2><p>Practice a capability, develop evidence and request feedback. Training does not automatically grant client work.</p><div className="ways"><Link to="/academy/workspace?view=Learn">Learning methods</Link><Link to="/academy/workspace?view=Projects">Practice projects</Link><Link to="/academy">Choose a skill</Link></div></section>}
           <button className="button" onClick={() => change(true)}>
             Sign out all studio sessions
           </button>

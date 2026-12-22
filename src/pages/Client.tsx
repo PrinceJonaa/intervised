@@ -57,11 +57,12 @@ export default function Client() {
   }
   return (
     <section style={{ overflowWrap: "anywhere" }}>
-      <h2>Client workspace</h2>
+      <div className="private-desk-intro"><h2>Client workspace</h2><p>Review shared agreements, delivery updates, files and handoff evidence.</p><p className="fine">Payments and agreement acceptance are currently in sandbox mode.</p></div>
       <button className="button" disabled={busy} onClick={() => load()}>
         Refresh my agreements
       </button>
       <p role="status">{note}</p>
+      {!busy && !items.length && <div className="private-empty"><h3>{note || "Open your agreements"}</h3><p>Refresh to retrieve agreements shared with your verified account.</p></div>}
       {items.map((d) => (
         <article key={d.receipt} className="rule">
           <small>

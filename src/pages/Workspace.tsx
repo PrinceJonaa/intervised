@@ -59,7 +59,7 @@ export function Workspace() {
   const visible = items.filter((i) => i.kind === tab);
   return (
     <section style={{ overflowWrap: "anywhere" }}>
-      <h2>My workspace</h2>
+      <div className="private-desk-intro"><h2>My workspace</h2><p>Find your assigned work, project commitments and evidence of capabilities.</p></div>
       <p>
         <Link className="text-link" to="/academy/workspace">
           Academy projects and private Lab
@@ -87,7 +87,7 @@ export function Workspace() {
         {busy ? (
           <p>Updating workspace…</p>
         ) : error ? (
-          <p>Couldn’t confirm your workspace. Refresh or sign in again.</p>
+          <div role="status"><p>Couldn’t confirm your workspace. Refresh or sign in again.</p><button className="button secondary" onClick={() => refresh()}>Retry workspace</button></div>
         ) : tab === "Media" ? (
           <>
             <Clips />
@@ -120,7 +120,7 @@ export function Workspace() {
             </article>
           ))
         ) : (
-          <p>No {tab.toLowerCase()} yet.</p>
+          <div className="private-empty"><h3>No {tab.toLowerCase()} yet</h3><p>{tab === "Assignments" ? "Assigned work will appear here when your studio lead shares it." : tab === "Projects" ? "Projects appear when you are assigned as a lead." : "Recorded evidence will appear here when available."}</p></div>
         )}
       </div>
       <p>
