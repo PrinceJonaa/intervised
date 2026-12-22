@@ -1,0 +1,2 @@
+# SC01 — SoundCraft independent host
+Pinned official v0.21.0 web archive; SHA-256 verified before extraction. Separate Vercel project rooted here, no GitHub Actions. Preserve upstream MIT/Apache notices and attribution. No private Intervised API credentials or session sharing. Validate asset paths, WASM loading, audio, microphone permissions and browser compatibility before linking the live host. Upstream: https://github.com/storytold/soundcraft
