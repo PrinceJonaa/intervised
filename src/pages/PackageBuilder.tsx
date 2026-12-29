@@ -104,6 +104,60 @@ export default function PackageBuilder() {
     setRefresh(value => value + 1);
   }
 
+  type Hold = { id: string; hold_expires: number; start_utc?: string };
+  const [hold, setHold] = useState<Hold | null>(null);
+  const [holdEnabled, setHoldEnabled] = useState(false);
+  const [holdBusy, setHoldBusy] = useState(false);
+  const [holdError, setHoldError] = useState("");
+  const [clockOffset, setClockOffset] = useState(0);
+  const [clock, setClock] = useState(Date.now());
+  async function sessionAction(input: Record<string, unknown>) {
+    const res = await fetch("/api/session", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(input),cache:"no-store"});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Reservation unavailable.");
+    return data;
+  }
+  useEffect(() => {
+    let active = true;
+    void sessionAction({action:"e11ClientHoldStatus"}).then(data => {
+      if (!active) return;
+      setHoldEnabled(data.enabled === true);
+      if (typeof data.serverTime === "number") setClockOffset(data.serverTime * 1000 - Date.now());
+      setHold(data.booking || null);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!hold) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hold]);
+  const remaining = hold ? Math.max(0, Math.ceil((hold.hold_expires * 1000 - clock - clockOffset) / 1000)) : 0;
+  useEffect(() => {
+    if (hold && remaining === 0) { setHold(null); setRefresh(v => v + 1); }
+  }, [hold, remaining]);
+  const instantSlug = !useBundle && selected.length === 1 && selected[0].startsWith("recording-") && !quote.quoteOnly && !quote.hasDraftItems ? selected[0] : null;
+  async function reserve() {
+    if (!chosenSlot || !instantSlug || holdBusy || hold) return;
+    setHoldBusy(true); setHoldError("");
+    try {
+      const data = await sessionAction({action:"e11ClientHold",serviceSlug:instantSlug,startUtc:chosenSlot.startUtc});
+      setClock(Date.now());
+      setHold({...data.booking,start_utc:data.startUtc});
+      setRefresh(v => v + 1);
+    } catch (e) { setHoldError(e instanceof Error ? e.message : "Reservation unavailable."); }
+    finally { setHoldBusy(false); }
+  }
+  async function release() {
+    if (!hold || holdBusy) return;
+    setHoldBusy(true); setHoldError("");
+    try {
+      await sessionAction({action:"e11ClientReleaseHold",id:hold.id});
+      setHold(null); setRefresh(v => v + 1);
+    } catch (e) { setHoldError(e instanceof Error ? e.message : "Unable to release reservation."); }
+    finally { setHoldBusy(false); }
+  }
+
   function toggle(slug: string) {
     setChosenSlot(null);
     setSelected((prev) =>
@@ -333,6 +387,15 @@ export default function PackageBuilder() {
             Remaining balance due timing and cancellation/refund policies are
             confirmed per written agreement before work begins.
           </p>
+          {hold && <section className="rule" aria-label="Active reservation">
+            <h3>Temporary reservation</h3>
+            <p>{hold.start_utc ? new Date(hold.start_utc).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}) + " ET" : ""}</p>
+            <p>Time remaining: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2,"0")}</p>
+            <p className="fine">Not confirmed. Payment checkout is not yet available.</p>
+            <button type="button" className="button secondary" disabled={holdBusy} onClick={() => void release()}>Release reservation</button>
+          </section>}
+          {holdEnabled && !hold && instantSlug && chosenSlot && <button type="button" className="button" disabled={holdBusy} onClick={() => void reserve()}>{holdBusy ? "Reserving…" : "Hold this time for 15 minutes"}</button>}
+          {holdError && <p role="alert">{holdError}</p>}
           <Link className="button" to={"/contact?topic=" + requestTopic}>
             {chosenSlot ? "Request selected session" : "Request this scope"}
           </Link>
