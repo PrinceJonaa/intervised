@@ -51,6 +51,7 @@ export default function Services() {
                 {s.timing}
               </span>
             </div>
+            {s.model === "session" && <Button to="/booking">Browse studio openings</Button>}
             <Button to={"/request/" + s.slug}>
               {s.model === "session" ? "Request a session" : "Request service"}
             </Button>
@@ -120,11 +121,18 @@ export default function Services() {
             Choose a service to see what’s included and request a quote.
           </p>
           <p>
+            <Link className="text-link" to="/booking">
+              Choose a recording session and time <ArrowRight aria-hidden="true" />
+            </Link>
+          </p><p>
             <Link className="text-link" to="/packages">
               Build a package estimate &amp; check ET availability <ArrowRight />
             </Link>
           </p>
         </>
+      )}
+      {division === "Audio" && (
+        <p><Link className="text-link" to="/booking">Choose a recording time <ArrowRight aria-hidden="true" /></Link></p>
       )}
       {division && (
         <h2 className="division-list" id="offerings" tabIndex={-1}>
