@@ -2,6 +2,7 @@ import { hasPictogram } from "../src/editorialText.ts";
 import { academy } from "./academy.ts";
 import {
   e11ClientPortal,
+  e11ClientHold,
   e11Owner,
   publicAvailability,
   publicCatalog,
@@ -26,6 +27,7 @@ type Statement = {
   first(): Promise<Record<string, unknown> | null>;
 };
 export type Env = {
+  E11_SELF_SERVICE_HOLDS?: string;
   AUTH_REF?: string;
   AUTH_PUBLISHABLE?: string;
   SQUARE_WEBHOOK_URL?: string;
@@ -125,6 +127,7 @@ async function studioSession(req: Request, env: Env) {
   const digest = old ? await hash(old) : "";
   if (input && action === "academy") return academy(env, digest, input);
   if (input && action === "e11") return e11Owner(env, digest, input);
+  if (input && action === "e11ClientHold") return e11ClientHold(env, digest, input);
   if (input && action === "e11Client") return e11ClientPortal(env, digest);
   if (input && action === "push") return pushAction(env, digest, input);
   const cookie = (token: string, seconds: number) => {
