@@ -231,6 +231,21 @@ export async function e11ClientHold(env: Env, digest: string, input: Record<stri
   return reply(200, { booking:saved, startUtc:start, endUtc:slot.endUtc });
 }
 
+// Release only the caller's own unpaid, active hold. Never cancel a confirmed booking.
+export async function e11ClientReleaseHold(env: Env, digest: string, input: Record<string, unknown>) {
+  const id = str(input.id, 6, 64);
+  if (!id) return reply(400, { error: "Invalid reservation." });
+  const saved = await env.DB.prepare(
+    `UPDATE e11_bookings SET status='cancelled',hold_expires=NULL,version=version+1
+    WHERE id=? AND status='hold' AND hold_expires>unixepoch()
+    AND client_id IN (SELECT c.id FROM e11_clients c JOIN member_sessions s ON s.principal=c.principal
+    JOIN studio_members m ON m.principal=c.principal WHERE s.digest=? AND s.expires>unixepoch()
+    AND m.active=1 AND c.merged_into IS NULL)
+    RETURNING id,status`
+  ).bind(id,digest).first();
+  return saved ? reply(200,{booking:saved}) : reply(409,{error:"Reservation expired or unavailable."});
+}
+
 // Client-scoped read: ONLY the signed-in client principal's own records.
 export async function e11ClientPortal(env: Env, digest: string) {
   const memberRow = await env.DB.prepare(
