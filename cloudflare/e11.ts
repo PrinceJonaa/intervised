@@ -246,6 +246,20 @@ export async function e11ClientReleaseHold(env: Env, digest: string, input: Reco
   return saved ? reply(200,{booking:saved}) : reply(409,{error:"Reservation expired or unavailable."});
 }
 
+// Recover an active hold after refresh without exposing another client's records.
+export async function e11ClientHoldStatus(env: Env, digest: string) {
+  const row = await env.DB.prepare(
+    `SELECT b.id,b.service_slug,b.start_utc,b.end_utc,b.hold_expires,b.status
+    FROM e11_bookings b JOIN e11_clients c ON c.id=b.client_id
+    JOIN member_sessions s ON s.principal=c.principal
+    JOIN studio_members m ON m.principal=c.principal
+    WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND c.merged_into IS NULL
+    AND b.kind='instant' AND b.status='hold' AND b.hold_expires>unixepoch()
+    ORDER BY b.hold_expires DESC LIMIT 1`
+  ).bind(digest).first();
+  return reply(200,{enabled:env.E11_SELF_SERVICE_HOLDS==="true",booking:row,serverTime:Math.floor(Date.now()/1000)});
+}
+
 // Client-scoped read: ONLY the signed-in client principal's own records.
 export async function e11ClientPortal(env: Env, digest: string) {
   const memberRow = await env.DB.prepare(
