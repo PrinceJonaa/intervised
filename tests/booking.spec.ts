@@ -32,13 +32,16 @@ for (const width of [320, 390, 1440]) {
     await page.goto("/booking");
     await expect(page.getByRole("heading", { name: /Make room for your sound/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Recording session \(2 hours\)/ })).toHaveAttribute("aria-pressed", "true");
+    await page.screenshot({ path: `test-results/ced-booking-${width}-01-service.png`, fullPage: true });
     await page.getByRole("button", { name: "Find a time" }).click();
     await expect(page.getByRole("heading", { name: "Your next session starts here." })).toBeVisible();
+    await page.screenshot({ path: `test-results/ced-booking-${width}-02-times.png`, fullPage: true });
     await page.locator(".ced-booking-times button:not([disabled])").first().click();
     await page.getByRole("button", { name: "Continue with this time" }).click();
     await page.getByLabel("Your name").fill("Example Client");
     await page.getByLabel("Email address").fill("example@example.com");
     await page.getByLabel(/What are you working on/).fill("One demo vocal.");
+    await page.screenshot({ path: `test-results/ced-booking-${width}-03-details.png`, fullPage: true });
     await page.getByRole("button", { name: "Change date or time" }).click();
     await expect(page.locator(".ced-booking-times button[aria-pressed=true]")).toHaveCount(1);
     await page.getByRole("button", { name: "Continue with this time" }).click();
@@ -48,6 +51,7 @@ for (const width of [320, 390, 1440]) {
     await page.getByRole("button", { name: "Send booking request" }).click();
     await expect(page.getByRole("heading", { name: "Your request is in." })).toBeVisible();
     await expect(page.getByText("IV-123456789ABC")).toBeVisible();
+    await page.screenshot({ path: `test-results/ced-booking-${width}-04-receipt.png`, fullPage: true });
     expect(requests[0]?.details).toContain("not a confirmed appointment");
     expect(requests[0]?.details).toContain("50% deposit");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
