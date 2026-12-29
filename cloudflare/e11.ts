@@ -260,6 +260,32 @@ export async function e11ClientHoldStatus(env: Env, digest: string) {
   return reply(200,{enabled:env.E11_SELF_SERVICE_HOLDS==="true",booking:row,serverTime:Math.floor(Date.now()/1000)});
 }
 
+// Checkout preview: authoritative published pricing, no payment creation.
+export async function e11ClientCheckoutPreview(env: Env, digest: string, input: Record<string, unknown>) {
+  const id = str(input.id, 6, 64);
+  if (!id) return reply(400,{error:"Invalid reservation."});
+  const row = await env.DB.prepare(
+    `SELECT b.id,b.service_slug,b.start_utc,b.end_utc,b.hold_expires
+    FROM e11_bookings b JOIN e11_clients c ON c.id=b.client_id
+    JOIN member_sessions s ON s.principal=c.principal
+    JOIN studio_members m ON m.principal=c.principal
+    WHERE b.id=? AND s.digest=? AND s.expires>unixepoch() AND m.active=1
+    AND c.merged_into IS NULL AND b.kind='instant' AND b.status='hold' AND b.hold_expires>unixepoch()`
+  ).bind(id,digest).first();
+  if (!row) return reply(409,{error:"Reservation expired or unavailable."});
+  const [result] = await env.DB.batch([env.DB.prepare("SELECT * FROM e11_catalog_head WHERE slug=?").bind(String(row.service_slug))]);
+  const item = result.results.length ? rowToCatalog(result.results[0]) : INITIAL_E11_CATALOG.find(c=>c.slug===row.service_slug);
+  if (!item || item.state!=="published" || item.quoteOnly || !item.resources.includes("studio-a") ||
+      Date.parse(String(row.end_utc))-Date.parse(String(row.start_utc))!==item.durationMin*60000)
+    return reply(409,{error:"Service changed. Release the hold and choose again."});
+  const schedule: PaymentSchedule = input.schedule==="full_100"?"full_100":"deposit_50";
+  if (!item.depositOptions.includes(schedule==="full_100"?100:50)) return reply(400,{error:"Payment schedule unavailable."});
+  const quote = calculateQuote({catalog:[item],selectedSlugs:[item.slug],bundleSlug:null,schedule,merchantAfterpayEligible:false});
+  if (!Number.isSafeInteger(quote.depositCents)||quote.depositCents<=0||quote.quoteOnly||quote.hasDraftItems)
+    return reply(409,{error:"This reservation requires a custom quote."});
+  return reply(200,{bookingId:id,currency:"USD",schedule,totalCents:quote.totalCents,dueCents:quote.depositCents,balanceCents:quote.balanceDueCents,holdExpires:row.hold_expires,checkoutEnabled:false});
+}
+
 // Client-scoped read: ONLY the signed-in client principal's own records.
 export async function e11ClientPortal(env: Env, digest: string) {
   const memberRow = await env.DB.prepare(
