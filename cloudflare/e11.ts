@@ -196,6 +196,41 @@ export async function publicQuote(env: Env, body: Record<string, unknown> | null
   return reply(200, calc);
 }
 
+// Authenticated checkout hold; never confirms payment or a booking.
+export async function e11ClientHold(env: Env, digest: string, input: Record<string, unknown>) {
+  if (env.E11_SELF_SERVICE_HOLDS !== "true") return reply(503, { error: "Online reservations are not enabled yet." });
+  const client = await env.DB.prepare(
+    "SELECT c.id, c.principal FROM e11_clients c JOIN member_sessions s ON s.principal=c.principal JOIN studio_members m ON m.principal=c.principal WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND c.merged_into IS NULL ORDER BY c.id LIMIT 1"
+  ).bind(digest).first();
+  if (!client) return reply(403, { error: "Sign in with a linked client account." });
+  const slug = str(input.serviceSlug, 2, 80);
+  const start = input.startUtc;
+  if (!slug || !isIsoUtc(start)) return reply(400, { error: "Choose a service and time." });
+  const item = (await loadCatalog(env, false)).find(c => c.slug === slug);
+  if (!item || item.quoteOnly || !item.resources.includes("studio-a") || item.durationMin < 30 || item.durationMin > 480)
+    return reply(400, { error: "This service requires an inquiry." });
+  const now = Date.now();
+  if (Date.parse(start) < now + 48 * 3600000 || Date.parse(start) > now + 30 * 86400000)
+    return reply(400, { error: "Choose a time between 48 hours and 30 days ahead." });
+  const dateYmd = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(start));
+  const slot = buildDailySlots({dateYmd,durationMin:item.durationMin,bufferMin:item.bufferMin,busy:[]}).find(s => s.startUtc === start);
+  if (!slot) return reply(400, { error: "Choose a listed studio time." });
+  const id = "bk_" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+  const expires = Math.floor(now / 1000) + HOLD_TTL_SECONDS;
+  const saved = await env.DB.prepare(
+    `INSERT INTO e11_bookings(id,client_id,service_slug,resource,kind,title,start_utc,end_utc,buffer_min,status,hold_expires,policy_note,version,actor)
+    SELECT ?,?,?, 'studio-a','instant',?,?,?,?,'hold',?,'Pending verified payment',1,?
+    WHERE NOT EXISTS (SELECT 1 FROM e11_bookings x WHERE
+      (x.status='hold' AND x.hold_expires>unixepoch() AND x.client_id IN (SELECT id FROM e11_clients WHERE principal=?))
+      OR (x.resource='studio-a' AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status='hold' AND x.hold_expires>unixepoch()))
+      AND datetime(x.start_utc)<datetime(?, '+' || max(x.buffer_min,?) || ' minutes')
+      AND datetime(?)<datetime(x.end_utc,'+' || max(x.buffer_min,?) || ' minutes')))
+    RETURNING id,status,hold_expires`
+  ).bind(id,String(client.id),slug,item.name,start,slot.endUtc,item.bufferMin,expires,String(client.principal),String(client.principal),slot.endUtc,item.bufferMin,start,item.bufferMin).first();
+  if (!saved) return reply(409, { error: "Time unavailable or you already have an active hold." });
+  return reply(200, { booking:saved, startUtc:start, endUtc:slot.endUtc });
+}
+
 // Client-scoped read: ONLY the signed-in client principal's own records.
 export async function e11ClientPortal(env: Env, digest: string) {
   const memberRow = await env.DB.prepare(
