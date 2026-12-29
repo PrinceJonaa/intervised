@@ -79,6 +79,7 @@ export default function PackageBuilder() {
     return 120;
   }, [selected, useBundle]);
 
+  const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setSlots([]);
@@ -86,30 +87,25 @@ export default function PackageBuilder() {
     setSlotsState("loading");
     void fetch(`/api/availability?resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`, { cache: "no-store", signal: controller.signal })
       .then(res => { if (!res.ok) throw Error(); return res.json(); })
-      .then(data => { if (!controller.signal.aborted) { setSlots(Array.isArray(data.slots) ? data.slots : []); setSlotsState("idle"); } })
+      .then(data => {
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data.slots)) throw Error();
+        setSlots(data.slots);
+        setSlotsState("idle");
+      })
       .catch(() => { if (!controller.signal.aborted) setSlotsState("error"); });
     return () => controller.abort();
-  }, [date, durationMin]);
+  }, [date, durationMin, refresh]);
 
-  async function checkAvailability() {
+  function checkAvailability() {
     setChosenSlot(null);
+    setSlots([]);
     setSlotsState("loading");
-    try {
-      const res = await fetch(
-        `/api/availability?resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`,
-        { cache: "no-store" },
-      );
-      if (!res.ok) throw Error();
-      const data = await res.json();
-      setSlots(Array.isArray(data.slots) ? data.slots : []);
-      setSlotsState("idle");
-    } catch {
-      setSlots([]);
-      setSlotsState("error");
-    }
+    setRefresh(value => value + 1);
   }
 
   function toggle(slug: string) {
+    setChosenSlot(null);
     setSelected((prev) =>
       prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
     );
@@ -143,7 +139,7 @@ export default function PackageBuilder() {
               <input
                 type="checkbox"
                 checked={useBundle}
-                onChange={(e) => setUseBundle(e.target.checked)}
+                onChange={(e) => { setChosenSlot(null); setUseBundle(e.target.checked); }}
               />
               <span>
                 <strong>Complete song package (with beat) — {money(10000)}</strong>
@@ -224,7 +220,7 @@ export default function PackageBuilder() {
                   type="date"
                   min={todayYmdNy()}
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => { setChosenSlot(null); setSlots([]); setDate(e.target.value); }}
                 />
               </label>
               <button
