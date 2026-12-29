@@ -22,9 +22,9 @@ for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await mockBooking(page);
-    let request: Record<string, unknown> | null = null;
+    const requests: Record<string, unknown>[] = [];
     await page.route("**/api/intake", async (route) => {
-      request = route.request().postDataJSON();
+      requests.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json",
         body: JSON.stringify({ receipt: "IV-123456789ABC" }) });
     });
@@ -48,7 +48,7 @@ for (const width of [320, 390, 1440]) {
     await page.getByRole("button", { name: "Send booking request" }).click();
     await expect(page.getByRole("heading", { name: "Your request is in." })).toBeVisible();
     await expect(page.getByText("IV-123456789ABC")).toBeVisible();
-    expect(request?.details).toContain("not a confirmed appointment");
+    expect(requests[0]?.details).toContain("not a confirmed appointment");
     expect(request?.details).toContain("50% deposit");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
