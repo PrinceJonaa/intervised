@@ -167,10 +167,13 @@ export async function publicAvailability(req: Request, env: Env) {
       bufferMin: Number(r.buffer_min ?? 15),
     }));
   } catch {
-    busy = [];
+    return reply(503, { error: "Availability is temporarily unavailable. Please try again." });
   }
-  const slots = buildDailySlots({ dateYmd, durationMin, bufferMin, busy });
-  return publicReply(200, { resource, date: dateYmd, timezone: "America/New_York", durationMin, slots });
+  const slots = buildDailySlots({ dateYmd, durationMin, bufferMin, busy }).map(slot => ({
+    ...slot,
+    available: slot.available && Date.parse(slot.startUtc) > Date.now(),
+  }));
+  return reply(200, { resource, date: dateYmd, timezone: "America/New_York", durationMin, slots });
 }
 
 // Public stateless server-side quote calculation (no DB writes, no charges).
