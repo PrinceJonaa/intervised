@@ -30,6 +30,7 @@ export default function PackageBuilder() {
   const [schedule, setSchedule] = useState<PaymentSchedule>("deposit_50");
   const [includeDraftAddons, setIncludeDraftAddons] = useState(false);
   const [date, setDate] = useState(() => todayYmdNy());
+  const [chosenSlot, setChosenSlot] = useState<SlotWindow | null>(null);
   const [slots, setSlots] = useState<SlotWindow[]>([]);
   const [slotsState, setSlotsState] = useState<"idle" | "loading" | "error">("idle");
 
@@ -78,7 +79,20 @@ export default function PackageBuilder() {
     return 120;
   }, [selected, useBundle]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setSlots([]);
+    setChosenSlot(null);
+    setSlotsState("loading");
+    void fetch(`/api/availability?resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`, { cache: "no-store", signal: controller.signal })
+      .then(res => { if (!res.ok) throw Error(); return res.json(); })
+      .then(data => { if (!controller.signal.aborted) { setSlots(Array.isArray(data.slots) ? data.slots : []); setSlotsState("idle"); } })
+      .catch(() => { if (!controller.signal.aborted) setSlotsState("error"); });
+    return () => controller.abort();
+  }, [date, durationMin]);
+
   async function checkAvailability() {
+    setChosenSlot(null);
     setSlotsState("loading");
     try {
       const res = await fetch(
@@ -105,6 +119,7 @@ export default function PackageBuilder() {
     [
       "Package estimate",
       quote.bundleApplied ? "Complete song package ($100)" : selected.join(", "),
+      ...(chosenSlot ? ["Preferred session: " + chosenSlot.labelNy + " ET (" + chosenSlot.startUtc + ")"] : []),
       "Schedule: " + (schedule === "full_100" ? "100% payment" : "50% deposit"),
       quote.quoteOnly ? "Quote-only scope included" : "Est. " + money(quote.totalCents),
     ].join(" · "),
@@ -207,6 +222,7 @@ export default function PackageBuilder() {
                 Date
                 <input
                   type="date"
+                  min={todayYmdNy()}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                 />
@@ -230,8 +246,8 @@ export default function PackageBuilder() {
               <ul className="e11-slot-grid" aria-label="Studio slots in Eastern Time">
                 {slots.map((slot) => (
                   <li key={slot.startUtc} data-open={slot.available ? "true" : "false"}>
-                    <span>{slot.labelNy}</span>
-                    <small>{slot.available ? "Open" : "Unavailable"}</small>
+                    <button type="button" className="button secondary" disabled={!slot.available || slotsState === "loading"} aria-pressed={chosenSlot?.startUtc === slot.startUtc} onClick={() => setChosenSlot(slot)}>{slot.labelNy}</button>
+                    <small>{!slot.available ? "Unavailable" : chosenSlot?.startUtc === slot.startUtc ? "Selected — not reserved" : "Open"}</small>
                   </li>
                 ))}
               </ul>
@@ -322,7 +338,7 @@ export default function PackageBuilder() {
             confirmed per written agreement before work begins.
           </p>
           <Link className="button" to={"/contact?topic=" + requestTopic}>
-            Request this scope
+            {chosenSlot ? "Request selected session" : "Request this scope"}
           </Link>
         </aside>
       </div>
