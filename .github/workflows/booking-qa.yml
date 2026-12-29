@@ -1,0 +1,51 @@
+name: Booking Experience QA
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/pages/Booking.tsx"
+      - "src/booking.css"
+      - "src/App.tsx"
+      - "src/metadata.ts"
+      - "src/pages/Services.tsx"
+      - "tests/booking.spec.ts"
+      - ".github/workflows/booking-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  booking-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build Worker fixture
+        run: npm run worker:build
+      - name: Build production frontend
+        run: npm run build
+      - name: Run CED booking journey tests
+        run: npx playwright test tests/booking.spec.ts --reporter=list
+      - name: Upload booking screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ced-booking-visual-review
+          path: |
+            test-results/ced-booking-*.png
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7
