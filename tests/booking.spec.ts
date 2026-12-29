@@ -49,7 +49,7 @@ for (const width of [320, 390, 1440]) {
     await expect(page.getByRole("heading", { name: "Your request is in." })).toBeVisible();
     await expect(page.getByText("IV-123456789ABC")).toBeVisible();
     expect(requests[0]?.details).toContain("not a confirmed appointment");
-    expect(request?.details).toContain("50% deposit");
+    expect(requests[0]?.details).toContain("50% deposit");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
 }
