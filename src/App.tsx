@@ -405,7 +405,7 @@ function InstalledHomeStrip() {
           </Link>
         </div>
         <div className="pwa-home-grid">
-          <Link className="pwa-home-card" to="/packages">
+          <Link className="pwa-home-card" to="/booking">
             <strong>Book a session</strong>
             <span>Recording, mixing &amp; visuals</span>
           </Link>
