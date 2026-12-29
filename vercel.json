@@ -29,11 +29,6 @@
       "permanent": true
     },
     {
-      "source": "/booking/:path*",
-      "destination": "/packages",
-      "permanent": false
-    },
-    {
       "source": "/team",
       "destination": "/about",
       "permanent": true
