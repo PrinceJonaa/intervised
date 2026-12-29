@@ -30,8 +30,8 @@
     },
     {
       "source": "/booking/:path*",
-      "destination": "/services",
-      "permanent": true
+      "destination": "/packages",
+      "permanent": false
     },
     {
       "source": "/team",
