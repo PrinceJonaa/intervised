@@ -3,6 +3,7 @@ import { academy } from "./academy.ts";
 import {
   e11ClientPortal,
   e11ClientHold,
+  e11ClientReleaseHold,
   e11Owner,
   publicAvailability,
   publicCatalog,
@@ -127,6 +128,7 @@ async function studioSession(req: Request, env: Env) {
   const digest = old ? await hash(old) : "";
   if (input && action === "academy") return academy(env, digest, input);
   if (input && action === "e11") return e11Owner(env, digest, input);
+  if (input && action === "e11ClientReleaseHold") return e11ClientReleaseHold(env, digest, input);
   if (input && action === "e11ClientHold") return e11ClientHold(env, digest, input);
   if (input && action === "e11Client") return e11ClientPortal(env, digest);
   if (input && action === "push") return pushAction(env, digest, input);
