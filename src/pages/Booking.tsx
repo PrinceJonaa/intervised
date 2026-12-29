@@ -39,6 +39,7 @@ export default function Booking() {
   const [slots, setSlots] = useState<SlotWindow[]>([]);
   const [availability, setAvailability] = useState<"idle" | "loading" | "error">("idle");
   const [refresh, setRefresh] = useState(0);
+  const [hasOpenedCalendar, setHasOpenedCalendar] = useState(false);
   const [schedule, setSchedule] = useState<PaymentSchedule>("deposit_50");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -88,8 +89,10 @@ export default function Booking() {
     [catalog, service, schedule],
   );
 
+  useEffect(() => { if (stage === 2) setHasOpenedCalendar(true); }, [stage]);
+
   useEffect(() => {
-    if (stage !== 2 || !service) return;
+    if (!hasOpenedCalendar || !service) return;
     const controller = new AbortController();
     setAvailability("loading");
     setSlots([]);
@@ -111,7 +114,7 @@ export default function Booking() {
       if (!controller.signal.aborted) setAvailability("error");
     });
     return () => controller.abort();
-  }, [stage, date, service?.slug, service?.durationMin, refresh]);
+  }, [hasOpenedCalendar, date, service?.slug, service?.durationMin, refresh]);
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -121,6 +124,7 @@ export default function Booking() {
     if (slug === serviceSlug) return;
     // CED 08: service/duration invalidates slots and quotes, not contact details.
     setServiceSlug(slug);
+    setHasOpenedCalendar(false);
     setSlot(null);
     setSlots([]);
     setError("");
@@ -234,7 +238,7 @@ export default function Booking() {
                 {services.map((item) => (
                   <button type="button" key={item.slug} onClick={() => changeService(item.slug)}
                     aria-pressed={service?.slug === item.slug} className="ced-booking-service">
-                    <span className="ced-booking-service-mark" aria-hidden="true">{service?.slug === item.slug ? "●" : "○"}</span>
+                    <span className="ced-booking-service-mark" aria-hidden="true" />
                     <span><strong>{item.name}</strong><small>{item.summary}</small></span>
                     <span className="ced-booking-price">{money(item.priceCents)}</span>
                   </button>
@@ -250,12 +254,13 @@ export default function Booking() {
               <h2 id="ced-time-heading">Your next session starts here.</h2>
               <p><Clock3 size={16} aria-hidden="true" /> {service?.durationMin} minutes of recording. Times are shown in Eastern Time.</p>
               <label className="ced-booking-date">Choose a date
-                <input type="date" min={nyDay(0)} value={date} onChange={(event) => setDate(event.target.value)} required />
+                <input type="date" min={nyDay(0)} value={date} onChange={(event) => { setSlot(null); setSlots([]); setAvailability("loading"); setDate(event.target.value); }} required />
               </label>
               <div className="ced-booking-times-head">
                 <strong>Openings</strong>
                 <button type="button" onClick={() => setRefresh((count) => count + 1)}>Refresh availability</button>
               </div>
+              {error && <p className="ced-booking-alert" role="alert">{error}</p>}
               {availability === "loading" && <p role="status">Checking current openings…</p>}
               {availability === "error" && (
                 <div className="ced-booking-alert" role="alert">
