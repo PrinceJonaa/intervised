@@ -117,8 +117,8 @@ test("public systems launch actual tools, access stays honest", async ({
   page,
 }) => {
   await page.goto("/systems");
-  await page.getByRole("link", { name: "Launch instrument" }).click();
-  await expect(page.getByRole("button", { name: "Kick 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Mix audio" }).click();
+  await expect(page.getByRole("link", { name: "Launch SoundCraft" })).toHaveAttribute("href", "https://intervised-soundcraft.pages.dev");
   await page.goto("/account");
   await expect(
     page.getByText(/Continue with studio account/),

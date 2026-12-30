@@ -12,7 +12,7 @@ test("Public Lab routes a DSP problem without loading private data", async ({
   await page.goto("/lab");
   await page.getByRole("searchbox").fill("audio noise");
   await page.getByText("Hear filtered").click();
-  await expect(page.getByText("85 Hz high-pass applied")).toBeVisible();
+  await expect(page.getByText("Playing filtered tones")).toBeVisible();
   await page.getByText("Pair with Dynamic compression").click();
   await expect(
     page.getByRole("heading", { name: "Dynamic compression" }),

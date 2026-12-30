@@ -10,6 +10,7 @@ import "./direction.css";
 import "./pwa-adm.css";
 import "./booking.css";
 import "./pages/filter-bench.css";
+import "./pages/study.css";
 
 const root = document.getElementById("root")!;
 const app = (

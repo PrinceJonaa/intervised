@@ -1,6 +1,7 @@
 import { useRadio, TrackWave } from "../Radio";
 import { Play, Pause } from "lucide-react";
-import { RhythmCard, Studio, Guide } from "./RhythmCut";
+import Systems from "./Systems";
+import { Studio, Guide } from "./RhythmCut";
 import { MemberSession } from "./MemberSession";
 import { Reviewer } from "../Reviewer";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -8,21 +9,6 @@ import { ArrowUpRight } from "lucide-react";
 import { Gallery } from "../Photos";
 import { packs, productPath, facets, matches } from "../beat-pack";
 import { Button, Kicker, Missing } from "../ui";
-
-const systems = [
-  {
-    name: "SoundCraft",
-    description: "Open-source multitrack recording, MIDI editing and professional mixing.",
-    path: "https://intervised-soundcraft.pages.dev",
-    action: "Launch SoundCraft",
-  },
-  {
-    name: "Service finder",
-    description: "Find the right service and scope for your project.",
-    path: "/services",
-    action: "Find a service",
-  },
-];
 
 export default function PublicDestinations() {
   const { pathname, search } = useLocation();
@@ -36,28 +22,7 @@ export default function PublicDestinations() {
     return <Releases />;
   if (pathname === "/systems/rhythm-cut") return <Guide />;
   if (pathname === "/systems/rhythm-cut/workspace") return <Studio />;
-  if (pathname === "/systems")
-    return (
-      <div className="wrap page">
-        <Kicker>Intervised / Systems</Kicker>
-        <h1>Systems</h1>
-        <RhythmCard />
-        <div className="destination-grid">
-          {systems.map((tool) => (
-            <article className="panel destination-panel" key={tool.path}>
-              <h2>{tool.name}</h2>
-              <p>{tool.description}</p>
-              {tool.path.startsWith("https://") ? (
-                <a className="button" href={tool.path}>{tool.action}</a>
-              ) : (
-                <Button to={tool.path}>{tool.action}</Button>
-              )}
-            </article>
-          ))}
-        </div>
-        <section className="rule"><h2>Continue your work</h2><nav className="division-paths" aria-label="Related workspaces"><Link to="/account"><strong>Private workspace</strong><span>Access shared work and commitments.</span></Link><Link to="/academy"><strong>Academy</strong><span>Develop practical capability.</span></Link><Link to="/lab"><strong>Lab</strong><span>Explore methods and experiments.</span></Link></nav></section>
-      </div>
-    );
+  if (pathname === "/systems") return <Systems />;
   if (pathname === "/account" && new URLSearchParams(search).has("reviews"))
     return <Reviewer />;
   if (pathname === "/account")
