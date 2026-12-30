@@ -62,6 +62,8 @@ export function Operations() {
     live?: boolean;
     afterpayLive: boolean;
   } | null>(null);
+  const [scheduleFinance, setScheduleFinance] = useState(false);
+  const [checkoutInfo, setCheckoutInfo] = useState<Record<string,unknown> | null>(null);
   const [bookings, setBookings] = useState<Record<string, unknown>[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [clients, setClients] = useState<Record<string, unknown>[]>([]);
@@ -87,6 +89,7 @@ export function Operations() {
       } else if (target === "Schedule") {
         const res = await e11Call("bookingsList");
         setBookings(res.bookings ?? []);
+        setScheduleFinance(res.financeAccess === true);
       } else if (target === "Catalog") {
         const res = await e11Call("catalogList");
         setCatalog(res.items ?? []);
@@ -144,6 +147,32 @@ export function Operations() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function inspectCheckout(b: Record<string,unknown>, operation: string) {
+    if (!online || busy) return;
+    setBusy(true); setNote(""); setCheckoutInfo(null);
+    try {
+      const result = await e11Call(operation,{id:b.id});
+      await loadSection("Schedule");
+      setCheckoutInfo(result.checkout);
+    } catch (e) { setNote(e instanceof Error ? e.message : "Square status unavailable."); }
+    finally { setBusy(false); }
+  }
+  function paymentControls(b: Record<string,unknown>) {
+    if (!b.payment_state && !(b.status === "hold" && b.hold_expires === null)) return null;
+    return <div className="rule">
+      <p>Square checkout: <strong>{String(b.payment_state || "pending")}</strong>
+        {Number(b.payment_refund_review) > 0 && " — refund requires review"}</p>
+      {b.booking_notes ? <p>{String(b.booking_notes)}</p> : null}
+      {scheduleFinance ? <div className="tabs">
+        <button type="button" disabled={busy || !online} onClick={() => void inspectCheckout(b,"bookingCheckoutStatus")}>Verify payment</button>
+        {b.payment_state === "creating" && <button type="button" disabled={busy || !online} onClick={() => void inspectCheckout(b,"bookingCheckoutRecover")}>Recover checkout</button>}
+        {["open","closing"].includes(String(b.payment_state)) && <button type="button" disabled={busy || !online} onClick={() => {
+          if (window.confirm("Close this unpaid Square checkout? The time will be freed only after Square confirms cancellation.")) void inspectCheckout(b,"bookingCheckoutClose");
+        }}>Close unpaid checkout</button>}
+      </div> : <p>Finance access is required to reconcile or close this checkout.</p>}
+    </div>;
   }
 
   function onBookingCreate(e: FormEvent<HTMLFormElement>) {
@@ -380,6 +409,12 @@ export function Operations() {
               </button>
             </div>
           </div>
+          {checkoutInfo && <section className="rule" role="status">
+            <strong>Square verification: {String(checkoutInfo.state)}</strong>
+            <p>Booking {String(checkoutInfo.id)} · Initial payment {money(Number(checkoutInfo.dueCents))} · Refunded {money(Number(checkoutInfo.refundedCents))}</p>
+            {checkoutInfo.orderId ? <p>Square order: {String(checkoutInfo.orderId)}</p> : null}
+            {checkoutInfo.notes ? <p>Session notes: {String(checkoutInfo.notes)}</p> : null}
+          </section>}
           {bookings.length ? (
             scheduleView === "calendar" ? (
               <div className="adm-main">
@@ -395,12 +430,13 @@ export function Operations() {
                           {formatNy(String(b.start_utc))} – {formatNy(String(b.end_utc))} ·{" "}
                           {String(b.resource)} · Buffer {String(b.buffer_min)}m
                         </p>
+                        {paymentControls(b)}
                         <div className="tabs">
                           {["confirmed", "completed", "cancelled", "no_show"].map((st) => (
                             <button
                               key={st}
                               type="button"
-                              disabled={busy || !online || b.status === st}
+                              disabled={busy || !online || b.status === st || (b.status === "hold" && b.hold_expires === null)}
                               onClick={() =>
                                 void submitOp("bookingTransition", {
                                   id: b.id,
@@ -428,12 +464,13 @@ export function Operations() {
                   {formatNy(String(b.start_utc))} – {formatNy(String(b.end_utc))} ·{" "}
                   {String(b.resource)} · Buffer {String(b.buffer_min)}m
                 </p>
+                {paymentControls(b)}
                 <div className="tabs">
                   {["confirmed", "completed", "cancelled", "no_show"].map((st) => (
                     <button
                       key={st}
                       type="button"
-                      disabled={busy || !online || b.status === st}
+                      disabled={busy || !online || b.status === st || (b.status === "hold" && b.hold_expires === null)}
                       onClick={() =>
                         void submitOp("bookingTransition", {
                           id: b.id,

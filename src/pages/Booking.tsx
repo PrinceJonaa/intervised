@@ -14,6 +14,16 @@ import { Kicker, key, send, catalog as directory } from "../ui";
 
 // CED 01 > 09 > 07 > 12: a booking request remains distinct from a confirmed reservation.
 type Stage = 1 | 2 | 3;
+type Checkout = {
+  id: string; state: "creating" | "open" | "closing" | "confirmed" | "cancelled" | "review";
+  bookingStatus: string; service: string; startsAt: string; endsAt: string; schedule: PaymentSchedule;
+  totalCents: number; dueCents: number; balanceCents: number; refundedCents: number; checkoutUrl: string | null;
+};
+type PaidPreview = { bookingId: string; startsAt:string; endsAt:string; bookingVersion:number; totalCents: number; dueCents: number; checkoutEnabled: boolean; terms: string | null };
+function safeCheckoutUrl(value: string | null) {
+  try { const u = new URL(value || ""); return u.protocol === "https:" && !u.port && !u.username && !u.password &&
+    ["square.link", "sandbox.square.link"].includes(u.hostname); } catch { return false; }
+}
 const recording = directory.find(item => item.slug === "recording-session")!;
 
 export default function Booking() {
@@ -46,20 +56,48 @@ export default function Booking() {
   const [hold, setHold] = useState<StudioHold | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [checkoutEnabled, setCheckoutEnabled] = useState(false);
+  const [checkout, setCheckout] = useState<Checkout | null>(null);
+  const [paidPreview, setPaidPreview] = useState<PaidPreview | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const checkoutId = params.get("checkout");
+  const [checkoutReturnError, setCheckoutReturnError] = useState("");
+  const [checkoutReturnLoading, setCheckoutReturnLoading] = useState(!!checkoutId);
+  useEffect(() => {
+    if (!checkoutId) return;
+    let active = true;
+    void studioAction("e11ClientCheckoutStatus", {id:checkoutId}).then(result => {
+      if (active) setCheckout(result.checkout);
+    }).catch(() => { if (active) setCheckoutReturnError("We could not verify this booking yet. Sign in with the account that reserved the time, then check again. Do not pay twice."); })
+      .finally(() => { if (active) setCheckoutReturnLoading(false); });
+    return () => { active = false; };
+  }, [checkoutId]);
   useEffect(() => {
     let active = true;
     void studioAction("e11ClientHoldStatus").then(data => {
       if (!active) return;
       setEnabled(data.enabled === true);
+      setCheckoutEnabled(data.checkoutEnabled === true);
+      if (data.checkout && !checkoutId) setCheckout(data.checkout);
       if (data.serverTime) setOffset(data.serverTime * 1000 - Date.now());
       setHold(data.booking ?? null);
     }).catch(() => { /* Guest requests remain available. */ });
     return () => { active = false; };
-  }, []);
+  }, [checkoutId]);
   const held = hold && hold.service_slug === serviceSlug && hold.start_utc === slot?.startUtc ? hold : null;
+  useEffect(() => {
+    setPaidPreview(null);
+    setAcceptedTerms(false);
+    if (!held || !checkoutEnabled || checkout) return;
+    let active = true;
+    void studioAction("e11ClientCheckoutPreview", {id:held.id,schedule}).then(result => {
+      if (active && result.bookingId === held.id && result.checkoutEnabled) setPaidPreview(result);
+    }).catch(() => { if (active) setError("Could not verify checkout pricing. Check your hold or try again."); });
+    return () => { active = false; };
+  }, [held, schedule, checkoutEnabled, checkout]);
   const leadTime = slot ? Date.parse(slot.startUtc) - Date.now() - offset : 0;
   useEffect(() => {
-    if (!hold || receipt || busy) return;
+    if (!hold || receipt || busy || checkout) return;
     const timer = setTimeout(() => {
       setHold(null);
       if (held) {
@@ -69,7 +107,7 @@ export default function Booking() {
       }
     }, Math.max(0, hold.hold_expires * 1000 - Date.now() - offset));
     return () => clearTimeout(timer);
-  }, [hold, held, receipt, busy, offset]);
+  }, [hold, held, receipt, busy, offset, checkout]);
 
   async function toggleHold() {
     if (!slot || busy) return;
@@ -147,7 +185,7 @@ export default function Booking() {
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
-  }, [stage, receipt]);
+  }, [stage, receipt, checkout?.state, checkoutId]);
 
   function changeService(slug: string) {
     if (slug === serviceSlug) return;
@@ -170,7 +208,7 @@ export default function Booking() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !service || !slot || !name.trim() || !email.trim()) return;
+    if (busy || !service || !slot || !name.trim() || !email.trim() || (held && checkoutEnabled)) return;
     setBusy(true);
     setError("");
     try {
@@ -219,11 +257,74 @@ export default function Booking() {
     }
   }
 
+  async function beginCheckout() {
+    if (busy || !held || !paidPreview?.terms || !acceptedTerms) return;
+    setBusy(true); setError("");
+    try {
+      const result = await studioAction("e11ClientStartCheckout", {id:held.id,schedule,
+        totalCents:String(paidPreview.totalCents),dueCents:String(paidPreview.dueCents),startsAt:paidPreview.startsAt,endsAt:paidPreview.endsAt,bookingVersion:String(paidPreview.bookingVersion),terms:paidPreview.terms,notes:notes.trim()});
+      setCheckout(result.checkout);
+    } catch (reason) {
+      const state = await studioAction("e11ClientHoldStatus").catch(() => null);
+      if (state?.checkout) setCheckout(state.checkout);
+      setError(reason instanceof Error ? reason.message : "Checkout could not be opened. Check your reservation before trying again.");
+    } finally { setBusy(false); }
+  }
+
+  async function updateCheckout(action: "e11ClientCheckoutStatus" | "e11ClientCancelCheckout" | "e11ClientStartCheckout") {
+    const id = checkout?.id || checkoutId;
+    if (!id || busy) return;
+    setBusy(true); setError(""); setCheckoutReturnError("");
+    try {
+      const result = await studioAction(action,{id});
+      setCheckout(result.checkout);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Payment could not be verified. Do not pay again.");
+    } finally { setBusy(false); }
+  }
+
   const [previous, setPrevious] = useState("");
   useEffect(() => {
     try { setPrevious(localStorage.getItem("studio-last-session") || ""); } catch { /* Private browsing. */ }
   }, []);
   const repeat = services.find(item => item.slug === previous);
+
+  if (checkout || checkoutId) {
+    const confirmed = checkout?.state === "confirmed" && ["confirmed","rescheduled","completed"].includes(checkout.bookingStatus) && checkout.refundedCents === 0;
+    return <div className="wrap page ced-booking" data-division="Audio">
+      <div className="ced-booking-result">
+        <Kicker>Intervised Studio / Reservation</Kicker>
+        <h1 ref={heading} tabIndex={-1}>{confirmed ? "Your session is confirmed." :
+          checkout?.state === "cancelled" ? "Checkout closed." :
+          checkout?.state === "review" || checkout?.refundedCents ? "Studio review required." : "Your reservation"}</h1>
+        {checkoutReturnLoading && <p role="status">Checking your reservation and payment…</p>}
+        {checkoutReturnError && <p role="alert">{checkoutReturnError}</p>}
+        {error && <p role="alert">{error}</p>}
+        {checkout && <>
+          <p>Booking reference <strong>{checkout.id}</strong></p>
+          <dl className="ced-booking-recap">
+            <div><dt>Session</dt><dd>{checkout.service}</dd></div>
+            <div><dt>Time</dt><dd>{formatNy(checkout.startsAt)}</dd></div>
+            <div><dt>Session total</dt><dd>{money(checkout.totalCents)}</dd></div>
+            <div><dt>{confirmed ? "Verified payment" : "Initial payment"}</dt><dd>{money(checkout.dueCents)}</dd></div>
+            <div><dt>Remaining balance</dt><dd>{money(checkout.balanceCents)}</dd></div>
+          </dl>
+          {confirmed ? <p role="status">The studio schedule has been updated and your initial payment has been verified with Square. Save this booking reference.</p> :
+            checkout.state === "cancelled" ? <p role="status">The unpaid Square order was verified cancelled. This time is no longer reserved.</p> :
+            checkout.state === "review" || checkout.refundedCents ? <p role="status">Contact the studio before taking any further payment or scheduling action.</p> :
+            <p role="status">Your time is protected while checkout is outstanding. It is not confirmed until Square verifies payment. Do not start a second checkout.</p>}
+          {checkout.state === "open" && safeCheckoutUrl(checkout.checkoutUrl) &&
+            <a className="button" href={checkout.checkoutUrl!}>Continue to secure Square payment <ArrowRight aria-hidden="true"/></a>}
+          {checkout.state === "creating" && <button type="button" className="button" disabled={busy} onClick={() => void updateCheckout("e11ClientStartCheckout")}>Resume existing checkout</button>}
+          {(["open","closing"].includes(checkout.state)) && <button type="button" className="ced-booking-back" disabled={busy} onClick={() => void updateCheckout("e11ClientCancelCheckout")}>Close unpaid checkout</button>}
+          {checkout.state === "cancelled" && <button type="button" className="button" onClick={() => window.location.assign("/booking")}>Choose another time</button>}
+        </>}
+        {(!checkout || checkout.state !== "cancelled") && <button type="button" className="ced-booking-back" disabled={busy || checkoutReturnLoading} onClick={() => void updateCheckout("e11ClientCheckoutStatus")}>Check payment status</button>}
+        <Link className="text-link" to="/account">Sign in / View account</Link>
+        <Link className="text-link" to="/contact">Contact the studio</Link>
+      </div>
+    </div>;
+  }
 
   if (receipt) return (
     <div className="wrap page ced-booking" data-division="Audio" data-stage={stage}>
@@ -260,7 +361,7 @@ export default function Booking() {
       <Kicker>Intervised Studio / Sessions</Kicker>
       <h1 ref={heading} tabIndex={-1}>Make room for <em>your sound.</em></h1>
       <p className="ced-booking-intro">Choose your recording session, find an opening and send your details.
-        You will receive a reference; the studio confirms the appointment separately.</p>
+        {checkoutEnabled ? "Reserve an eligible time and confirm it with verified Square payment." : "You will receive a reference; the studio confirms the appointment separately."}</p>
 
       {state === "offline" && <p role="status">Live rates unavailable. The studio will verify your estimate.</p>}
       {hold && !held && <p>You have a temporary hold for {formatNy(hold.start_utc)}. <Link to="/packages">Manage hold</Link></p>}
@@ -354,17 +455,17 @@ export default function Booking() {
               <h2 id="ced-details-heading">Almost there.</h2>
               <p>{service?.name} · {slot && formatNy(slot.startUtc)}</p>
               {held ? <div role="status">
-                Held until {formatNy(new Date(held.hold_expires * 1000).toISOString())}. Sending a request does not extend the hold.
+                Held until {formatNy(new Date(held.hold_expires * 1000).toISOString())}. {checkoutEnabled ? "Review payment and booking terms before the hold expires." : "Sending a request does not extend the hold."}
                 <button type="button" className="ced-booking-back" disabled={busy} onClick={toggleHold}>Release hold and change time</button>
               </div> : enabled && !hold && service?.kind !== "bundle" && leadTime >= 48*3600000 && leadTime <= 30*86400000 &&
                 <button type="button" className="ced-booking-back" disabled={busy} onClick={toggleHold}>Hold this time for 15 minutes</button>}
               <div className="ced-booking-fields">
-                <label>Your name
+                {!(held && checkoutEnabled) && <><label>Your name
                   <input required autoComplete="name" disabled={busy} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
                 </label>
                 <label>Email address
                   <input type="email" required autoComplete="email" disabled={busy} maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
-                </label>
+                </label></>}
                 <label>What are you working on? <span>(optional)</span>
                   <textarea disabled={busy} rows={3} maxLength={1400} value={notes} onChange={(event) => setNotes(event.target.value)}
                     placeholder="Track count, style, or anything the engineer should know" />
@@ -377,11 +478,23 @@ export default function Booking() {
                 <label><input type="radio" name="payment" checked={schedule === "full_100"} onChange={() => setSchedule("full_100")} />
                   Full payment estimate <strong>{money(quote.totalCents)}</strong></label>
               </fieldset>
-              <p className="ced-booking-disclosure">No charge is taken on this page. Exact terms and payment instructions follow studio confirmation. Review cancellation, rescheduling and deposit refund terms with the studio before paying.</p>
+              {held && checkoutEnabled ? <>
+                {paidPreview?.terms ? <div className="ced-booking-disclosure">
+                  <h3>Review booking terms</h3>
+                  <p style={{whiteSpace:"pre-wrap"}}>{paidPreview.terms}</p>
+                  <p>Amount due now: <strong>{money(paidPreview.dueCents)}</strong>. Total: {money(paidPreview.totalCents)}.</p>
+                  <label><input type="checkbox" checked={acceptedTerms} disabled={busy} onChange={e => setAcceptedTerms(e.target.checked)}/> I accept these terms and the listed charge.</label>
+                </div> : <p role="status">Verifying current pricing and booking terms…</p>}
+                <button type="button" className="button ced-booking-submit" disabled={busy || !acceptedTerms || !paidPreview?.terms} onClick={() => void beginCheckout()}>
+                  {busy ? "Opening checkout…" : "Reserve and continue to payment"} <ArrowRight size={18} aria-hidden="true"/>
+                </button>
+              </> : <>
+                <p className="ced-booking-disclosure">No charge is taken on this page. Exact terms and payment instructions follow studio confirmation. Review cancellation, rescheduling and deposit refund terms with the studio before paying.</p>
+                <button type="submit" className="button ced-booking-submit" disabled={busy || !slot || !name.trim()}>
+                  {busy ? "Checking and sending…" : "Send booking request"} <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              </>}
               {error && <p className="ced-booking-alert" role="alert">{error}</p>}
-              <button type="submit" className="button ced-booking-submit" disabled={busy || !slot || !name.trim()}>
-                {busy ? "Checking and sending…" : "Send booking request"} <ArrowRight size={18} aria-hidden="true" />
-              </button>
             </form>
           )}
 

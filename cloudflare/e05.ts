@@ -1,4 +1,5 @@
 import { displayCopy, hasPictogram } from "../src/editorialText.ts";
+import { bookingPaymentEvent } from "./bookingCheckout.ts";
 import type { Env } from "./worker.ts";
 import { transition, squareMode } from "./commercial.ts";
 import { type Deal, totals } from "../src/commercial.ts";
@@ -263,6 +264,7 @@ export async function webhook(req: Request, env: Env) {
   if (!payment || (!refund && obj.payment.status !== "COMPLETED"))
     return reply(200);
   const order = refund ? obj.refund.order_id : obj.payment.order_id;
+  if (await bookingPaymentEvent(env, payment, order ?? null)) return reply(200);
   const row = await db
     .prepare(
       `SELECT c.snapshot,c.actor FROM commercial_current c,json_each(c.snapshot,'$.bills') b WHERE json_extract(b.value,'$.payment')=? OR json_extract(b.value,'$.order')=?`,

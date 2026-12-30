@@ -152,3 +152,62 @@ test("Guest uses real local availability and receives a D1 recording reference",
   await page.getByRole("button",{name:"Send booking request"}).click();
   await expect(page.getByText(/IV-[A-F0-9]{12}/)).toBeVisible();
 });
+
+for (const width of [390,1440]) {
+  test("E11 paid checkout review, pending and independently verified confirmation at "+width, async ({page}) => {
+    await page.setViewportSize({width,height:844});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await mockBooking(page);
+    const id="bk_0123456789abcdef";
+    const terms="Fixture terms: cancellation, deposit, refund and rescheduling policy.";
+    const expires=Math.floor(Date.now()/1000)+900;
+    const pending={id,state:"open",bookingStatus:"hold",service:"Recording session (2 hours)",
+      startsAt:slot.startUtc,endsAt:slot.endUtc,schedule:"deposit_50",totalCents:8000,dueCents:4000,balanceCents:4000,
+      refundedCents:0,checkoutUrl:"https://sandbox.square.link/u/fixture"};
+    let confirmed=false;
+    let starts=0;
+    let intakes=0;
+    await page.route("**/api/intake", route => { intakes++; return route.fulfill({status:500}); });
+    await page.route("**/api/session", async route => {
+      const data=route.request().postDataJSON();
+      if(data.action==="e11ClientHoldStatus") return route.fulfill({json:{enabled:true,checkoutEnabled:true,booking:null}});
+      if(data.action==="e11ClientHold") return route.fulfill({json:{booking:{id,hold_expires:expires},startUtc:slot.startUtc,endUtc:slot.endUtc}});
+      if(data.action==="e11ClientCheckoutPreview") return route.fulfill({json:{bookingId:id,totalCents:8000,dueCents:4000,
+        startsAt:slot.startUtc,endsAt:slot.endUtc,bookingVersion:1,holdExpires:expires,checkoutEnabled:true,terms}});
+      if(data.action==="e11ClientStartCheckout"){
+        starts++;
+        expect(data.terms).toBe(terms);
+        expect(data.dueCents).toBe("4000");
+        return route.fulfill({json:{checkout:pending}});
+      }
+      if(data.action==="e11ClientCheckoutStatus") return route.fulfill({json:{checkout:confirmed?
+        {...pending,state:"confirmed",bookingStatus:"confirmed",checkoutUrl:null}:pending}});
+      return route.fulfill({status:403,json:{}});
+    });
+    await page.goto("/booking");
+    await page.getByRole("button",{name:"Find a time"}).click();
+    await page.locator(".ced-booking-times button:not([disabled])").first().click();
+    await page.getByRole("button",{name:"Continue with this time"}).click();
+    await page.getByRole("button",{name:"Hold this time for 15 minutes"}).click();
+    await expect(page.getByText(terms)).toBeVisible();
+    const pay=page.getByRole("button",{name:"Reserve and continue to payment"});
+    await expect(pay).toBeDisabled();
+    await page.screenshot({path:`test-results/e11-paid-${width}-01-reviewed-terms.png`,fullPage:true});
+    await page.getByRole("checkbox",{name:"I accept these terms and the listed charge."}).check();
+    await pay.click();
+    await expect(page.getByRole("heading",{name:"Your reservation"})).toBeVisible();
+    await expect(page.getByRole("link",{name:"Continue to secure Square payment"})).toHaveAttribute("href",pending.checkoutUrl);
+    await expect(page.getByText(/not confirmed until Square verifies payment/)).toBeVisible();
+    await page.screenshot({path:`test-results/e11-paid-${width}-02-payment-pending.png`,fullPage:true});
+    await page.goto("/booking?checkout="+id);
+    await expect(page.getByRole("link",{name:"Continue to secure Square payment"})).toBeVisible();
+    confirmed=true;
+    await page.getByRole("button",{name:"Check payment status"}).click();
+    await expect(page.getByRole("heading",{name:"Your session is confirmed."})).toBeVisible();
+    await expect(page.getByRole("link",{name:"Continue to secure Square payment"})).toHaveCount(0);
+    await page.screenshot({path:`test-results/e11-paid-${width}-03-confirmed.png`,fullPage:true});
+    expect(starts).toBe(1);
+    expect(intakes).toBe(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  });
+}

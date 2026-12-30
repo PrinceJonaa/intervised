@@ -11,6 +11,7 @@ import {
   publicCatalog,
   publicQuote,
 } from "./e11.ts";
+import { startBookingCheckout, checkBookingCheckout, closeBookingCheckout } from "./bookingCheckout.ts";
 import { pushAction } from "./push.ts";
 import {
   content,
@@ -31,6 +32,9 @@ type Statement = {
 };
 export type Env = {
   E11_SELF_SERVICE_HOLDS?: string;
+  E11_BOOKING_CHECKOUT?: string;
+  E11_BOOKING_TERMS?: string;
+  E11_BOOKING_RETURN_ORIGIN?: string;
   AUTH_REF?: string;
   AUTH_PUBLISHABLE?: string;
   SQUARE_WEBHOOK_URL?: string;
@@ -135,6 +139,9 @@ async function studioSession(req: Request, env: Env) {
   if (input && action === "e11ClientReleaseHold") return e11ClientReleaseHold(env, digest, input);
   if (input && action === "e11ClientHoldStatus") return e11ClientHoldStatus(env, digest);
   if (input && action === "e11ClientCheckoutPreview") return e11ClientCheckoutPreview(env, digest, input);
+  if (input && action === "e11ClientStartCheckout") return startBookingCheckout(env, digest, input, e11ClientCheckoutPreview);
+  if (input && action === "e11ClientCheckoutStatus") return checkBookingCheckout(env, digest, input);
+  if (input && action === "e11ClientCancelCheckout") return closeBookingCheckout(env, digest, input);
   if (input && action === "e11ClientHold") return e11ClientHold(env, digest, input);
   if (input && action === "e11Client") return e11ClientPortal(env, digest);
   if (input && action === "push") return pushAction(env, digest, input);
