@@ -26,24 +26,34 @@ function cents(s: string) {
   const [a, b = ""] = s.split(".");
   return Number(a) * 100 + Number(b.padEnd(2, "0"));
 }
+export function squareMode(env: Env) {
+  if (!env.SQUARE_LOCATION) return "offline";
+  if (env.SQUARE_ENVIRONMENT === "production")
+    return env.SQUARE_PRODUCTION_TOKEN && env.SQUARE_MERCHANT ? "production" : "offline";
+  if (env.SQUARE_ENVIRONMENT && env.SQUARE_ENVIRONMENT !== "sandbox") return "offline";
+  return env.SQUARE_SANDBOX_TOKEN ? "sandbox" : "offline";
+}
+
 async function square(env: Env, path: string, body?: object, remove = false) {
-  check(
-    env.SQUARE_SANDBOX_TOKEN && env.SQUARE_LOCATION,
-    "Square Sandbox is not configured.",
-  );
-  const res = await fetch("https://connect.squareupsandbox.com/v2/" + path, {
+  const mode = squareMode(env);
+  check(mode !== "offline", "Square checkout is not configured.");
+  const live = mode === "production";
+  const base = live ? "https://connect.squareup.com/v2/" : "https://connect.squareupsandbox.com/v2/";
+  const res = await fetch(base + path, {
     method: remove ? "DELETE" : body ? "POST" : "GET",
     headers: {
-      Authorization: "Bearer " + env.SQUARE_SANDBOX_TOKEN,
+      Authorization: "Bearer " + (live ? env.SQUARE_PRODUCTION_TOKEN : env.SQUARE_SANDBOX_TOKEN),
       "Square-Version": "2026-12-16",
       "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(12000),
     redirect: "manual",
   });
-  check(res.ok, "Square Sandbox could not confirm this request.");
+  check(res.ok, "Square could not confirm this request. Check the connection and invoice before retrying.");
   return res.json();
 }
+
 export async function transition(
   old: Deal | undefined,
   p: Input,
@@ -207,6 +217,8 @@ export async function transition(
     });
   } else if (a === "book") {
     check(!d.ended, "Term ended.");
+    check(env.SQUARE_ENVIRONMENT !== "production" || !d.bills.some(b => b.payment && b.environment !== "production"),
+      "Test payments cannot secure a live booking.");
     check(
       t.net - balances(d).reversed >= d.deposit,
       "Verify the deposit before booking.",
@@ -259,8 +271,20 @@ export async function transition(
   } else {
     const b = d.bills.find((x) => x.number === p.number);
     check(b, "Unknown invoice.");
-    if (a === "checkout") {
+    const live = squareMode(env) === "production";
+    const environment = live ? "production" : "sandbox";
+    if (b.order) check((b.environment ?? "sandbox") === environment, "Invoice belongs to another Square environment.");
+    if (a === "checkout" || a === "liveCheckout") {
+      check(live === (a === "liveCheckout"), "Refresh to check the current Square environment.");
       check(!b.order && !b.payment, "Link already created.");
+      if (live) {
+        check(!d.ended && !b.closed && b.amount > 0 && !d.bills.some(x => x.order && x.environment !== "production"),
+          "Use a current production agreement.");
+        const {location} = await api(env, "locations/" + encodeURIComponent(env.SQUARE_LOCATION!));
+        check(location?.id === env.SQUARE_LOCATION && location.merchant_id === env.SQUARE_MERCHANT &&
+          location.status === "ACTIVE" && location.currency === "USD" &&
+          location.capabilities?.includes("CREDIT_CARD_PROCESSING"), "Verify the Square merchant and active USD location.");
+      }
       const { payment_link: l } = await api(
         env,
         "online-checkout/payment-links",
@@ -277,6 +301,12 @@ export async function transition(
         l?.order_id && l.url?.startsWith("https://"),
         "Incomplete Square response.",
       );
+      if (live) {
+        const url = new URL(l.url);
+        check(l.id && url.origin === "https://square.link" && !url.username && !url.password,
+          "Unexpected Square checkout destination.");
+      }
+      b.environment = environment;
       b.linkId = l.id;
       b.order = l.order_id;
       b.url = l.url;
@@ -297,8 +327,20 @@ export async function transition(
       );
       b.closed = true;
       delete b.url;
-    } else if (a === "verify") {
-      const id = field(p.payment, 100);
+    } else if (a === "verify" || a === "refreshPayment") {
+      let payment = p.payment;
+      if (a === "refreshPayment") {
+        check(b.order, "Create checkout first.");
+        payment = b.payment || "";
+        if (!payment) {
+          const {order} = await api(env, "orders/" + encodeURIComponent(b.order));
+          check(order?.id === b.order && order.location_id === env.SQUARE_LOCATION, "Square order mismatch.");
+          const tenders = order.tenders ?? [];
+          check(tenders.length === 1 && tenders[0].payment_id, "No single completed payment found. Check Square before paying again.");
+          payment = tenders[0].payment_id;
+        }
+      }
+      const id = field(payment, 100);
       check(
         b.order && (!b.payment || b.payment === id),
         "Check payment reference.",

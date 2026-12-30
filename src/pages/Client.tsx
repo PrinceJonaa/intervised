@@ -20,7 +20,7 @@ export default function Client() {
     } | null>(null),
     [note, say] = useState(""),
     [busy, wait] = useState(false);
-  async function load(d?: Agreement, evidence?: string, reply = false) {
+  async function load(d?: Agreement, evidence?: string, reply = false, invoice?: string) {
     wait(true);
     set([]);
     say("Checking access…");
@@ -32,7 +32,8 @@ export default function Client() {
         body: JSON.stringify(
           d
             ? {
-                action: reply ? "reply" : evidence ? "restore" : "sign",
+                number: invoice,
+                action: invoice ? "checkPayment" : reply ? "reply" : evidence ? "restore" : "sign",
                 evidence,
                 receipt: d.receipt,
                 version: d.version,
@@ -59,7 +60,7 @@ export default function Client() {
       }
       say(
         agreements.length
-          ? d
+          ? invoice ? "Square payment verified." : d
             ? evidence
               ? reply
                 ? "Review recorded."
@@ -69,14 +70,14 @@ export default function Client() {
           : "No shared agreements.",
       );
     } catch {
-      say("Access or terms changed. Refresh before continuing.");
+      say(invoice ? "Unable to verify payment. Check your receipt or contact the studio before paying again." : "Access or terms changed. Refresh before continuing.");
     } finally {
       wait(false);
     }
   }
   return (
     <section style={{ overflowWrap: "anywhere" }}>
-      <div className="private-desk-intro"><h2>Client workspace</h2><p>Review shared agreements, delivery updates, files and handoff evidence.</p><p className="fine">Payments and agreement acceptance are currently in sandbox mode.</p></div>
+      <div className="private-desk-intro"><h2>Client workspace</h2><p>Review shared agreements, delivery updates, files and handoff evidence.</p><p className="fine">Use the Square link on your accepted invoice. A payment receipt and studio confirmation are separate.</p></div>
       <button className="button" disabled={busy} onClick={() => load()}>
         Refresh my agreements
       </button>
@@ -85,7 +86,7 @@ export default function Client() {
       {items.map((d) => (
         <article key={d.receipt} className="rule">
           <small>
-            {d.receipt} · Revision {d.revision} · Sandbox
+            {d.receipt} · Revision {d.revision}
           </small>
           <h3>{d.scope}</h3>
           <p>
@@ -220,7 +221,7 @@ export default function Client() {
           )}
           {d.bills.map((b) => (
             <p key={b.number}>
-              {money(b.amount)} · {b.paid ? "Paid" : "Due " + b.due} · Refunded{" "}
+              {money(b.amount)} · {b.paid ? b.environment === "production" ? "Paid" : "Test payment" : "Due " + b.due} · Refunded{" "}
               {money(b.refund)}{" "}
               {b.url && (
                 <a
@@ -229,9 +230,14 @@ export default function Client() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Square test checkout
+                  {b.environment === "production" ? "Pay " + money(b.amount) + " with Square" : "Square test checkout"}
                 </a>
               )}{" "}
+              {b.environment === "production" && (b.url || b.paid) && (
+                <button type="button" className="text-link" disabled={busy} onClick={() => load(d, undefined, false, b.number)}>
+                  Check payment status
+                </button>
+              )}
               {b.receiptUrl && (
                 <a
                   className="text-link"

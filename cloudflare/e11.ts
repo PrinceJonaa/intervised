@@ -1,3 +1,4 @@
+import { squareMode } from "./commercial.ts";
 import {
   AGREEMENT_TEMPLATES,
   INITIAL_E11_CATALOG,
@@ -418,7 +419,8 @@ export async function e11Owner(
         openProposals: Number(openProposals.results[0]?.n ?? 0),
       },
       finance,
-      sandbox: !!(env.SQUARE_SANDBOX_TOKEN && env.SQUARE_LOCATION),
+      sandbox: squareMode(env) === "sandbox",
+      live: squareMode(env) === "production",
       afterpayLive: env.SQUARE_AFTERPAY_ENABLED === "true",
     });
   }

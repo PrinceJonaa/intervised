@@ -1,6 +1,6 @@
 import { displayCopy, hasPictogram } from "../src/editorialText.ts";
 import type { Env } from "./worker.ts";
-import { transition } from "./commercial.ts";
+import { transition, squareMode } from "./commercial.ts";
 import { type Deal, totals } from "../src/commercial.ts";
 const reply = (status: number, body: object = {}) =>
   Response.json(body, {
@@ -17,6 +17,28 @@ export async function client(
   p: Record<string, string>,
 ) {
   const db = env.DB;
+  if (p.action === "checkPayment") {
+    const row = await db.prepare(access + " AND g.receipt=?").bind(digest, p.receipt).first();
+    if (!row) return reply(403);
+    const old: Deal = JSON.parse(String(row.snapshot));
+    if (old.version !== Number(p.version)) return reply(409);
+    let next: Deal;
+    try {
+      next = await transition(old, {step:"refreshPayment", number:p.number}, env);
+    } catch {
+      return reply(409, {error:"Payment could not be verified. Check your receipt or contact the studio before paying again."});
+    }
+    if (next !== old) {
+      const payment = next.bills.find(b => b.number === p.number)!;
+      const saved = await db.prepare(
+        `INSERT INTO commercial_history(receipt,version,actor,action,snapshot,payment_id)
+         SELECT receipt,?,sponsor,'square_refresh',?,? FROM (${access})
+         WHERE receipt=? AND version=? AND client=? ON CONFLICT DO NOTHING RETURNING version`
+      ).bind(next.version, JSON.stringify(next), old.bills.some(b => b.payment === payment.payment) ? null : payment.payment!,
+        digest, next.receipt, Number(row.version), String(row.client)).first();
+      if (!saved) return reply(409);
+    }
+  }
   if (["sign", "restore", "file", "reply"].includes(p.action)) {
     const row = await db
       .prepare(access + " AND g.receipt=?")
@@ -157,7 +179,8 @@ export async function client(
           amount: b.amount,
           paid: !!b.payment,
           refund: b.refund,
-          url: d.cancelled || b.payment ? undefined : b.url,
+          environment: b.environment ?? "sandbox",
+          url: d.cancelled || b.payment || b.closed || (b.environment ?? "sandbox") !== squareMode(env) ? undefined : b.url,
           receiptUrl: b.receiptUrl,
         })),
       };

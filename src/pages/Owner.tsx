@@ -675,7 +675,7 @@ export default function Owner({
                         </button>
                       </div>
                       <p className="adm-card-sub">
-                        Media storage: {data.storage ? "configured" : "unavailable"} · Commerce: sandbox only.
+                        Media storage: {data.storage ? "configured" : "unavailable"} · Check Square status in Commercial operations.
                       </p>
                     </div>
                   </div>
