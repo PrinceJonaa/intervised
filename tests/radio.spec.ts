@@ -22,6 +22,16 @@ test("a single radio persists, accepts touch and yields to the Lab filter", asyn
   await expect(a).toHaveJSProperty("paused", false);
   await page.getByLabel(/Expand radio/).tap();
   const dialog = page.getByRole("dialog");
+  for (const player of [page.locator(".air"), dialog]) {
+    const offset = await player.locator(".radio-play").evaluate(button => {
+      const icon = button.querySelector("svg")!.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      return Math.abs(icon.left + icon.width / 2 - box.left - box.width / 2);
+    });
+    expect(offset).toBeLessThan(1);
+  }
+  await dialog.locator(".station-row").last().scrollIntoViewIfNeeded();
+  await expect(dialog.getByLabel("Close", { exact: true })).toBeInViewport();
   await dialog.getByLabel("Next track").tap();
   await expect(dialog.locator("h2")).toHaveText("Best Dream");
   await dialog.getByLabel("Previous track").tap();

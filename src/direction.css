@@ -1458,7 +1458,7 @@ dialog:has(.viewer,.station),dialog:has(.viewer,.station) .modal {border-radius:
 .station .sound-wave {height:100%}
 .station .station-row {border-top:1px solid var(--edge);padding-top:10px}
 .air {background:#11100ff5;border:1px solid #b9a2788c;border-radius:5px}
-.air .transport,.station .transport,.station button:is([aria-pressed="true"],[aria-current="true"]) {background:#f0ce91;color:#13110e}
+.air .radio-play,.station .radio-play,.station button:is([aria-pressed="true"],[aria-current="true"]) {background:#f0ce91;color:#13110e}
 @media(max-width:900px){
  .record-sleeve,.photo-sequence {grid-template-columns:minmax(0,1fr)}
  .record-cover {aspect-ratio:2/1;padding:20px}
@@ -1968,4 +1968,58 @@ label:has(> input:is([type="checkbox"], [type="radio"])) {
   }
   .filters [aria-label="Filter by division"] a:first-child { grid-column: 1 / -1; }
   .home .project-actions { padding-inline: 8px; }
+}
+
+/* Keep the queue header reachable in short in-app browser viewports. */
+@media (max-width: 850px) {
+  dialog:has(.station) { border: 0; overflow: hidden; }
+  dialog:has(.station) .modal { height: 100%; padding: 0; }
+  dialog:has(.station) .close {
+    top: calc(6px + env(safe-area-inset-top)); right: 12px; z-index: 4;
+    background: #191815; box-shadow: none; outline-offset: 1px;
+  }
+  .station {
+    height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    scroll-padding-top: calc(60px + env(safe-area-inset-top));
+    padding: 0 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .station > small {
+    position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; align-items: center;
+    padding: env(safe-area-inset-top) 54px 0 0; min-height: calc(56px + env(safe-area-inset-top));
+    margin: 0 0 12px; background: #0d0c0b; border-bottom: 1px solid var(--edge);
+  }
+  .station-now a { font-size: 14px; color: #e5c893; }
+  .station-now h2 { margin: 2px 0; }
+  .station .sound-seek { margin: 12px 0; }
+  .station .sound-scrub { height: 48px; }
+  .station .bank { gap: 6px; margin-block: 8px; }
+  .station .bank label { flex: 1 0 130px; font-size: 13px; }
+  .station .bank button { padding-inline: 9px; border-radius: 10px; }
+  .station .bank .radio-play { width: 60px; border-radius: 24px; }
+  .station .station-row {
+    display: grid; grid-template-columns: minmax(0,1fr) auto auto;
+    margin: 0; padding: 7px 0; gap: 5px;
+  }
+  .station .station-row button { min-width: 44px; padding: 5px; border-radius: 8px; overflow-wrap: anywhere; }
+  .station .station-row button:first-child { background: transparent; border: 0; }
+  .station .station-row button[aria-current=true] { color: #ffdb84; }
+  .station .station-row small { letter-spacing: .04em; }
+  .air {
+    left: 0; width: 100%; transform: none; animation: none;
+    bottom: calc(56px + max(7px, env(safe-area-inset-bottom)));
+    border-inline: 0; border-radius: 0; background: #191815; box-shadow: none;
+  }
+  .air button.radio-play { border-radius: 50%; }
+  .record-cover:before { background: linear-gradient(90deg,#090604dd,transparent),linear-gradient(transparent,#090604ed); }
+  .record-cut { padding-inline: 10px; scroll-margin-bottom: 8px; }
+  .record-cut > :last-child { grid-column: 1 / -1; }
+  .record-cut .cut-info { display: grid; justify-content: start; }
+  .filters:has([aria-label="Filter by division"]) {
+    display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch;
+  }
+  .filters:has([aria-label="Filter by division"]) .search { width: 100%; max-width: none; grid-row: 1; }
+  .filters [aria-label="Filter by division"] a {
+    background: #141619; box-shadow: none; border-radius: 8px; font-size: 13px;
+  }
+  .filters [aria-label="Filter by division"] a[aria-current] { background: #f0ce91; color: #13110e; }
 }

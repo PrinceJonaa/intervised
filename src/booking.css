@@ -65,8 +65,16 @@ body:has(.ced-booking) .mobile-nav { background: #080808; }
 .ced-booking-summary p { font-size: 12px; margin: 18px 0 0; }
 .ced-booking-date { display: flex; flex-direction: column; gap: 12px; color: var(--ced-muted); width: min(100%,330px); }
 .ced-booking-date input, .ced-booking-fields input, .ced-booking-fields textarea { width: 100%; min-height: 51px; background: #11100f; border: 1px solid #615747; border-radius: 0; color: var(--ced-bone); padding: 13px 16px; font-size: 16px; text-transform: none; letter-spacing: 0; }
-.ced-booking-date input { color-scheme: dark; }
-.ced-booking-times-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--ced-rule); margin-top: 26px; padding-bottom: 9px; }
+.ced-booking-date input[type="date"] {
+  color-scheme: dark;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ced-booking-date input::-webkit-date-and-time-value { text-align: left; min-height: 1.3em; }
+.ced-booking-times-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--ced-rule); margin-top: 26px; padding-bottom: 9px; }
 .ced-booking-times { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; padding-top: 18px; }
 .ced-booking-times button { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border: 1px solid var(--ced-rule); background: #13110e; color: var(--ced-bone); min-height: 64px; padding: 12px 15px; text-align: left; }
 .ced-booking-times button small { color: var(--ced-muted); font-size: 10px; letter-spacing: .02em; }
@@ -93,7 +101,7 @@ body:has(.ced-booking) .mobile-nav { background: #080808; }
 .ced-booking-recap dt { color: var(--ced-muted); }
 .ced-booking-recap dd { margin: 0; text-align: right; }
 @media (max-width: 850px) {
- .ced-booking-layout { grid-template-columns: 1fr; gap: 35px; }
+ .ced-booking-layout { grid-template-columns: minmax(0,1fr); gap: 35px; }
  .ced-booking-summary { position: static; order: 1; display: block; }
  .ced-booking-work { order: 0; }
  .ced-booking-summary h2 { margin-bottom: 16px; }

@@ -35,6 +35,12 @@ for (const width of [320, 390, 1440]) {
     await page.screenshot({ path: `test-results/ced-booking-${width}-01-service.png`, fullPage: true });
     await page.getByRole("button", { name: "Find a time" }).click();
     await expect(page.getByRole("heading", { name: "Your next session starts here." })).toBeVisible();
+    expect(await page.getByLabel("Choose a date").evaluate(input => {
+      const field = input.getBoundingClientRect();
+      const panel = input.closest(".ced-booking-work")!.getBoundingClientRect();
+      return field.left >= panel.left - 1 && field.right <= panel.right + 1 &&
+        document.documentElement.scrollWidth <= innerWidth;
+    })).toBe(true);
     await page.screenshot({ path: `test-results/ced-booking-${width}-02-times.png`, fullPage: true });
     await page.locator(".ced-booking-times button:not([disabled])").first().click();
     await page.getByRole("button", { name: "Continue with this time" }).click();

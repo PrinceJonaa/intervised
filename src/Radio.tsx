@@ -83,6 +83,17 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [cached, mark] = useState<string[]>([]),
     [busy, wait] = useState(false);
   const track = library.find((t) => t.id === id);
+  useEffect(() => {
+    if (!id || !matchMedia("(max-width: 850px)").matches) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.querySelector("dialog[open]")) return;
+      const row = document.querySelector('.record-cut[data-selected="true"]')?.getBoundingClientRect();
+      const bar = document.querySelector(".air")?.getBoundingClientRect();
+      if (row && bar && row.top >= 0 && row.top < bar.top && row.bottom > bar.top)
+        window.scrollBy(0, row.bottom - bar.top + 8);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
   const queue = only
     ? saved.flatMap((id) => library.filter((t) => t.id === id))
     : library;
@@ -283,7 +294,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         <SkipBack />
       </button>
       <button
-        className="transport"
+        className="radio-play"
         aria-label={playing ? "Pause radio" : "Play radio"}
         onClick={() => play(id)}
       >
@@ -354,15 +365,15 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             </small>
             {track && (
               <>
-                <Link
-                  to={productPath(track.pack)}
-                  onClick={() => expand(false)}
-                >
-                  {track.pack.name}
-                </Link>
                 <div className="station-now">
                   <img src={track.pack.artwork} alt="" />
                   <div>
+                    <Link
+                      to={productPath(track.pack)}
+                      onClick={() => expand(false)}
+                    >
+                      {track.pack.name}
+                    </Link>
                     <h2>{track.title}</h2>
                     <small>
                       {track.bpm} BPM · {track.key}
