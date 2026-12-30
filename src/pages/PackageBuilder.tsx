@@ -165,6 +165,10 @@ export default function PackageBuilder() {
     );
   }
 
+  const studioSlug = useBundle && quote.bundleApplied && quote.lines.every(line => line.overriddenBy || line.slug === quote.bundleApplied)
+    ? quote.bundleApplied : instantSlug;
+  const params = new URLSearchParams({session: studioSlug || "", schedule});
+  if (chosenSlot) params.set("start", chosenSlot.startUtc);
   const requestTopic = encodeURIComponent(
     [
       "Package estimate",
@@ -396,9 +400,11 @@ export default function PackageBuilder() {
           </section>}
           {holdEnabled && !hold && instantSlug && chosenSlot && <button type="button" className="button" disabled={holdBusy} onClick={() => void reserve()}>{holdBusy ? "Reserving…" : "Hold this time for 15 minutes"}</button>}
           {holdError && <p role="alert">{holdError}</p>}
-          <Link className="button" to={"/contact?topic=" + requestTopic}>
+          {studioSlug && !hold ? <Link className="button" to={"/booking?" + params}>
+            {chosenSlot ? "Review selected session" : "Choose a recording time"}
+          </Link> : <Link className="button" to={"/contact?topic=" + requestTopic}>
             {chosenSlot ? "Request selected session" : "Request this scope"}
-          </Link>
+          </Link>}
         </aside>
       </div>
     </div>

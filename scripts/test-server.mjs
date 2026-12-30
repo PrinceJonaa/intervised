@@ -44,7 +44,7 @@ await preview({
             const chunks = [];
             for await (const chunk of req) chunks.push(chunk);
             const requestOrigin = req.headers.origin;
-            const r = await mf.dispatchFetch(origin + path, {
+            const r = await mf.dispatchFetch(origin + path + url.search, {
               method: req.method,
               headers: {
                 "Content-Type": req.headers["content-type"] || "",

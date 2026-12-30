@@ -15,6 +15,21 @@ import {
   useInteractive,
   ServiceArtwork,
 } from "../ui";
+import { useSessions, money } from "../studioSessions";
+
+function RecordingOffer() {
+  const {services, state} = useSessions();
+  const item = services.find(s => s.slug === "recording-2h");
+  return <>
+    {item && <p className="lead">{money(item.priceCents)} estimated total · {money(Math.ceil(item.priceCents / 2))} deposit option</p>}
+    <Button to={item ? "/booking?session=recording-2h" : "/booking"}>
+      {item ? "Choose a time" : "See available sessions"}
+    </Button>
+    <p className="fine">{state === "offline" && "Showing estimated rates. "}The studio confirms your time and terms before payment.</p>
+    <Link className="text-link" to="/request/recording-session">Ask about a custom session</Link>
+  </>;
+}
+
 export default function Services() {
   const interactive = useInteractive();
   const { slug } = useParams(),
@@ -51,11 +66,10 @@ export default function Services() {
                 {s.timing}
               </span>
             </div>
-            {s.model === "session" && <Button to="/booking">Browse studio openings</Button>}
-            <Button to={"/request/" + s.slug}>
-              {s.model === "session" ? "Request a session" : "Request service"}
-            </Button>
-            <p className="fine">Pricing by request. {s.terms}</p>
+            {s.slug === "recording-session" ? <RecordingOffer /> : <>
+              <Button to={"/request/" + s.slug}>Request service</Button>
+              <p className="fine">Pricing by request. {s.terms}</p>
+            </>}
           </div>
           <div className="scope">
             {serviceProof[s.slug] ? (

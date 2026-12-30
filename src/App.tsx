@@ -281,7 +281,10 @@ function Header() {
                     );
                   })}
                   <Link to="/services">
-                    All services <ArrowUpRight />
+                    All services <ArrowUpRight aria-hidden="true" />
+                  </Link>
+                  <Link to="/booking">
+                    Book a session <ArrowUpRight aria-hidden="true" />
                   </Link>
                 </div>
               )}
@@ -407,7 +410,7 @@ function InstalledHomeStrip() {
         <div className="pwa-home-grid">
           <Link className="pwa-home-card" to="/booking">
             <strong>Book a session</strong>
-            <span>Recording, mixing &amp; visuals</span>
+            <span>NYC recording sessions</span>
           </Link>
           <Link className="pwa-home-card" to="/account">
             <strong>Your projects</strong>

@@ -16,6 +16,7 @@ type Result = {
   grant?: { client: string; active: number; version: number };
   history: Version[];
   sandbox: boolean;
+  live?: boolean;
   reporting: boolean;
 };
 export function Commerce({
@@ -59,6 +60,7 @@ export function Commerce({
       say(
         step === "load"
           ? "Record loaded."
+          : step === "refreshPayment" ? "Square payment verified."
           : step === "sync"
             ? "Snapshot synced."
             : "Record confirmed.",
@@ -83,7 +85,7 @@ export function Commerce({
     <section>
       <h2>Commercial operations</h2>
       <p>
-        USD · Square Sandbox only. No messages are sent. Record client decisions
+        USD · Create payment links only for accepted invoices. No messages are sent. Record client decisions
         only after receiving confirmation.
       </p>
       <label>
@@ -120,7 +122,7 @@ export function Commerce({
           key={id + "-" + d?.version}
         >
           <p>
-            Square Sandbox {result.sandbox ? "configured" : "offline"} ·
+            Square {result.live ? "live payments" : result.sandbox ? "sandbox" : "offline"} ·
             Supabase reporting {result.reporting ? "configured" : "offline"}
           </p>
           {d && t && (
@@ -169,7 +171,7 @@ export function Commerce({
                       </p>
                       {b.payment && (
                         <p>
-                          Sandbox receipt {b.payment} · Refunds{" "}
+                          {b.environment === "production" ? "Live" : "Sandbox"} receipt {b.payment} · Refunds{" "}
                           {money(b.refund)}
                         </p>
                       )}
@@ -447,7 +449,7 @@ export function Commerce({
                   {b.payment ? (
                     <>
                       <p>
-                        Square receipt · {b.payment} · {b.paidAt} · Refunds{" "}
+                        {b.environment === "production" ? "Live" : "Sandbox"} receipt · {b.payment} · {b.paidAt} · Refunds{" "}
                         {money(b.refund)}
                       </p>
                       {b.receiptUrl && (
@@ -472,25 +474,30 @@ export function Commerce({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Sandbox checkout
+                        {b.environment === "production" ? "Open live Square checkout" : "Sandbox checkout"}
                       </a>
                     ) : (
                       <button
                         className="button"
-                        disabled={!result.sandbox}
-                        onClick={() => run("checkout", { number: b.number })}
+                        disabled={!result.sandbox && !result.live}
+                        onClick={() => run(result.live ? "liveCheckout" : "checkout", { number: b.number })}
                       >
-                        Create test checkout
+                        {result.live ? "Create live Square link for " + money(b.amount) : result.sandbox ? "Create test checkout" : "Square unavailable"}
                       </button>
                     ))
                   )}
                   {b.linkId && b.url && !b.payment && !d.cancelled && (
                     <button
                       className="button"
-                      disabled={!result.sandbox}
+                      disabled={!result.sandbox && !result.live}
                       onClick={() => run("closeLink", { number: b.number })}
                     >
-                      Close sandbox link
+                      Close Square link
+                    </button>
+                  )}
+                  {b.order && !b.closed && (result.live || result.sandbox) && (
+                    <button type="button" className="button" onClick={() => run("refreshPayment", {number:b.number})}>
+                      Check Square payment status
                     </button>
                   )}
                   {b.order && (
@@ -505,7 +512,7 @@ export function Commerce({
                           readOnly={!!b.payment}
                         />
                       </label>
-                      <button className="button" disabled={!result.sandbox}>
+                      <button className="button" disabled={!result.sandbox && !result.live}>
                         Verify payment and refunds
                       </button>
                     </form>

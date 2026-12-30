@@ -1,3 +1,4 @@
+import { squareMode } from "./commercial.ts";
 import {
   AGREEMENT_TEMPLATES,
   INITIAL_E11_CATALOG,
@@ -248,6 +249,12 @@ export async function e11ClientReleaseHold(env: Env, digest: string, input: Reco
 
 // Recover an active hold after refresh without exposing another client's records.
 export async function e11ClientHoldStatus(env: Env, digest: string) {
+  const linked = digest && await env.DB.prepare(
+    `SELECT 1 FROM e11_clients c JOIN member_sessions s ON s.principal=c.principal
+     JOIN studio_members m ON m.principal=c.principal
+     WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND c.merged_into IS NULL LIMIT 1`
+  ).bind(digest).first();
+  if (!linked) return reply(200, { enabled:false, booking:null });
   const row = await env.DB.prepare(
     `SELECT b.id,b.service_slug,b.start_utc,b.end_utc,b.hold_expires,b.status
     FROM e11_bookings b JOIN e11_clients c ON c.id=b.client_id
@@ -412,7 +419,8 @@ export async function e11Owner(
         openProposals: Number(openProposals.results[0]?.n ?? 0),
       },
       finance,
-      sandbox: !!(env.SQUARE_SANDBOX_TOKEN && env.SQUARE_LOCATION),
+      sandbox: squareMode(env) === "sandbox",
+      live: squareMode(env) === "production",
       afterpayLive: env.SQUARE_AFTERPAY_ENABLED === "true",
     });
   }

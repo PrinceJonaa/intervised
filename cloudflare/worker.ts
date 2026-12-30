@@ -19,7 +19,7 @@ import {
   webhook,
   published,
 } from "./e05.ts";
-import { transition, mirror } from "./commercial.ts";
+import { transition, mirror, squareMode } from "./commercial.ts";
 import type { Deal } from "../src/commercial.ts";
 import { catalog } from "../src/catalog.ts";
 
@@ -38,6 +38,8 @@ export type Env = {
   SQUARE_MERCHANT?: string;
   PREVIEW_RELEASES?: string;
   SQUARE_SANDBOX_TOKEN?: string;
+  SQUARE_PRODUCTION_TOKEN?: string;
+  SQUARE_ENVIRONMENT?: string;
   SQUARE_LOCATION?: string;
   SQUARE_AFTERPAY_ENABLED?: string;
   VAPID_PUBLIC_KEY?: string;
@@ -159,7 +161,7 @@ async function studioSession(req: Request, env: Env) {
     return cookie("", 0);
   }
   if (
-    ["file", "reply"].includes(action) ||
+    ["file", "reply", "checkPayment"].includes(action) ||
     action === "agreements" ||
     action === "sign" ||
     action === "restore"
@@ -226,7 +228,8 @@ async function studioSession(req: Request, env: Env) {
             ...x,
             snapshot: JSON.parse(String(x.snapshot)),
           })),
-          sandbox: !!(env.SQUARE_LOCATION && env.SQUARE_SANDBOX_TOKEN),
+          sandbox: squareMode(env) === "sandbox",
+          live: squareMode(env) === "production",
           reporting: !!(env.REPORTING_REF && env.REPORTING_SECRET),
         });
       };

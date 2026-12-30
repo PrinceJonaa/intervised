@@ -59,6 +59,7 @@ export function Operations() {
     counts: { activeHolds: number; clients: number; newInquiries: number; queuedNotifications: number; openProposals: number };
     finance: { openAgreements: number; paymentCounts: Record<string, number>; cashCollected: number; earnedRevenue: number; refunds: number; compensationDue: number } | null;
     sandbox: boolean;
+    live?: boolean;
     afterpayLive: boolean;
   } | null>(null);
   const [bookings, setBookings] = useState<Record<string, unknown>[]>([]);
@@ -192,7 +193,7 @@ export function Operations() {
         <h2>Commercial command center (E11)</h2>
         <p>
           Phone-first operations for catalog, Eastern Time scheduling, clients,
-          agreements, sandbox/manual billing, finance separation, and approval-gated
+          agreements, billing, finance separation, and approval-gated
           communications.
         </p>
         <Link className="text-link" to="/packages">
@@ -243,7 +244,7 @@ export function Operations() {
           <div className="rule">
             <h3>Payment &amp; authority posture</h3>
             <p className="fine">
-              Square Sandbox: {overview.sandbox ? "configured" : "offline"} ·
+              Square {overview.live ? "live invoices" : overview.sandbox ? "sandbox" : "offline"} ·
               Afterpay live: {overview.afterpayLive ? "enabled" : "disabled"} ·
               Independent finance grant:{" "}
               {overview.financeAccess ? "active" : "not granted"}

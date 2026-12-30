@@ -1,4 +1,5 @@
 export type Bill = {
+  environment?: "production" | "sandbox";
   number: string;
   amount: number;
   due: string;

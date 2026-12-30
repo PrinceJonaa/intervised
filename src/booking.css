@@ -119,3 +119,15 @@ body:has(.ced-booking) .mobile-nav { background: #080808; }
 @media (forced-colors: active) {
  .ced-booking-service[aria-pressed="true"], .ced-booking-times button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+@media (max-width: 600px) {
+  .ced-booking[data-stage] { padding-top: 16px; }
+  .ced-booking .ced-booking-topline { margin-bottom: 14px; padding-bottom: 10px; }
+  .ced-booking .ced-booking-topline span, .ced-booking > .kicker { display: none; }
+  .ced-booking .ced-booking-progress { margin-block: 16px 22px; }
+  .ced-booking[data-stage]:not([data-stage="1"]) > h1 {
+    font-size: clamp(28px, 8vw, 40px);
+    margin-bottom: 8px;
+  }
+  .ced-booking[data-stage]:not([data-stage="1"]) .ced-booking-intro { display: none; }
+  .ced-booking .ced-booking-pay label { flex-wrap: wrap; }
+}
