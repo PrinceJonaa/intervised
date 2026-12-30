@@ -40,10 +40,15 @@ function Checklist({ name }: { name: keyof typeof practice }) {
   );
 }
 
+function isPracticeTrack(value: string): value is keyof typeof practice {
+  return Object.hasOwn(practice, value);
+}
+
 export default function Academy() {
   const [params, navigate] = useSearchParams();
   const index = Math.max(0, tracks.findIndex(([t]) => t === params.get("track")));
-  const [name, goal, task, check] = tracks[index];
+  const [trackName, goal, task, check] = tracks[index];
+  const name = isPracticeTrack(trackName) ? trackName : "Audio";
   const [, , , action, destination, image] = practice[name];
   return (
     <div className="wrap page study-page">
