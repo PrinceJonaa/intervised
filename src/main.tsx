@@ -9,6 +9,7 @@ import "./portfolio.css";
 import "./direction.css";
 import "./pwa-adm.css";
 import "./booking.css";
+import "./pages/filter-bench.css";
 
 const root = document.getElementById("root")!;
 const app = (

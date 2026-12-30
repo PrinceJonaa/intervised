@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
+import { FilterBench } from "./FilterBench";
 const methods = [
   [
     "Audio & music science",
@@ -184,49 +185,7 @@ function Practice({ index }: { index: number }) {
   );
 }
 
-function Listen() {
-  const audio = useRef<AudioContext | null>(null);
-  const [message, say] = useState("");
-  useEffect(
-    () => () => {
-      void audio.current?.close();
-    },
-    [],
-  );
-  async function play(filtered: boolean) {
-    try {
-      window.dispatchEvent(new Event("studio-media"));
-      const ctx = (audio.current ??= new AudioContext());
-      await ctx.resume();
-      const gain = ctx.createGain(),
-        filter = ctx.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.value = 85;
-      gain.gain.value = 0.055;
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.6);
-      gain.connect(ctx.destination);
-      filter.connect(gain);
-      for (const f of [45, 440]) {
-        const s = ctx.createOscillator();
-        s.frequency.value = f;
-        s.connect(filtered ? filter : gain);
-        s.start();
-        s.stop(ctx.currentTime + 1.6);
-      }
-      say(filtered ? "85 Hz high-pass applied" : "Original tones");
-    } catch {
-      say("Audio unavailable on this device.");
-    }
-  }
-  return (
-    <div className="tabs">
-      <button onClick={() => play(false)}>Hear original</button>
-      <button onClick={() => play(true)}>Hear filtered</button>
-      <span role="status">{message}</span>
-    </div>
-  );
-}
-export function Knowledge({ context = "" }: { context?: string }) {
+export function Knowledge({ context = "", featured = false }: { context?: string; featured?: boolean }) {
   const [q, search] = useState(context),
     [picked, pick] = useState<number | null>(null),
     [tab, set] = useState("Explore");
@@ -333,7 +292,7 @@ export function Knowledge({ context = "" }: { context?: string }) {
             }
           </p>
         </details>
-        {i === 0 && <Listen />}
+        {i === 0 && (featured ? <a className="text-link" href="#listening">Try the high-pass filter</a> : <FilterBench />)}
         <a className="text-link" href={to}>
           {source}
         </a>
@@ -348,7 +307,7 @@ export function Knowledge({ context = "" }: { context?: string }) {
         </button>
         {tab === "Tools" && (
           <div className="ways">
-            <Link to="/lab/signal-room">Open Signal room</Link>
+            <Link to="/lab#listening">Open the listening experiment</Link>
             <Link to="/systems/rhythm-cut">Edit in RhythmCut</Link>
             <Link to="/academy/workspace?view=Lab">Private experiment log</Link>
           </div>

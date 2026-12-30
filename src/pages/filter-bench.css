@@ -1,0 +1,36 @@
+.filter-bench {
+  margin: 32px 0;
+  padding: clamp(16px, 4vw, 36px);
+  border: 1px solid #484135;
+  color: #f1ebdf;
+  background: #10100f;
+  scroll-margin-top: 100px;
+}
+.filter-bench .fb-caption { font: 12px/1.5 monospace; color: #dcc095; text-transform: uppercase; letter-spacing: .08em; }
+.filter-bench h2 { margin: 12px 0; font: 400 clamp(32px, 5vw, 56px)/1 "Instrument Serif", serif; }
+.filter-bench p { font-size: 16px; line-height: 1.55; margin: 0; color: #d4cabe; }
+.fb-plot { margin: 22px 0 12px; padding: 16px 0; border-block: 1px solid #38342f; }
+.fb-plot svg { display: block; width: 100%; margin: 10px 0; }
+.fb-readings, .fb-setting { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fb-readings { font: 14px/1.6 monospace; }
+.fb-readings span:last-child { text-align: right; }
+.fb-readings b { display: block; }
+.filter-bench b { color: #e2be8a; }
+.filter-bench button { display: flex; gap: 6px; justify-content: center; align-items: center; background: transparent; color: inherit; border: 1px solid #766851; padding: 6px; min-height: 46px; font-size: 15px; cursor: pointer; }
+.fb-setting button { border: 0; }
+.fb-setting label { font-size: 16px; margin: 0; }
+.filter-bench input[type=range] { width: 100%; height: 44px; margin: 0 0 12px; padding: 0; accent-color: #e2be8a; cursor: pointer; }
+.fb-controls { display: grid; grid-template-columns: 1fr 1fr 46px; gap: 8px; }
+.filter-bench button:disabled { opacity: .5; cursor: default; }
+.filter-bench button[aria-pressed=true], .filter-bench button:enabled:hover { background: #e2be8a; color: #080808; }
+.filter-bench :focus-visible { outline: 2px solid #f1ebdf; outline-offset: 3px; }
+.filter-bench p[role=status] { margin-top: 14px; font-size: 14px; }
+.lab-home #methods { scroll-margin-top: 100px; }
+.lab-home .lead { margin: 0; }
+.lab-home .lead .text-link { min-height: 0; font: inherit; display: inline; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 600px) {
+  .lab-home h1 { margin: 12px 0; font-size: 34px; }
+  .lab-home .lead { font-size: 16px; }
+  .lab-home .filter-bench { margin-top: 20px; }
+  .fb-controls button { font-size: 14px; }
+}

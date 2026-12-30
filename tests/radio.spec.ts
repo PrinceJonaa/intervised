@@ -6,7 +6,7 @@ test.use({
   hasTouch: true,
   reducedMotion: "reduce",
 });
-test("a single radio persists, accepts touch and yields to Signal Room", async ({
+test("a single radio persists, accepts touch and yields to the Lab filter", async ({
   page,
 }) => {
   await page.goto("/beats");
@@ -45,10 +45,10 @@ test("a single radio persists, accepts touch and yields to Signal Room", async (
     .getByRole("navigation", { name: "Explore", exact: true })
     .getByText("Lab")
     .tap();
-  await page.getByText("Play loop").tap();
+  await page.getByText("Hear filtered").tap();
   await expect(a).toHaveJSProperty("paused", true);
   await page.getByLabel("Play radio").tap();
-  await expect(page.getByText("Play loop")).toBeVisible();
+  await expect(page.getByLabel("Stop playback", { exact: true })).toBeDisabled();
   await page.getByLabel("Close radio").tap();
   await expect(a).not.toHaveAttribute("src", /.+/);
   await page.goto("/");
