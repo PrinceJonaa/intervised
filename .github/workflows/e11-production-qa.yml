@@ -1,0 +1,42 @@
+name: E11 Production Completion QA
+on:
+  pull_request:
+    paths:
+      - 'cloudflare/**'
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/e11-production-qa.yml'
+      - 'package*.json'
+  push:
+    branches: ['e11-production-completion']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-booking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run worker:build
+      - name: Isolated E11, commercial and signed webhook tests
+        run: node --import tsx --test tests/booking-checkout.test.ts tests/e11.test.ts tests/commercial.test.ts tests/e05.test.ts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Request-only and paid booking browser journeys (mock provider)
+        run: npx playwright test tests/booking.spec.ts --reporter=list
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: e11-booking-qa
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7

@@ -46,7 +46,7 @@ export type StudioHold = {id:string; service_slug:string; start_utc:string; end_
 export async function studioAction(action:string, fields: Record<string,string> = {}) {
   const response = await fetch("/api/session", {
     method:"POST", cache:"no-store", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({action,...fields}), signal: AbortSignal.timeout(12000),
+    body: JSON.stringify({action,...fields}), signal: AbortSignal.timeout(action.includes("Checkout") && !action.endsWith("Preview") ? 45000 : 12000),
   });
   const data = await response.json();
   if (!response.ok) throw Error(data.error || "Unable to verify this hold.");

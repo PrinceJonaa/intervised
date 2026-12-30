@@ -1,3 +1,4 @@
+import { checkoutConfig, ownerBookingCheckout, activeBookingCheckout } from "./bookingCheckout.ts";
 import { squareMode } from "./commercial.ts";
 import {
   AGREEMENT_TEMPLATES,
@@ -159,7 +160,7 @@ export async function publicAvailability(req: Request, env: Env) {
     const [res] = await env.DB.batch([
       env.DB.prepare(
         `SELECT start_utc, end_utc, buffer_min FROM e11_bookings
-         WHERE resource = ? AND (status IN ('confirmed','rescheduled','blocked') OR (status = 'hold' AND hold_expires > unixepoch()))`,
+         WHERE resource = ? AND (status IN ('confirmed','rescheduled','blocked') OR (status = 'hold' AND (hold_expires IS NULL OR hold_expires > unixepoch())))`,
       ).bind(resource),
     ]);
     busy = res.results.map((r) => ({
@@ -185,8 +186,7 @@ export async function publicQuote(env: Env, body: Record<string, unknown> | null
     : [];
   const bundleSlug = typeof body.bundleSlug === "string" && body.bundleSlug ? body.bundleSlug : null;
   const schedule: PaymentSchedule = body.schedule === "full_100" ? "full_100" : "deposit_50";
-  const includeDraft = body.includeDraft === true;
-  const catalog = await loadCatalog(env, includeDraft);
+  const catalog = await loadCatalog(env, false);
   const calc = calculateQuote({
     catalog,
     selectedSlugs,
@@ -208,7 +208,7 @@ export async function e11ClientHold(env: Env, digest: string, input: Record<stri
   const start = input.startUtc;
   if (!slug || !isIsoUtc(start)) return reply(400, { error: "Choose a service and time." });
   const item = (await loadCatalog(env, false)).find(c => c.slug === slug);
-  if (!item || item.quoteOnly || !item.resources.includes("studio-a") || item.durationMin < 30 || item.durationMin > 480)
+  if (!item || item.kind === "bundle" || item.quoteOnly || !item.resources.includes("studio-a") || item.durationMin < 30 || item.durationMin > 480)
     return reply(400, { error: "This service requires an inquiry." });
   const now = Date.now();
   if (Date.parse(start) < now + 48 * 3600000 || Date.parse(start) > now + 30 * 86400000)
@@ -222,8 +222,8 @@ export async function e11ClientHold(env: Env, digest: string, input: Record<stri
     `INSERT INTO e11_bookings(id,client_id,service_slug,resource,kind,title,start_utc,end_utc,buffer_min,status,hold_expires,policy_note,version,actor)
     SELECT ?,?,?, 'studio-a','instant',?,?,?,?,'hold',?,'Pending verified payment',1,?
     WHERE NOT EXISTS (SELECT 1 FROM e11_bookings x WHERE
-      (x.status='hold' AND x.hold_expires>unixepoch() AND x.client_id IN (SELECT id FROM e11_clients WHERE principal=?))
-      OR (x.resource='studio-a' AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status='hold' AND x.hold_expires>unixepoch()))
+      (x.status='hold' AND (x.hold_expires IS NULL OR x.hold_expires>unixepoch()) AND x.client_id IN (SELECT id FROM e11_clients WHERE principal=?))
+      OR (x.resource='studio-a' AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status='hold' AND (x.hold_expires IS NULL OR x.hold_expires>unixepoch())))
       AND datetime(x.start_utc)<datetime(?, '+' || max(x.buffer_min,?) || ' minutes')
       AND datetime(?)<datetime(x.end_utc,'+' || max(x.buffer_min,?) || ' minutes')))
     RETURNING id,status,hold_expires`
@@ -264,7 +264,7 @@ export async function e11ClientHoldStatus(env: Env, digest: string) {
     AND b.kind='instant' AND b.status='hold' AND b.hold_expires>unixepoch()
     ORDER BY b.hold_expires DESC LIMIT 1`
   ).bind(digest).first();
-  return reply(200,{enabled:env.E11_SELF_SERVICE_HOLDS==="true",booking:row,serverTime:Math.floor(Date.now()/1000)});
+  return reply(200,{enabled:env.E11_SELF_SERVICE_HOLDS==="true",booking:row,checkout:await activeBookingCheckout(env,digest),checkoutEnabled:!!checkoutConfig(env),serverTime:Math.floor(Date.now()/1000)});
 }
 
 // Checkout preview: authoritative published pricing, no payment creation.
@@ -272,7 +272,7 @@ export async function e11ClientCheckoutPreview(env: Env, digest: string, input: 
   const id = str(input.id, 6, 64);
   if (!id) return reply(400,{error:"Invalid reservation."});
   const row = await env.DB.prepare(
-    `SELECT b.id,b.service_slug,b.start_utc,b.end_utc,b.hold_expires
+    `SELECT b.id,b.service_slug,b.start_utc,b.end_utc,b.hold_expires,b.version
     FROM e11_bookings b JOIN e11_clients c ON c.id=b.client_id
     JOIN member_sessions s ON s.principal=c.principal
     JOIN studio_members m ON m.principal=c.principal
@@ -290,7 +290,7 @@ export async function e11ClientCheckoutPreview(env: Env, digest: string, input: 
   const quote = calculateQuote({catalog:[item],selectedSlugs:[item.slug],bundleSlug:null,schedule,merchantAfterpayEligible:false});
   if (!Number.isSafeInteger(quote.depositCents)||quote.depositCents<=0||quote.quoteOnly||quote.hasDraftItems)
     return reply(409,{error:"This reservation requires a custom quote."});
-  return reply(200,{bookingId:id,currency:"USD",schedule,totalCents:quote.totalCents,dueCents:quote.depositCents,balanceCents:quote.balanceDueCents,holdExpires:row.hold_expires,checkoutEnabled:false});
+  return reply(200,{bookingId:id,currency:"USD",schedule,totalCents:quote.totalCents,dueCents:quote.depositCents,balanceCents:quote.balanceDueCents,holdExpires:row.hold_expires,startsAt:row.start_utc,endsAt:row.end_utc,bookingVersion:row.version,checkoutEnabled:!!checkoutConfig(env),terms:checkoutConfig(env)?.terms ?? null});
 }
 
 // Client-scoped read: ONLY the signed-in client principal's own records.
@@ -374,7 +374,7 @@ export async function e11Owner(
          ORDER BY start_utc ASC LIMIT 25`,
       ).bind(nowIso, weekIso),
       db.prepare(
-        "SELECT count(*) AS n FROM e11_bookings WHERE status='hold' AND hold_expires > unixepoch()",
+        "SELECT count(*) AS n FROM e11_bookings WHERE status='hold' AND (hold_expires IS NULL OR hold_expires > unixepoch())",
       ),
       db.prepare("SELECT count(*) AS n FROM e11_clients WHERE merged_into IS NULL"),
       db.prepare("SELECT count(*) AS n FROM inquiries WHERE status='new'"),
@@ -489,16 +489,26 @@ export async function e11Owner(
     return reply(200, { slug, version: nextVer, state });
   }
 
+  if (op === "bookingCheckoutStatus" || op === "bookingCheckoutClose" || op === "bookingCheckoutRecover") {
+    const denied = requireFinance();
+    if (denied) return denied;
+    return ownerBookingCheckout(env, input);
+  }
+
   // --- E11.02 Booking & Capacity (atomic D1 conflict check) ---
   if (op === "bookingsList") {
-    const [res] = await db.batch([
-      db.prepare(
-        `SELECT b.*, c.display_name AS client_name
-         FROM e11_bookings b LEFT JOIN e11_clients c ON c.id=b.client_id
-         ORDER BY b.start_utc DESC LIMIT 100`,
-      ),
-    ]);
-    return reply(200, { bookings: res.results });
+    const base = "SELECT b.*, c.display_name AS client_name";
+    const join = " FROM e11_bookings b LEFT JOIN e11_clients c ON c.id=b.client_id";
+    const order = " ORDER BY b.start_utc DESC LIMIT 100";
+    let res;
+    try {
+      [res] = await db.batch([db.prepare(base + ",p.state AS payment_state,(p.refunded_cents>0) AS payment_refund_review,p.notes AS booking_notes" +
+        join + " LEFT JOIN e11_paid_checkouts p ON p.booking_id=b.id" + order)]);
+    } catch (error) {
+      if (!/no such table.*e11_paid_checkouts/i.test(String(error))) throw error;
+      [res] = await db.batch([db.prepare(base + join + order)]);
+    }
+    return reply(200, { bookings: res.results, financeAccess:hasFinance });
   }
   if (op === "bookingCreate") {
     const resource = str(input.resource ?? "studio-a", 2, 64);
@@ -534,7 +544,7 @@ export async function e11Owner(
         WHERE NOT EXISTS (
           SELECT 1 FROM e11_bookings x
           WHERE x.resource = ?
-            AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status = 'hold' AND x.hold_expires > unixepoch()))
+            AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status = 'hold' AND (x.hold_expires IS NULL OR x.hold_expires > unixepoch())))
             AND datetime(x.start_utc) < datetime(?, '+' || max(x.buffer_min, ?) || ' minutes')
             AND datetime(?, '+' || 0 || ' seconds') < datetime(x.end_utc, '+' || max(x.buffer_min, ?) || ' minutes')
         )
@@ -577,10 +587,11 @@ export async function e11Owner(
              hold_expires=CASE WHEN ?='hold' THEN unixepoch()+? ELSE NULL END,
              version=version+1, updated=unixepoch()
          WHERE id=? AND version=?
+           AND NOT (status='hold' AND hold_expires IS NULL)
            AND (?=0 OR NOT EXISTS (
              SELECT 1 FROM e11_bookings x
              WHERE x.id<>? AND x.resource=?
-               AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status='hold' AND x.hold_expires>unixepoch()))
+               AND (x.status IN ('confirmed','rescheduled','blocked') OR (x.status='hold' AND (x.hold_expires IS NULL OR x.hold_expires>unixepoch())))
                AND datetime(x.start_utc) < datetime(?, '+' || max(x.buffer_min, ?) || ' minutes')
                AND datetime(?) < datetime(x.end_utc, '+' || max(x.buffer_min, ?) || ' minutes')
            ))
