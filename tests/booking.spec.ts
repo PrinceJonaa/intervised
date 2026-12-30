@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 import { INITIAL_E11_CATALOG } from "../src/e11";
 
 const slot = {
-  startUtc: new Date(Date.now() + 5 * 86400000).toISOString(),
-  endUtc: new Date(Date.now() + 5 * 86400000 + 120 * 60000).toISOString(),
+  startUtc: new Date(Date.now() + 3 * 86400000).toISOString(),
+  endUtc: new Date(Date.now() + 3 * 86400000 + 120 * 60000).toISOString(),
   labelNy: "Next studio opening",
   available: true,
 };
@@ -63,7 +63,7 @@ test("CED booking reports a stale slot without losing contact information", asyn
     route.fulfill({ status: 200, json: { items: INITIAL_E11_CATALOG } }));
   let checks = 0;
   await page.route("**/api/availability?**", (route) => {
-    checks += 1;
+    if (new URL(route.request().url()).searchParams.get("date") === new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(slot.startUtc))) checks += 1;
     return route.fulfill({ status: 200, json: { slots: [{ ...slot, available: checks === 1 }] } });
   });
   await page.goto("/booking");
@@ -80,4 +80,75 @@ test("CED booking reports a stale slot without losing contact information", asyn
   await page.getByRole("button", { name: /Recording session \(1 hour\)/ }).click();
   await page.getByRole("button", { name: "Find a time" }).click();
   await expect(page.getByRole("heading", { name: "Your next session starts here." })).toBeVisible();
+});
+
+test("Recording service shows rates and skips session selection", async ({page}) => {
+  await mockBooking(page);
+  await page.goto("/services/recording-session");
+  await expect(page.locator(".detail")).toContainText("$80.00 estimated total · $40.00 deposit");
+  await page.getByRole("link", {name:"Choose a time"}).click();
+  await expect(page.getByLabel("Choose a date")).toHaveValue(new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(slot.startUtc)));
+  await expect(page.locator(".ced-booking-summary")).toContainText("Recording session (2 hours)");
+});
+
+test("Package time is rechecked before full payment review and linked hold preview", async ({page}) => {
+  await mockBooking(page);
+  const actions: string[] = [];
+  const expires = Math.floor(Date.now()/1000) + 900;
+  await page.route("**/api/session", route => {
+    const {action} = route.request().postDataJSON();
+    actions.push(action);
+    return route.fulfill({json: action === "e11ClientHoldStatus" ? {enabled:true} :
+      action === "e11ClientHold" ? {booking:{id:"bk_demo",hold_expires:expires},startUtc:slot.startUtc,endUtc:slot.endUtc} :
+      {bookingId:"bk_demo",totalCents:8000,dueCents:8000,holdExpires:expires}});
+  });
+  await page.route("**/api/intake", route => {
+    const data = route.request().postDataJSON();
+    expect(data.slug).toBe("recording-session");
+    expect(data.schedule).toContain("120 min");
+    expect(data.details).toContain("bk_demo");
+    return route.fulfill({json:{receipt:"IV-123456789ABC"}});
+  });
+  await page.goto("/packages");
+  await page.getByLabel(/100% full payment/).check();
+  await page.getByRole("button",{name:slot.labelNy}).first().click();
+  await page.getByRole("link",{name:"Review selected session"}).click();
+  await expect(page.getByLabel(/Full payment estimate/)).toBeChecked();
+  await page.getByRole("button",{name:/Hold this time/}).click();
+  await expect(page.getByText(/Held until/)).toBeVisible();
+  await page.getByLabel("Your name").fill("Test Client");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByRole("button",{name:"Send booking request"}).click();
+  await expect(page.getByText("IV-123456789ABC")).toBeVisible();
+  expect(actions).toContain("e11ClientCheckoutPreview");
+  await page.goto("/booking");
+  await expect(page.getByRole("button",{name:/Book again/})).toBeVisible();
+});
+
+test("Unavailable deep link never silently substitutes another session", async ({page}) => {
+  await page.route("**/api/catalog", route => route.fulfill({json:{items:INITIAL_E11_CATALOG.filter(i => i.slug !== "recording-2h")}}));
+  await page.goto("/booking?session=recording-2h");
+  await expect(page.getByText(/This session is unavailable/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"Find a time"})).toBeDisabled();
+});
+
+test("Home and desktop services menu expose direct routes", async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto("/");
+  await expect(page.getByRole("link",{name:"Book a recording session",exact:true})).toHaveAttribute("href","/booking");
+  await page.getByRole("button",{name:"Service divisions"}).click();
+  await page.locator("#division-popup").getByRole("link",{name:"All services"}).click();
+  await expect(page).toHaveURL(/\/services$/);
+});
+
+test("Guest uses real local availability and receives a D1 recording reference", async ({page}) => {
+  await page.setViewportSize({width:353,height:800});
+  await page.goto("/booking?session=recording-1h");
+  await page.locator(".ced-booking-times button:enabled").first().click();
+  await page.getByRole("button",{name:"Continue with this time"}).click();
+  await expect(page.getByRole("button",{name:/Hold this time/})).toHaveCount(0);
+  await page.getByLabel("Your name").fill("Local Test");
+  await page.getByLabel("Email address").fill("local@example.test");
+  await page.getByRole("button",{name:"Send booking request"}).click();
+  await expect(page.getByText(/IV-[A-F0-9]{12}/)).toBeVisible();
 });

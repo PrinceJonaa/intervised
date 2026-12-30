@@ -95,6 +95,7 @@ test("E11 Worker end-to-end: catalog, concurrent booking guard, clients, finance
     script: readFileSync(".local/worker.mjs", "utf8"),
     d1Databases: ["DB"],
     compatibilityDate: "2026-06-01",
+    bindings: { E11_SELF_SERVICE_HOLDS: "true" },
     serviceBindings: {
       IDENTITY: async (req: Request) => {
         const who = req.headers.get("cookie")?.match(/who=([a-z0-9-]+)/)?.[1] ?? "";
@@ -199,6 +200,26 @@ test("E11 Worker end-to-end: catalog, concurrent booking guard, clients, finance
     const cDup = (await (await call(ownerFinCookie, { action: "e11", operation: "clientSave", displayName: "Artist A Dup", email: "a@example.org" })).json()) as { client: { id: string } };
     const mergeRes = await call(ownerFinCookie, { action: "e11", operation: "clientMerge", sourceId: cDup.client.id, targetId: c1.client.id });
     assert.equal(mergeRes.status, 200);
+
+    // Only a linked client can hold, preview and release their own slot.
+    const status = async (cookie: string) => (await (await call(cookie, {action:"e11ClientHoldStatus"})).json()) as {enabled:boolean; booking:{id:string}|null};
+    assert.equal((await status("")).enabled, false);
+    assert.equal((await status(clientBCookie)).enabled, false);
+    assert.equal((await status(clientACookie)).enabled, true);
+    const day = new Date(Date.now() + 5 * 86400000).toISOString().slice(0,10);
+    const input = {action:"e11ClientHold", serviceSlug:"recording-2h", startUtc:nyLocalToUtcIso(day,"10:00")};
+    assert.equal((await call(clientACookie,input)).status, 200);
+    assert.equal((await call(clientACookie,input)).status, 409);
+    const held = (await status(clientACookie)).booking!;
+    const preview = {action:"e11ClientCheckoutPreview", id:held.id, schedule:"deposit_50"};
+    assert.equal((await call(clientBCookie,preview)).status,409);
+    const estimate = await (await call(clientACookie,preview)).json() as {dueCents:number;checkoutEnabled:boolean};
+    assert.equal(estimate.dueCents,4000);
+    assert.equal(estimate.checkoutEnabled,false);
+    const release = {action:"e11ClientReleaseHold",id:held.id};
+    assert.equal((await call(clientBCookie,release)).status,409);
+    assert.equal((await call(clientACookie,release)).status,200);
+    assert.equal((await status(clientACookie)).booking,null);
 
     // 6. Agreement creation rejects 25% deposit and Afterpay on 50%, preserves versions on change order.
     assert.equal((await call(ownerFinCookie, { action: "e11", operation: "agreementCreate", division: "Audio", clientId: c1.client.id, selectedSlugs: ["recording-2h"], schedule: "deposit_50", depositPct: 25 })).status, 400);

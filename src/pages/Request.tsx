@@ -144,6 +144,7 @@ export default function Request() {
           {service && (
             <>
               <h2>{service.name}</h2>
+              {session && <a className="text-link" href="/booking?session=recording-2h">See rates and choose a time</a>}
               <p>{service.deliverable}</p>
             </>
           )}

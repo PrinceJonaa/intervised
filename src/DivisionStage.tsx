@@ -233,7 +233,7 @@ const chapters = {
   Audio: [
     ListeningDesk,
     "Hear three beats from Step Dad. Bring a track to a session or send us your stems for a mix.",
-    "Request a session",
+    "Book a session",
     "recording-session",
   ],
   Visuals: [
@@ -267,7 +267,7 @@ export function DivisionStage({ division }: { division: Division }) {
         </h1>
         <p>{intro}</p>
         <div className="stage-links">
-          <Link to={"/request/" + slug}>
+          <Link to={division === "Audio" ? "/booking" : "/request/" + slug}>
             {action}
             <ArrowUpRight />
           </Link>

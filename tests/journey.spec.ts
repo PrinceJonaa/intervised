@@ -77,7 +77,7 @@ test("catalog search, empty state, direct detail pages and divisions", async ({
     await expect(page.locator("h1")).toHaveText(s.name);
     await expect(page.locator("main .button")).toHaveAttribute(
       "href",
-      "/request/" + s.slug,
+      s.slug === "recording-session" ? "/booking?session=recording-2h" : "/request/" + s.slug,
     );
   }
 });
@@ -101,7 +101,7 @@ test("legacy redirects and journal preserve attribution", async ({ page }) => {
   for (const [url, expected] of [
     ["/team", "/about"],
     ["/blog", "/journal"],
-    ["/booking", "/services"],
+    ["/booking", "/booking"],
   ]) {
     await page.goto(url);
     await expect(page).toHaveURL(base + expected);
@@ -148,9 +148,9 @@ test("keyboard menu, Lab, return, reduced motion and mobile overflow", async ({
     .getByRole("navigation", { name: "Explore" })
     .getByText("Lab")
     .click();
-  await page.getByRole("button", { name: "Kick 2" }).click();
-  await page.getByText("Play loop").click();
-  await page.getByText("Pause").click();
+  await page.getByRole("button", { name: "Experiments", exact: true }).click();
+  await page.getByRole("button", { name: "Hear original" }).click();
+  await page.getByRole("button", { name: "Hear filtered" }).click();
   await page.getByText("Return to studio").click();
   await expect(page).toHaveURL(base + "/");
   for (const path of [
