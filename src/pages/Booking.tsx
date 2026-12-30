@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowLeft, ArrowRight, Check, Clock3, CalendarDays } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Clock3, CalendarDays } from "lucide-react";
 import {
 
   calculateQuote,
@@ -225,30 +225,62 @@ export default function Booking() {
   }, []);
   const repeat = services.find(item => item.slug === previous);
 
-  if (receipt) return (
-    <div className="wrap page ced-booking" data-division="Audio" data-stage={stage}>
-      <div className="ced-booking-result" role="status">
-        <Check size={30} aria-hidden="true" />
-        <Kicker>Studio request received</Kicker>
-        <h1 tabIndex={-1} ref={heading}>Your request is in.</h1>
-        <p>Reference <strong>{receipt}</strong></p>
-        <p>This confirms receipt of your preferred session, not a reserved appointment or payment.
-          The studio will confirm availability, pricing and terms.</p>
-        <dl className="ced-booking-recap">
-          <div><dt>Session</dt><dd>{service?.name}</dd></div>
-          <div><dt>Requested time</dt><dd>{slot ? formatNy(slot.startUtc) : date}</dd></div>
-          <div><dt>Estimated total</dt><dd>{money(quote.totalCents)}</dd></div>
-        </dl>
-        {held && <p>The hold expires at {formatNy(new Date(held.hold_expires * 1000).toISOString())}. <Link to="/packages">Manage hold</Link></p>}
-        <h2>Get ready to record</h2>
-        <p>Save your reference and check your email for the studio’s reply.
-          Have your lyrics, reference track{service?.kind === "bundle" ? " and beat preferences" : " and a backing track you have rights to"} ready.
-          Ask the studio about any changes before paying.</p>
-        <Link className="text-link" to="/contact">Contact the studio</Link>
-        <Link className="button" to="/">Return to Intervised <ArrowRight aria-hidden="true" /></Link>
+  if (receipt) {
+    const requestedTime = slot ? formatNy(slot.startUtc) : date;
+    const payment = schedule === "full_100" ? "Full payment" : "50% deposit";
+    const preparation = service?.kind === "bundle"
+      ? "Bring your lyrics, a reference track and your beat preferences."
+      : "Bring your lyrics, a reference track and a backing track you have rights to.";
+    // Only include public session information and the request reference.
+    const summary = [
+      "Intervised Studio | Booking request",
+      "Reference: " + receipt,
+      "The studio received your request. Your appointment is pending confirmation.",
+      "No payment was taken.",
+      "",
+      "Session: " + service?.name,
+      "Requested time (New York): " + requestedTime + " (" + date + ")",
+      "Estimated total: " + money(quote.totalCents),
+      "Payment preference: " + payment,
+      "Estimated initial payment: " + money(quote.depositCents),
+      "Estimated balance: " + money(quote.balanceDueCents),
+      "",
+      "Check your email for confirmation of the time, price and terms.",
+      preparation,
+    ].join("\n");
+
+    return (
+      <div className="wrap page ced-booking" data-division="Audio" data-stage={stage}>
+        <div className="ced-booking-result" role="status">
+          <Check size={30} aria-hidden="true" />
+          <Kicker>Studio request received</Kicker>
+          <h1 tabIndex={-1} ref={heading}>Your request is in.</h1>
+          <p>Reference <strong>{receipt}</strong></p>
+          <p>This confirms receipt of your preferred session, not a reserved appointment or payment.
+            The studio will confirm availability, pricing and terms.</p>
+          <dl className="ced-booking-recap">
+            <div><dt>Session</dt><dd>{service?.name}</dd></div>
+            <div><dt>Requested time</dt><dd>{requestedTime}</dd></div>
+            <div><dt>Estimated total</dt><dd>{money(quote.totalCents)}</dd></div>
+            <div><dt>{payment} estimate</dt><dd>{money(quote.depositCents)}</dd></div>
+            <div><dt>Estimated balance</dt><dd>{money(quote.balanceDueCents)}</dd></div>
+          </dl>
+          <p>
+            <a className="button" download={`Intervised-${receipt.replace(/[^A-Za-z0-9_-]/g, "")}.txt`}
+              href={"data:text/plain;charset=utf-8," + encodeURIComponent(summary)}>
+              <Download size={18} aria-hidden="true" /> Save request (.txt)
+            </a>
+          </p>
+          {held && <p>The hold expires at {formatNy(new Date(held.hold_expires * 1000).toISOString())}. <Link to="/packages">Manage hold</Link></p>}
+          <h2>Get ready to record</h2>
+          <p>Check your email for the studio’s reply. {preparation}{" "}
+            Ask the studio about any changes before paying.</p>
+          <Link className="text-link" to="/contact">Contact the studio</Link>
+          <Link className="button" to="/">Return to Intervised <ArrowRight aria-hidden="true" /></Link>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
 
   const canProceed = stage === 1 ? !!service && state !== "loading" : stage === 2 ? !!slot : true;
   return (

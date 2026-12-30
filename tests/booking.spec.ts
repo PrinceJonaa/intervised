@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { INITIAL_E11_CATALOG } from "../src/e11";
 
@@ -54,6 +55,20 @@ for (const width of [320, 390, 1440]) {
     await page.screenshot({ path: `test-results/ced-booking-${width}-04-receipt.png`, fullPage: true });
     expect(requests[0]?.details).toContain("not a confirmed appointment");
     expect(requests[0]?.details).toContain("50% deposit");
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Save request (.txt)" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("Intervised-IV-123456789ABC.txt");
+    const summary = await readFile(await file.path(), "utf8");
+    expect(summary).toContain("Reference: IV-123456789ABC");
+    expect(summary).toContain("pending confirmation");
+    expect(summary).toContain("No payment was taken");
+    expect(summary).toContain("Recording session (2 hours)");
+    expect(summary).toContain("Estimated total: $80.00");
+    expect(summary).toContain("Estimated initial payment: $40.00");
+    expect(summary).toContain("Estimated balance: $40.00");
+    expect(summary).not.toMatch(/Example Client|example@example.com|One demo vocal/);
+    expect(requests).toHaveLength(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
 }
