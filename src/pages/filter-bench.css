@@ -34,3 +34,12 @@
   .lab-home .filter-bench { margin-top: 20px; }
   .fb-controls button { font-size: 14px; }
 }
+.fb-setting { margin-top: 14px; }
+.fb-plot { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+@media (max-width: 600px) {
+  .page.lab-home { padding-top: 12px; }
+  .lab-home .back { margin-bottom: 10px; }
+  .lab-home .filter-bench { margin-top: 16px; }
+  .lab-home .filter-bench h2 { margin-block: 8px; }
+  .lab-home .fb-setting { margin-top: 6px; }
+}

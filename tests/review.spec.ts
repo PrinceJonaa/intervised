@@ -13,7 +13,8 @@ test("Academy sample reaches isolated intake without publishing", async ({
   await page.locator("[name=role]").fill("I built the navigation.");
   await page.locator("[name=result]").fill("All links reachable by keyboard.");
   await page.getByText("Send review request").click();
-  await expect(page.getByText(/Use an HTTPS/)).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Use a valid HTTPS link");
+  await expect(page.getByLabel("Work sample link")).toBeFocused();
   await page.locator("[name=sample]").fill("https://example.com/demo");
   const response = page.waitForResponse("**/api/intake", { timeout: 6000 });
   await page.getByText("Send review request").click();

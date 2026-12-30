@@ -1936,3 +1936,36 @@ label:has(> input:is([type="checkbox"], [type="radio"])) {
     justify-content: center;
   }
 }
+
+/* Keep booking in the lead-in and project actions on their own preview. */
+.home .home-projects { padding-top: 0; }
+.home .home-booking { min-height: clamp(44px, 5vw, 78px); color: var(--brass); }
+.project-actions .proof-viewer { margin: 0; }
+.home .project-actions {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 16px 12px 4px;
+  background: linear-gradient(transparent, #080808eb 28%, #080808);
+}
+.home .project-actions :focus-visible { outline-offset: 0; }
+@media (max-width: 650px) {
+  header .tools .menu { width: 44px; height: 44px; }
+  .filters:has([aria-label="Filter by division"]) { margin-block: 22px; gap: 12px; }
+  .filters [aria-label="Filter by division"] {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .filters [aria-label="Filter by division"] a {
+    min-height: 44px;
+    padding: 6px 2px;
+    text-align: center;
+    display: grid;
+    place-items: center;
+    border-radius: 0;
+  }
+  .filters [aria-label="Filter by division"] a:first-child { grid-column: 1 / -1; }
+  .home .project-actions { padding-inline: 8px; }
+}

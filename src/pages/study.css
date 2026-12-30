@@ -49,3 +49,13 @@ body:has(.study-page) { background: #080808; }
 .study-page .button { border-radius: 0; background: #dfbc87; border: 1px solid #dfbc87; color: #080808; box-shadow: none; }
 .study-page .button.secondary { background: transparent; color: #f1ebdf; }
 .study-page .button:enabled:hover, .study-page a.button:hover { background: #f1ebdf; color: #080808; }
+@media (max-width: 600px) {
+  .page.study-page { padding-top: 16px; }
+  .study-page h1 { margin: 8px 0; font-size: 44px; }
+  .study-page .lead { margin: 8px 0 14px; font-size: 16px; }
+  .study-page .study-picker { margin: 12px 0 20px; }
+  .study-page .study-grid h2 { margin: 8px 0; }
+  .study-page .study-grid p { margin: 8px 0 16px; }
+  .study-page .practice-list { margin-top: 16px; }
+  .study-page .study-picker button { min-height: 44px; padding-block: 6px; }
+}

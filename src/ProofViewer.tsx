@@ -51,7 +51,7 @@ export function ProofViewer({
         </>
       )}
       {open && (
-        <Modal label={proof.title} onClose={() => setOpen(false)}>
+        <Modal label={compact || proof.title} onClose={() => setOpen(false)}>
           <h2>{compact || proof.title}</h2>
           {proof.next && (
             <div className="scene-switch" role="group" aria-label="Scenes">

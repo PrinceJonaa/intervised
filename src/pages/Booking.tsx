@@ -259,8 +259,7 @@ export default function Booking() {
       </div>
       <Kicker>Intervised Studio / Sessions</Kicker>
       <h1 ref={heading} tabIndex={-1}>Make room for <em>your sound.</em></h1>
-      <p className="ced-booking-intro">Choose your recording session, find an opening and send your details.
-        You will receive a reference; the studio confirms the appointment separately.</p>
+      <p className="ced-booking-intro">Request a time. The studio confirms your session separately.</p>
 
       {state === "offline" && <p role="status">Live rates unavailable. The studio will verify your estimate.</p>}
       {hold && !held && <p>You have a temporary hold for {formatNy(hold.start_utc)}. <Link to="/packages">Manage hold</Link></p>}
@@ -283,7 +282,7 @@ export default function Booking() {
             <section aria-labelledby="ced-service-heading">
               <p className="ced-booking-eyebrow">01 / Choose your session</p>
               <h2 id="ced-service-heading">What are we recording?</h2>
-              <p>Select one session. You can change it later without losing your contact details.</p>
+              <p>You can change sessions without losing your details.</p>
               {error && <p role="alert">{error} <Link to="/contact">Contact us</Link></p>}
               {repeat && <button type="button" className="text-link" onClick={() => { changeService(repeat.slug); advance(2); }}>Book again · {repeat.name}</button>}
               <div className="ced-booking-service-list">

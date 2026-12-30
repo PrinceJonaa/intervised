@@ -19,8 +19,10 @@ export default function Home() {
     <>
       <Cinema />
       <div className="wrap">
-        <p><Link className="text-link" to="/booking">Book a recording session <ArrowRight aria-hidden="true" /></Link></p>
         <section className="home-projects">
+          <Link className="text-link home-booking" to="/booking">
+            Book a recording session <ArrowRight aria-hidden="true" />
+          </Link>
           <div className="row section-title">
             <h2>
               Selected <em>work</em>

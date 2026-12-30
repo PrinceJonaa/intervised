@@ -94,18 +94,6 @@ export function FilterBench() {
       <h2>Can you hear the rumble?</h2>
       <p>Start at low volume. Compare a 45 Hz rumble under a steady 440 Hz tone.
         Raise the cutoff until the tone itself starts to fade.</p>
-      <div className="fb-plot">
-        <div className="fb-caption">Estimated change in level</div>
-        <svg viewBox="0 0 600 168" aria-hidden="true">
-          {[12,48,84,120,156].map(v => <path key={v} d={"M0 " + v + "h600"} stroke="#38342f" />)}
-          {frequencies.map(hz => <path key={hz} d={"M" + x(hz) + " 0v168"} stroke="#716a60" strokeDasharray="4 5" />)}
-          <polygon points={"0,168 " + curve + " 600,168"} fill="#c7a574" opacity=".12" />
-          <polyline points={curve} fill="none" stroke="#e2be8a" strokeWidth="3" />
-          {frequencies.map(hz => <circle key={hz} cx={x(hz)} cy={y(hz)} r="6" fill="#f1ebdf" />)}
-        </svg>
-        <div className="fb-readings">{frequencies.map(hz =>
-          <span key={hz}>{hz} Hz <b>{Number(db(hz).toFixed(1))} dB</b></span>)}</div>
-      </div>
       <div className="fb-setting">
         <label htmlFor="fb-frequency">Filter cutoff <b>{cutoff} Hz</b></label>
         <button onClick={() => adjust(85)}><RotateCcw size={15} aria-hidden="true" /> Reset</button>
@@ -119,6 +107,18 @@ export function FilterBench() {
       </div>
       <p role="status">{error ? "Audio unavailable. You can still compare the levels above." :
         mode ? "Playing " + mode + " tones" : "Three seconds per listen. Phone speakers may miss the low tone."}</p>
+      <div className="fb-plot">
+        <div className="fb-caption">Estimated change in level</div>
+        <svg viewBox="0 0 600 168" aria-hidden="true">
+          {[12,48,84,120,156].map(v => <path key={v} d={"M0 " + v + "h600"} stroke="#38342f" />)}
+          {frequencies.map(hz => <path key={hz} d={"M" + x(hz) + " 0v168"} stroke="#716a60" strokeDasharray="4 5" />)}
+          <polygon points={"0,168 " + curve + " 600,168"} fill="#c7a574" opacity=".12" />
+          <polyline points={curve} fill="none" stroke="#e2be8a" strokeWidth="3" />
+          {frequencies.map(hz => <circle key={hz} cx={x(hz)} cy={y(hz)} r="6" fill="#f1ebdf" />)}
+        </svg>
+        <div className="fb-readings">{frequencies.map(hz =>
+          <span key={hz}>{hz} Hz <b>{Number(db(hz).toFixed(1))} dB</b></span>)}</div>
+      </div>
     </section>
   );
 }

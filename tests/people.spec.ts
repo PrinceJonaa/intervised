@@ -34,13 +34,18 @@ test("Open evidence directly from a profile and close with Escape", async ({
   page,
 }) => {
   await page.goto("/about?profile=prince-jona");
-  for (const title of ["Home to booking", "Music channel"]) {
+  for (const [title, scene, clip] of [
+    ["Moving homepage", "Home to booking", "booking"],
+    ["BBB.TV", "Record shop", "shop"],
+  ]) {
     await page.getByRole("button", { name: title }).click();
     const video = page.getByRole("dialog").locator("video");
     await expect(video).toBeVisible();
     await expect
       .poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState))
       .toBeGreaterThan(0);
+    await page.getByRole("dialog").getByRole("button", { name: scene }).click();
+    await expect(video).toHaveAttribute("src", "/proof/" + clip + ".mp4");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }

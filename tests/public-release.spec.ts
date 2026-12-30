@@ -11,8 +11,8 @@ test("filters preserve typing, focus and history", async ({ page }) => {
   await page.getByLabel("BPM").selectOption("150");
   await expect(page.getByRole("status")).toHaveText("No matching releases");
   await page.getByLabel("BPM").selectOption("138");
-  const pack = page.locator(".destination-card");
-  await expect(pack).toContainText("December Rain");
+  const pack = page.getByRole("link", { name: /Step Dad Open pack/ });
+  await expect(page.locator(".record-sleeve").filter({ has: pack })).toContainText("December Rain");
   await pack.click();
   await expect(page.locator("h1")).toHaveText("Step Dad");
   await page.goBack();
@@ -131,7 +131,7 @@ test("prerender supports browsing without scripts", async ({ browser }) => {
     .getByRole("navigation", { name: "Mobile primary" })
     .getByText("Catalog")
     .click();
-  await p.locator(".destination-card").click();
+  await p.getByRole("link", { name: /Step Dad Open pack/ }).click();
   await expect(p.getByText("Download full pack")).toHaveAttribute(
     "href",
     "/beats/step-dad-mp3-pack.zip",

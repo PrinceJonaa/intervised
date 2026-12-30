@@ -75,3 +75,28 @@ test("Visible controls remain text or SVG across compact public and member pages
     ).toBeLessThanOrEqual(321);
   }
 });
+
+test("Compact actions fit above the mobile dock and keep touch targets", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [route, selector] of [
+    ["/academy", ".study-grid .button"],
+    ["/lab", ".fb-controls button"],
+    ["/systems", ".rc-feature .button"],
+    ["/booking", ".ced-booking-service:first-child"],
+    ["/services", ".filters .tabs a"],
+  ]) {
+    await page.goto(route);
+    const actions = page.locator(selector);
+    await expect(actions.first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const dock = await page.locator(".mobile-nav").boundingBox();
+    expect(dock).toBeTruthy();
+    for (const action of [page.getByLabel("Open menu"), ...await actions.all()]) {
+      const box = await action.boundingBox();
+      expect(box?.height, route).toBeGreaterThanOrEqual(44);
+      expect(box?.width, route).toBeGreaterThanOrEqual(44);
+      expect(box!.y + box!.height, route).toBeLessThanOrEqual(dock!.y);
+    }
+  }
+});

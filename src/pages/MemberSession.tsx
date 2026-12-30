@@ -80,6 +80,7 @@ export function MemberSession() {
         }
         if (!current.signedIn) throw Error();
         own(current.owner === true);
+        setDesk(current.owner === true ? "Studio" : "My work");
         edit(current.editor === true);
         manage(current.manager === true);
         set(current.reviewer ? "reviewer" : "member");
@@ -106,7 +107,7 @@ export function MemberSession() {
         </p>
       )}
       <p className="member-session-notice" role="status">{busy ? (state === "guest" ? "Checking studio access…" : "Ending studio session…") : notice}</p>
-      {state !== "guest" && !busy && <nav className="private-desk-nav tabs" aria-label="Private workspaces">{[...(owner ? ["Studio"] : []), "My work", "Client", "Academy"].map(name => <button key={name} aria-pressed={(owner ? desk : desk === "Studio" ? "My work" : desk) === name} onClick={() => setDesk(name)}>{name}</button>)}</nav>}
+      {state !== "guest" && !busy && <nav className="private-desk-nav tabs" aria-label="Private workspaces">{[...(owner ? ["Studio"] : []), "My work", "Client", "Academy"].map(name => <button key={name} aria-pressed={desk === name} onClick={() => setDesk(name)}>{name}</button>)}</nav>}
       {owner && state !== "guest" && !busy && desk === "Studio" ? (
         <Suspense fallback={<p>Opening studio…</p>}>
           <Owner editor={editor} reviewer={state === "reviewer"} />
@@ -123,7 +124,7 @@ export function MemberSession() {
           )}
           {editor && state !== "guest" && !busy && desk === "My work" && <Editorial />}
           {manager && state !== "guest" && !busy && desk === "My work" && <Assignments />}
-          {state !== "guest" && !busy && (desk === "My work" || (!owner && desk === "Studio")) && <Workspace />}
+          {state !== "guest" && !busy && desk === "My work" && <Workspace />}
         </>
       )}
       {state !== "guest" && !busy && (

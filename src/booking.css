@@ -131,3 +131,12 @@ body:has(.ced-booking) .mobile-nav { background: #080808; }
   .ced-booking[data-stage]:not([data-stage="1"]) .ced-booking-intro { display: none; }
   .ced-booking .ced-booking-pay label { flex-wrap: wrap; }
 }
+@media (max-width: 600px) {
+  .ced-booking[data-stage="1"] > h1 { margin-bottom: 12px; font-size: clamp(40px, 11vw, 56px); }
+  .ced-booking .ced-booking-intro { font-size: 16px !important; margin-bottom: 14px !important; }
+  .ced-booking .ced-booking-progress button { min-height: 48px; padding-block: 12px; }
+  .ced-booking .ced-booking-progress button:disabled { opacity: 1; color: var(--ced-muted); }
+  .ced-booking-work .ced-booking-eyebrow { display: none; }
+  .ced-booking-work h2 { margin: 0 0 8px; }
+  .ced-booking-work h2 + p { margin: 0 0 14px; }
+}
