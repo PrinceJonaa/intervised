@@ -140,7 +140,7 @@ export default function Services() {
             </Link>
           </p><p>
             <Link className="text-link" to="/packages">
-              Build a package estimate &amp; check ET availability <ArrowRight />
+              Build a package and check availability <ArrowRight aria-hidden="true" />
             </Link>
           </p>
         </>

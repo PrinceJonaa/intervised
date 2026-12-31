@@ -53,3 +53,25 @@ test("E10.09/E10.10 key public routes overflow check at 320px and 390px", async 
     }
   }
 });
+
+test("CED package shortcuts preserve selections and move focus on small screens", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 655 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/availability?**", route => route.fulfill({
+    json: { slots: [{ startUtc: "2027-01-10T22:00:00Z", labelNy: "5:00 PM", available: true }] },
+  }));
+  await page.goto("/packages");
+  const nav = page.getByRole("navigation", { name: "Package sections" });
+  await page.getByLabel(/Complete song package/i).check();
+  await nav.getByRole("button", { name: /Time/ }).click();
+  await expect(page.getByRole("heading", { name: "Studio availability" })).toBeFocused();
+  await expect(page.getByLabel("Choose a date")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: /5:00 PM/ }).click();
+  await nav.getByRole("button", { name: /Review/ }).click();
+  await expect(page.getByRole("heading", { name: "Estimate summary" })).toBeFocused();
+  await expect(page.locator(".ced-booking-summary")).toContainText("5:00 PM ET");
+  await expect(page.locator(".e11-totals")).toContainText("$100.00");
+  await page.getByRole("button", { name: "Edit services" }).click();
+  await expect(page.getByLabel(/Complete song package/i)).toBeChecked();
+  await expect(page.getByRole("heading", { name: "What do you need?" })).toBeFocused();
+});

@@ -51,8 +51,8 @@ body:has(.ced-booking) .mobile-nav { background: #080808; }
 .ced-booking-price { font: 400 26px/1 "Instrument Serif",Georgia,serif; color: var(--ced-gold); white-space: nowrap; }
 .ced-booking-secondary-link { display: inline-flex; gap: 8px; align-items: center; padding-block: 23px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .ced-booking-actions { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 30px; }
-.ced-booking .button { border-radius: 0; background: var(--ced-gold); color: #080808; border: 1px solid var(--ced-gold); min-height: 56px; font-size: 14px; gap: 12px; }
-.ced-booking .button:hover { background: #e0c499; }
+.ced-booking .button, main .ced-booking a.button:not(.secondary) { border-radius: 0; box-shadow: none; background: var(--ced-gold); color: #080808; border: 1px solid var(--ced-gold); min-height: 56px; font-size: 14px; gap: 12px; }
+.ced-booking .button:hover, main .ced-booking a.button:not(.secondary):hover { background: #e0c499; }
 .ced-booking .button:disabled { opacity: .42; cursor: not-allowed; }
 .ced-booking-back, .ced-booking-times-head button { color: var(--ced-gold); text-decoration: underline; text-underline-offset: 4px; min-height: 44px; text-align: left; font-size: 13px; }
 .ced-booking-summary { border-top: 2px solid var(--ced-gold); border-bottom: 1px solid var(--ced-rule); padding-block: 24px; position: sticky; top: 30px; }
@@ -147,4 +147,35 @@ body:has(.ced-booking) .mobile-nav { background: #080808; }
   .ced-booking-work .ced-booking-eyebrow { display: none; }
   .ced-booking-work h2 { margin: 0 0 8px; }
   .ced-booking-work h2 + p { margin: 0 0 14px; }
+}
+
+/* Packages share the session layout, with multiple selections and an optional time. */
+.ced-package h2[tabindex] { scroll-margin-top: 5rem; }
+.ced-package .ced-booking-work h2[tabindex] { scroll-margin-top: 2rem; }
+.ced-package .ced-booking-work section + section { margin-top: clamp(48px,6vw,88px); }
+.ced-package h3 { margin: 32px 0 8px; font: 400 27px/1.15 "Instrument Serif",Georgia,serif; }
+.ced-package .ced-booking-service, .ced-package .package-toggle { cursor: pointer; }
+.ced-package .ced-booking-service:has(:checked) { background: #c7a5740d; border-bottom-color: var(--ced-gold); }
+.ced-package input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--ced-gold); flex-shrink: 0; }
+.package-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; font-size: 13px; color: var(--ced-muted); }
+.ced-package .ced-booking-summary { min-width: 0; }
+.ced-package .ced-booking-summary > .button { width: 100%; margin-top: 12px; }
+.ced-package .ced-booking-pay { min-inline-size: 0; }
+.e11-line-items, .e11-totals { padding: 0; margin: 0; list-style: none; }
+.e11-line-items li { gap: 10px; }
+.e11-line-items strong { flex-shrink: 0; }
+.e11-totals > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 0; font-size: 14px; }
+.e11-totals dt { color: var(--ced-muted); }
+.e11-totals dd { margin: 0; }
+.e11-totals > div:first-child dd { font: 400 30px/1 "Instrument Serif",Georgia,serif; color: var(--ced-gold); }
+.e11-afterpay { margin-top: 14px; font-size: 14px; }
+@media (min-width: 851px) {
+  .ced-package .ced-booking-summary { max-height: calc(100dvh - 70px); overflow-y: auto; padding-right: 12px; }
+}
+@media (max-width: 600px), (min-width: 851px) and (max-width: 1060px) {
+  .ced-package .ced-booking-service { grid-template-columns: 18px minmax(0,1fr); gap: 8px 12px; }
+  .ced-package .ced-booking-price { grid-column: 2; }
+}
+@media (max-width: 380px) {
+  .ced-package .ced-booking-progress button { flex-direction: column; gap: 3px; }
 }

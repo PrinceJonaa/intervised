@@ -7,7 +7,8 @@ import {
   type PaymentSchedule,
   type SlotWindow,
 } from "../e11";
-import { Back, Kicker } from "../ui";
+import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
+import { Kicker } from "../ui";
 
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -179,50 +180,62 @@ export default function PackageBuilder() {
     ].join(" · "),
   );
 
+  const [step, setStep] = useState(1);
+  function jump(index: number) {
+    const heading = document.getElementById("package-step-" + index);
+    setStep(index);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+  }
+
   return (
-    <div className="wrap page e11-builder">
-      <Back to="/services">All services</Back>
-      <Kicker>Service catalog &amp; pricing</Kicker>
-      <h1>Build a package</h1>
-      <p className="lead">
-        Estimate scope in USD before requesting a date. Standard checkout uses a
-        50% deposit or 100% full payment. No charge happens on this page.
-      </p>
+    <div className="wrap page ced-booking ced-package" data-stage="1">
+      <div className="ced-booking-topline">
+        <Link className="text-link" to="/services"><ArrowLeft size={16} aria-hidden="true" /> All services</Link>
+        <span>New York City / Eastern Time</span>
+      </div>
+      <Kicker>Intervised Studio / Packages</Kicker>
+      <h1>Build a <em>package</em></h1>
+      <p className="ced-booking-intro">Combine services and see your estimate in USD. No payment is taken here.</p>
+      <nav className="ced-booking-progress" aria-label="Package sections">
+        {["Services", "Time", "Review"].map((label, i) => (
+          <button key={label} type="button" aria-current={step === i + 1 ? "step" : undefined}
+            onClick={() => jump(i + 1)}>
+            <small>0{i + 1}</small><span>{label}</span>
+          </button>
+        ))}
+      </nav>
 
-      <div className="e11-builder-grid">
-        <div className="e11-builder-options">
-          <section className="rule">
-            <h2>Promotional bundle</h2>
-            <label className="e11-choice-card">
-              <input
-                type="checkbox"
-                checked={useBundle}
-                onChange={(e) => { setChosenSlot(null); setUseBundle(e.target.checked); }}
-              />
-              <span>
-                <strong>Complete song package (with beat) — {money(10000)}</strong>
-                <small>
-                  Includes a 2-hour recording session, beat, and mix/master.
-                  Overrides individual recording, mix/master, and beat license
-                  line items.
-                </small>
-              </span>
-            </label>
-          </section>
-
-          <section className="rule">
-            <div className="row">
-              <h2>Services &amp; add-ons</h2>
-              <label className="e11-inline-toggle">
+      <div className="ced-booking-layout">
+        <div className="ced-booking-work">
+          <section aria-labelledby="package-step-1" onFocus={() => setStep(1)}>
+            <p className="ced-booking-eyebrow">01 / Choose your services</p>
+            <h2 tabIndex={-1} id="package-step-1">What do you need?</h2>
+            <p>Start with the song package or pick individual services below.</p>
+            <div className="ced-booking-service-list">
+              <label className="ced-booking-service">
                 <input
                   type="checkbox"
-                  checked={includeDraftAddons}
-                  onChange={(e) => setIncludeDraftAddons(e.target.checked)}
+                  checked={useBundle}
+                  onChange={(e) => { setChosenSlot(null); setUseBundle(e.target.checked); }}
                 />
-                Show configurable add-ons (draft)
+                <span>
+                  <strong>Complete song package (with beat)</strong>
+                  <small>Two hours of recording, a beat, mixing and mastering. Included services are counted once.</small>
+                </span>
+                <span className="ced-booking-price">{money(10000)}</span>
               </label>
             </div>
-            <div className="e11-service-list">
+            <h3>Services &amp; add-ons</h3>
+            <label className="package-toggle">
+              <input
+                type="checkbox"
+                checked={includeDraftAddons}
+                onChange={(e) => setIncludeDraftAddons(e.target.checked)}
+              />
+              Show configurable add-ons (draft)
+            </label>
+            <div className="ced-booking-service-list">
               {visibleItems.map((item) => {
                 const checked = selected.includes(item.slug);
                 const overridden =
@@ -232,7 +245,7 @@ export default function PackageBuilder() {
                 return (
                   <label
                     key={item.slug}
-                    className="e11-choice-card"
+                    className="ced-booking-service"
                     data-draft={item.state === "draft" ? "true" : undefined}
                   >
                     <input
@@ -241,39 +254,31 @@ export default function PackageBuilder() {
                       onChange={() => toggle(item.slug)}
                     />
                     <span>
-                      <strong>
-                        {item.name} —{" "}
-                        {item.quoteOnly
-                          ? "Quote only"
-                          : item.billingUnit === "from"
-                            ? "From " + money(item.priceCents)
-                            : item.billingUnit === "month"
-                              ? "From " + money(item.priceCents) + "/mo"
-                              : money(item.priceCents)}
-                      </strong>
-                      <small>
-                        {item.division}
-                        {item.state === "draft" ? " · Draft configurable add-on" : ""}
-                        {overridden ? " · Included in $100 bundle" : ""}
-                        {" — "}
-                        {item.summary}
-                      </small>
+                      <strong>{item.name}</strong>
+                      <small>{item.division} · {item.summary}{item.state === "draft" ? " (Draft)" : ""}</small>
+                    </span>
+                    <span className="ced-booking-price">
+                      {overridden ? "Included" : item.quoteOnly ? "Quote only"
+                        : item.billingUnit === "from" ? "From " + money(item.priceCents)
+                        : item.billingUnit === "month" ? "From " + money(item.priceCents) + "/mo"
+                        : money(item.priceCents)}
                     </span>
                   </label>
                 );
               })}
             </div>
+            <div className="ced-booking-actions">
+              <button className="ced-booking-back" onClick={() => jump(3)}>Review estimate</button>
+              <button className="button" onClick={() => jump(2)}>Find a time <ArrowRight aria-hidden="true" /></button>
+            </div>
           </section>
 
-          <section className="rule">
-            <h2>Check studio availability (ET)</h2>
-            <p className="fine">
-              Times shown in America/New_York and persisted in UTC. Checking
-              availability does not reserve a slot or reveal private client details.
-            </p>
-            <div className="e11-slot-controls">
-              <label>
-                Date
+          <section aria-labelledby="package-step-2" onFocus={() => setStep(2)}>
+            <p className="ced-booking-eyebrow">02 / Find a time</p>
+            <h2 id="package-step-2" tabIndex={-1}>Studio availability</h2>
+            <p>If you need studio time, choose an opening in Eastern Time.</p>
+              <label className="ced-booking-date">
+                Choose a date
                 <input
                   type="date"
                   min={todayYmdNy()}
@@ -281,40 +286,44 @@ export default function PackageBuilder() {
                   onChange={(e) => { setChosenSlot(null); setSlots([]); setDate(e.target.value); }}
                 />
               </label>
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => void checkAvailability()}
-                disabled={slotsState === "loading"}
-              >
-                {slotsState === "loading" ? "Checking…" : "Check open slots"}
+            <div className="ced-booking-times-head">
+              <strong>Openings</strong>
+              <button type="button" onClick={checkAvailability} disabled={slotsState === "loading"}>
+                Refresh availability
               </button>
             </div>
-            {slotsState === "error" && (
-              <p role="status" className="fine">
-                Availability lookup unavailable right now. Include your preferred
-                date in your inquiry.
-              </p>
-            )}
-            {!!slots.length && (
-              <ul className="e11-slot-grid" aria-label="Studio slots in Eastern Time">
-                {slots.map((slot) => (
-                  <li key={slot.startUtc} data-open={slot.available ? "true" : "false"}>
-                    <button type="button" className="button secondary" disabled={!slot.available || slotsState === "loading"} aria-pressed={chosenSlot?.startUtc === slot.startUtc} onClick={() => setChosenSlot(slot)}>{slot.labelNy}</button>
-                    <small>{!slot.available ? "Unavailable" : chosenSlot?.startUtc === slot.startUtc ? "Selected — not reserved" : "Open"}</small>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {slotsState === "loading" && <p role="status">Checking current openings…</p>}
+            {slotsState === "error" && <p role="alert" className="ced-booking-alert">
+              We couldn’t check openings. Include your preferred date in your inquiry.
+            </p>}
+            {slotsState === "idle" && !slots.some(slot => slot.available) &&
+              <p role="status">No openings for this date. Try another day.</p>}
+            <div className="ced-booking-times" role="group" aria-label="Studio slots in Eastern Time">
+              {slots.map(slot => (
+                <button key={slot.startUtc} type="button" disabled={!slot.available || slotsState === "loading"}
+                  aria-pressed={chosenSlot?.startUtc === slot.startUtc} onClick={() => setChosenSlot(slot)}>
+                  {slot.labelNy}
+                  <small>{!slot.available ? "Unavailable" : chosenSlot?.startUtc === slot.startUtc ? "Selected" : "Open"}</small>
+                </button>
+              ))}
+            </div>
+            <p className="ced-booking-disclosure"><CalendarDays size={16} aria-hidden="true" />
+              Selecting a time does not reserve it. The studio confirms your booking separately.</p>
+            <div className="ced-booking-actions">
+              <button className="ced-booking-back" onClick={() => jump(1)}>Change services</button>
+              <button className="button" onClick={() => jump(3)}>Review estimate <ArrowRight aria-hidden="true" /></button>
+            </div>
           </section>
         </div>
 
-        <aside className="panel e11-summary" aria-live="polite">
-          <h2>Estimate summary</h2>
+        <aside className="ced-booking-summary" aria-labelledby="package-step-3" onFocus={() => setStep(3)}>
+          <small>03 / Review</small>
+          <h2 tabIndex={-1} id="package-step-3">Estimate summary</h2>
+          {chosenSlot && <div className="ced-booking-summary-line"><span>Preferred time</span><strong>{chosenSlot.labelNy} ET</strong></div>}
           {quote.lines.length ? (
             <ul className="e11-line-items">
               {quote.lines.map((line) => (
-                <li key={line.slug}>
+                <li className="ced-booking-summary-line" key={line.slug}>
                   <span>
                     {line.name}
                     {line.overriddenBy ? " (covered by bundle)" : ""}
@@ -328,8 +337,8 @@ export default function PackageBuilder() {
             <p className="fine">Select a package, service, or add-on to estimate.</p>
           )}
 
-          <fieldset className="e11-schedule">
-            <legend>Standard checkout schedule</legend>
+          <fieldset className="e11-schedule ced-booking-pay">
+            <legend>Payment preference</legend>
             <label>
               <input
                 type="radio"
@@ -337,7 +346,7 @@ export default function PackageBuilder() {
                 checked={schedule === "deposit_50"}
                 onChange={() => setSchedule("deposit_50")}
               />
-              50% deposit to book ({money(quote.depositPct === 50 ? quote.depositCents : Math.ceil(quote.totalCents / 2))})
+              <span>50% deposit</span><strong>{money(quote.depositPct === 50 ? quote.depositCents : Math.ceil(quote.totalCents / 2))}</strong>
             </label>
             <label>
               <input
@@ -346,11 +355,11 @@ export default function PackageBuilder() {
                 checked={schedule === "full_100"}
                 onChange={() => setSchedule("full_100")}
               />
-              100% full payment ({money(quote.totalCents)})
+              <span>100% full payment</span><strong>{money(quote.totalCents)}</strong>
             </label>
           </fieldset>
 
-          <dl className="e11-totals">
+          <dl className="e11-totals" aria-live="polite" aria-atomic="true">
             <div>
               <dt>Estimated total</dt>
               <dd>{quote.quoteOnly && quote.totalCents === 0 ? "Quote only" : money(quote.totalCents)}</dd>
@@ -366,7 +375,7 @@ export default function PackageBuilder() {
           </dl>
 
           {schedule === "full_100" && quote.totalCents > 0 && (
-            <div className="e11-afterpay">
+            <div className="e11-afterpay ced-booking-alert">
               <strong>Square-native Afterpay (subject to eligibility)</strong>
               <p className="fine">
                 {quote.afterpay.reason} Estimated Pay in 4 installment:{" "}
@@ -388,18 +397,18 @@ export default function PackageBuilder() {
             </p>
           )}
           <p className="fine">
-            Remaining balance due timing and cancellation/refund policies are
-            confirmed per written agreement before work begins.
+            Your written agreement will confirm when the balance is due and explain cancellations and refunds.
           </p>
-          {hold && <section className="rule" aria-label="Active reservation">
+          {hold && <section className="ced-booking-alert" aria-label="Active reservation">
             <h3>Temporary reservation</h3>
             <p>{hold.start_utc ? new Date(hold.start_utc).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}) + " ET" : ""}</p>
             <p>Time remaining: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2,"0")}</p>
             <p className="fine">Not confirmed. Payment checkout is not yet available.</p>
-            <button type="button" className="button secondary" disabled={holdBusy} onClick={() => void release()}>Release reservation</button>
+            <button type="button" className="ced-booking-back" disabled={holdBusy} onClick={() => void release()}>Release reservation</button>
           </section>}
           {holdEnabled && !hold && instantSlug && chosenSlot && <button type="button" className="button" disabled={holdBusy} onClick={() => void reserve()}>{holdBusy ? "Reserving…" : "Hold this time for 15 minutes"}</button>}
           {holdError && <p role="alert">{holdError}</p>}
+          <button className="ced-booking-back" onClick={() => jump(1)}>Edit services</button>
           {studioSlug && !hold ? <Link className="button" to={"/booking?" + params}>
             {chosenSlot ? "Review selected session" : "Choose a recording time"}
           </Link> : <Link className="button" to={"/contact?topic=" + requestTopic}>
