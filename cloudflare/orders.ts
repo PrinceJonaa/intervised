@@ -55,11 +55,11 @@ export async function orderAction(
   }
   if (["orders", "deliver", "example", "remove"].includes(String(x.op))) {
     const owner = await p(
-      "SELECT s.principal FROM member_sessions s JOIN studio_members m USING(principal) JOIN studio_owners o USING(principal) JOIN finance_access f USING(principal) WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND o.active=1 AND f.active=1",
+      "SELECT s.principal,f.active AS finance FROM member_sessions s JOIN studio_members m USING(principal) JOIN studio_owners o USING(principal) LEFT JOIN finance_access f USING(principal) WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND o.active=1",
     )
       .bind(digest)
       .first();
-    if (!owner) return fail("Owner and finance access required.", 403);
+    if (!owner) return fail("Owner access required.", 403);
     if (x.op === "example") {
       const title = clean(x.title, 90),
         before = clean(x.before, 200),
@@ -67,6 +67,14 @@ export async function orderAction(
         gain = Number(x.gain);
       if (
         !title ||
+        before === after ||
+        ![before, after].every((path) =>
+          x.division === "Audio"
+            ? /\.(mp3|wav)$/i.test(path)
+            : /\.(webm|mp4)$/i.test(before)
+              ? /\.(webm|mp4)$/i.test(path)
+              : /\.(jpg|webp|png)$/i.test(path),
+        ) ||
         !["Audio", "Visuals"].includes(String(x.division)) ||
         ![before, after].every(
           (s) =>
@@ -106,7 +114,43 @@ export async function orderAction(
         return fail("Select a paid order and enter delivery information.");
     }
     const [r] = await db.batch([p(view + "ORDER BY o.created DESC LIMIT 100")]);
-    return reply({ items: r.results });
+    const items =
+      owner.finance === 1
+        ? r.results
+        : r.results.map((row) => {
+            const data = JSON.parse(String(row.snapshot));
+            return {
+              id: row.id,
+              name: row.name,
+              email: row.email,
+              notes: row.notes,
+              delivery: row.delivery,
+              change_request: row.change_request,
+              start_utc: row.start_utc,
+              appointment: row.appointment,
+              status: row.status === "paid" ? "ready" : row.status,
+              snapshot: JSON.stringify({
+                name: data.name,
+                items: data.items?.map(
+                  (i: { name: string; summary: string }) => ({
+                    name: i.name,
+                    summary: i.summary,
+                  }),
+                ),
+                tracks: data.tracks,
+              }),
+            };
+          });
+    const subscription = await p(
+      "SELECT 1 FROM push_subscriptions WHERE principal=? AND revoked_at IS NULL",
+    )
+      .bind(String(owner.principal))
+      .first();
+    return reply({
+      items,
+      push: !!subscription,
+      calendar: !!env.GOOGLE_CALENDAR_ID,
+    });
   }
   const token = clean(x.token, 64);
   if (!/^[a-f0-9]{64}$/.test(token)) return fail("Missing private order key.");

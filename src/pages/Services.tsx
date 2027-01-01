@@ -1,3 +1,4 @@
+import { Examples } from "./Examples";
 import { DivisionStage } from "../DivisionStage";
 import { serviceCovers } from "../serviceCovers";
 import { Link, useParams, useSearchParams } from "react-router";
@@ -18,7 +19,7 @@ import {
 import { useSessions, money } from "../studioSessions";
 
 const destinations:Record<string,string>={
-"website-bug-fix":"group=Repairs","recording-session":"group=Recording","mixing-and-mastering":"group=Mixing and mastering","artist-website":"group=Artist websites","landing-page":"item=launch","dns-email-configuration":"item=dns","portrait-photography":"group=Shoots","on-location-filming":"group=Shoots","short-form-video-editing":"group=Artwork and edits","technical-research":"group=Research","api-integration":"item=api","ai-agent-mcp-integration":"group=Integrations","local-ai-setup":"item=local","ai-workflow-setup":"item=automation","computer-troubleshooting":"item=help"}
+"youtube-episode-editing":"item=episode","ai-video-enhancement":"item=enhance","website-bug-fix":"group=Repairs","recording-session":"group=Recording","mixing-and-mastering":"group=Mixing and mastering","artist-website":"group=Artist websites","landing-page":"item=launch","dns-email-configuration":"item=dns","portrait-photography":"group=Shoots","on-location-filming":"group=Shoots","short-form-video-editing":"group=Artwork and edits","technical-research":"group=Research","api-integration":"item=api","ai-agent-mcp-integration":"group=Integrations","local-ai-setup":"item=local","ai-workflow-setup":"item=automation","computer-troubleshooting":"item=help"}
 const menus:Record<string,string[]>={Audio:["Recording","Mixing and mastering","Release packages"],Visuals:["Artwork and edits","Shoots"],Web:["Artist websites","Repairs"],Systems:["Integrations","Research","Lessons"]}
 function RecordingOffer() {
   const {services, state} = useSessions();
@@ -76,6 +77,7 @@ export default function Services() {
             </>}
           </div>
           <div className="scope">
+            {(s.slug==="mixing-and-mastering"||s.division==="Visuals")&&<Examples division={s.division}/>}
             {serviceProof[s.slug] ? (
               <ProofViewer
                 proof={serviceProof[s.slug]}

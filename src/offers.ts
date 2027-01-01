@@ -412,3 +412,18 @@ export function extrasFor(slug: string) {
       )
     : [];
 }
+
+add("Visuals", "Artwork and edits", [
+  [
+    "episode",
+    "YouTube episode edit",
+    149,
+    "Single camera, up to 30 minutes of footage and one cut up to ten minutes.",
+  ],
+  [
+    "enhance",
+    "Enhancement test",
+    49,
+    "One 15-second clip with a before and after. No third-party fees included.",
+  ],
+]);

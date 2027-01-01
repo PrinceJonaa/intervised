@@ -1,3 +1,4 @@
+import {StoreDesk} from "./Examples";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { formatNy, nyLocalToUtcIso, type CatalogItem } from "../e11";
@@ -201,6 +202,7 @@ export function Operations() {
         </Link>
       </div>
 
+      <StoreDesk/>
       <nav className="tabs e11-ops-tabs" aria-label="E11 operations">
         {sections.map((name) => (
           <button
@@ -559,6 +561,7 @@ export function Operations() {
                 {item.summary}
               </p>
               <p className="fine">{item.termsNote}</p>
+              <form className="e11-form" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void submitOp("catalogSave",{...item,priceCents:Math.round(Number(data.get("amount"))*100),state:data.get("state")})}}><label>New price in USD<input name="amount" type="number" step="0.01" min="0" defaultValue={item.priceCents/100} required/></label><label>Visibility<select name="state" defaultValue={item.state}>{["draft","preview","published","retired"].map(s=><option key={s}>{s}</option>)}</select></label><button className="button" disabled={busy}>Update {item.name}</button></form>
             </article>
           ))}
         </>

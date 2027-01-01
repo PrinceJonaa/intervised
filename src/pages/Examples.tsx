@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from "react";
+import { studioAction } from "../studioSessions";
+type Example = {
+  id: string;
+  title: string;
+  division: string;
+  before_path: string;
+  after_path: string;
+  gain: number;
+};
+export function Examples({ division }: { division: string }) {
+  const [rows, show] = useState<Example[]>([]);
+  useEffect(() => {
+    let active = true;
+    studioAction("store", { op: "examples" })
+      .then((r) => {
+        if (active) show(r.items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <>
+      {rows
+        .filter((r) => r.division === division)
+        .map((r) => (
+          <Compare key={r.id} row={r} />
+        ))}
+    </>
+  );
+}
+function Compare({ row }: { row: Example }) {
+  const [after, select] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const image = /\.(jpg|webp|png)$/i.test(row.before_path);
+  const Player = row.division === "Audio" ? "audio" : "video";
+  function swap() {
+    const players =
+      root.current!.querySelectorAll<HTMLMediaElement>("video,audio");
+    if (players.length) {
+      const current = players[Number(after)],
+        next = players[Number(!after)],
+        playing = !current.paused;
+      current.pause();
+      next.currentTime = current.currentTime;
+      next.volume = after ? 1 : row.gain;
+      if (playing) void next.play().catch(() => {});
+    }
+    select(!after);
+  }
+  return (
+    <section className="rule" ref={root}>
+      <h3>{row.title}</h3>
+      <div className="tabs">
+        {["Before", "After"].map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={after === !!i}
+            onClick={() => after !== !!i && swap()}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {image ? (
+        <img
+          className="wide"
+          src={after ? row.after_path : row.before_path}
+          alt={row.title + (after ? " after" : " before")}
+        />
+      ) : (
+        [row.before_path, row.after_path].map((src, i) => (
+          <Player
+            key={i}
+            src={src}
+            controls
+            playsInline
+            preload="none"
+            style={{ width: "100%", display: after === !!i ? "block" : "none" }}
+          />
+        ))
+      )}
+    </section>
+  );
+}
+export function StoreDesk() {
+  const [rows, show] = useState<import("./Store").Order[]>([]),
+    [examples, set] = useState<Example[]>([]),
+    [note, say] = useState("");
+  async function run(op: string, fields: Record<string, string> = {}) {
+    try {
+      const r = await studioAction("store", { op, ...fields });
+      show(r.items);
+      set((await studioAction("store", { op: "examples" })).items);
+      say(
+        op === "orders"
+          ? r.items.length +
+              " recent orders. " +
+              (r.push
+                ? "Phone subscription found. "
+                : "Enable push notifications. ") +
+              (r.calendar
+                ? "Calendar configured."
+                : "Google Calendar disconnected.")
+          : "Saved.",
+      );
+    } catch (e) {
+      say((e as Error).message);
+    }
+  }
+  return (
+    <details className="rule">
+      <summary>Store orders, deliveries and comparisons</summary>
+      <p>
+        Check your schedule blocks and enable phone notifications on this device
+        before accepting sessions. Google Calendar sync requires a connected
+        calendar.
+      </p>
+      <button className="button" onClick={() => void run("orders")}>
+        Load latest orders
+      </button>
+      <p role="status">{note}</p>
+      {rows.map((r) => (
+        <details key={r.id}>
+          <summary>
+            {JSON.parse(r.snapshot).name} · {r.status} · {r.name}
+          </summary>
+          <p>
+            {r.id} · {r.email}
+          </p>
+          <p>{r.notes}</p>
+          {r.total != null && (
+            <p>
+              Order ${r.total / 100} · Checkout ${r.due / 100} · Refunded $
+              {r.refunded / 100}
+            </p>
+          )}
+          {r.start_utc && (
+            <p>
+              {new Date(r.start_utc).toLocaleString("en-US", {
+                timeZone: "America/New_York",
+              })}{" "}
+              ET · {r.appointment}
+            </p>
+          )}
+          <p>{r.change_request}</p>
+          <pre style={{ whiteSpace: "pre-wrap" }}>
+            {JSON.stringify(JSON.parse(r.snapshot), null, 2)}
+          </pre>
+          {["ready", "paid", "delivered"].includes(r.status) && (
+            <form
+              className="e11-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void run("deliver", {
+                  id: r.id,
+                  delivery: String(
+                    new FormData(e.currentTarget).get("delivery"),
+                  ),
+                });
+              }}
+            >
+              <label>
+                Delivery links, rights and instructions
+                <textarea
+                  name="delivery"
+                  maxLength={3000}
+                  required
+                  defaultValue={r.delivery || ""}
+                />
+              </label>
+              <button className="button">Publish to private receipt</button>
+            </form>
+          )}
+        </details>
+      ))}
+      <form
+        className="e11-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(
+            "example",
+            Object.fromEntries(new FormData(e.currentTarget)) as Record<
+              string,
+              string
+            >,
+          );
+        }}
+      >
+        <h3>Publish a before and after</h3>
+        <p>
+          Use matched excerpts you have permission to publish. Enter paths from
+          the public media library.
+        </p>
+        <label>
+          Division
+          <select name="division">
+            <option>Audio</option>
+            <option>Visuals</option>
+          </select>
+        </label>
+        <label>
+          Title and genre
+          <input name="title" required />
+        </label>
+        <label>
+          Before
+          <input name="before" placeholder="/examples/raw.mp3" required />
+        </label>
+        <label>
+          After
+          <input name="after" placeholder="/examples/master.mp3" required />
+        </label>
+        <label>
+          After playback gain
+          <input
+            type="number"
+            min="0"
+            max="1"
+            step="0.01"
+            defaultValue="1"
+            name="gain"
+            required
+          />
+        </label>
+        <button className="button">Publish comparison</button>
+      </form>
+      {examples.map((ex) => (
+        <p key={ex.id}>
+          {ex.title}{" "}
+          <button onClick={() => void run("remove", { id: ex.id })}>
+            Unpublish
+          </button>
+        </p>
+      ))}
+    </details>
+  );
+}

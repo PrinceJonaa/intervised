@@ -8,7 +8,7 @@ for (const width of [375, 1440])
     await expect(page.locator(".shop form")).toContainText("$199.00");
     await page.goto("/prices?item=identity");
     await page.getByLabel(/Domain setup/).check();
-    await page.getByLabel("Payment", { exact: true }).selectOption("50");
+    await page.getByRole("combobox", {name:"Payment"}).selectOption("50");
     await expect(page.locator(".shop .button")).toContainText("$117.00");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

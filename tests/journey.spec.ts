@@ -77,7 +77,7 @@ test("catalog search, empty state, direct detail pages and divisions", async ({
     await expect(page.locator("h1")).toHaveText(s.name);
     await expect(page.locator("main .button")).toHaveAttribute(
       "href",
-      s.slug === "recording-session" ? "/booking?session=recording-2h" : "/request/" + s.slug,
+      s.slug === "recording-session" ? "/booking?session=recording-2h" : /^\/prices\?(group|item)=/,
     );
   }
 });
