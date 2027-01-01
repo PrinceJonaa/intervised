@@ -15,7 +15,7 @@ export function candidate(m, html, expected) {
   assert.equal(m.source, "https://github.com/PrinceJonaa/rhythmcut");
   assert.equal(m.publicationMode, "pinned");
   assert.equal(m.path, "/rhythmcut/");
-  assert.match(m.version, /^0\.6\.\d+$/);
+  assert.match(m.version, /^0\.[67]\.\d+$/);
   const entry = html.match(
     /<script[^>]*type="module"[^>]*src="(\/rhythmcut\/assets\/index-[\w-]+\.js)"/,
   )?.[1];
