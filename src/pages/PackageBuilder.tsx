@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import {
   INITIAL_E11_CATALOG,
   calculateQuote,
@@ -26,11 +26,20 @@ function todayYmdNy() {
 
 export default function PackageBuilder() {
   const [catalog, setCatalog] = useState<CatalogItem[]>(INITIAL_E11_CATALOG);
-  const [useBundle, setUseBundle] = useState(false);
-  const [selected, setSelected] = useState<string[]>(["recording-2h"]);
-  const [schedule, setSchedule] = useState<PaymentSchedule>("deposit_50");
-  const [includeDraftAddons, setIncludeDraftAddons] = useState(false);
-  const [date, setDate] = useState(() => todayYmdNy());
+  const [query] = useSearchParams();
+  const restoreStart = useRef(query.get("start"));
+  const [useBundle, setUseBundle] = useState(query.get("bundle") === "1");
+  const [selected, setSelected] = useState<string[]>(() =>
+    query.has("items") ? INITIAL_E11_CATALOG.filter(item =>
+      item.slug !== "complete-song-package" && query.get("items")!.split(",").includes(item.slug)
+    ).map(item => item.slug) : ["recording-2h"],
+  );
+  const [schedule, setSchedule] = useState<PaymentSchedule>(query.get("schedule") === "full_100" ? "full_100" : "deposit_50");
+  const [includeDraftAddons, setIncludeDraftAddons] = useState(query.get("drafts") === "1");
+  const [date, setDate] = useState(() => {
+    const day = query.get("date") || "";
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= todayYmdNy() ? day : todayYmdNy();
+  });
   const [chosenSlot, setChosenSlot] = useState<SlotWindow | null>(null);
   const [slots, setSlots] = useState<SlotWindow[]>([]);
   const [slotsState, setSlotsState] = useState<"idle" | "loading" | "error">("idle");
@@ -92,6 +101,11 @@ export default function PackageBuilder() {
         if (controller.signal.aborted) return;
         if (!Array.isArray(data.slots)) throw Error();
         setSlots(data.slots);
+        if (restoreStart.current) {
+          setChosenSlot(data.slots.find((slot: SlotWindow) =>
+            slot.available && slot.startUtc === restoreStart.current) ?? null);
+          restoreStart.current = null;
+        }
         setSlotsState("idle");
       })
       .catch(() => { if (!controller.signal.aborted) setSlotsState("error"); });
@@ -170,15 +184,22 @@ export default function PackageBuilder() {
     ? quote.bundleApplied : instantSlug;
   const params = new URLSearchParams({session: studioSlug || "", schedule});
   if (chosenSlot) params.set("start", chosenSlot.startUtc);
-  const requestTopic = encodeURIComponent(
-    [
+  const edit = new URLSearchParams({
+    items: selected.join(","), bundle: useBundle ? "1" : "0",
+    drafts: includeDraftAddons ? "1" : "0", schedule, date,
+  });
+  if (chosenSlot) edit.set("start", chosenSlot.startUtc);
+  const inquiry = new URLSearchParams({
+    edit: edit.toString(),
+    topic: [
       "Package estimate",
-      quote.bundleApplied ? "Complete song package ($100)" : selected.join(", "),
+      ...quote.lines.filter(line => !line.overriddenBy).map(line =>
+        line.name + (line.draft ? " (draft)" : "")),
       ...(chosenSlot ? ["Preferred session: " + chosenSlot.labelNy + " ET (" + chosenSlot.startUtc + ")"] : []),
-      "Schedule: " + (schedule === "full_100" ? "100% payment" : "50% deposit"),
-      quote.quoteOnly ? "Quote-only scope included" : "Est. " + money(quote.totalCents),
-    ].join(" · "),
-  );
+      "Payment preference: " + (schedule === "full_100" ? "100% payment" : "50% deposit"),
+      "Estimated total: " + money(quote.totalCents) + (quote.quoteOnly ? " plus work to be quoted" : ""),
+    ].join("\n"),
+  });
 
   const [step, setStep] = useState(1);
   function jump(index: number) {
@@ -411,7 +432,7 @@ export default function PackageBuilder() {
           <button className="ced-booking-back" onClick={() => jump(1)}>Edit services</button>
           {studioSlug && !hold ? <Link className="button" to={"/booking?" + params}>
             {chosenSlot ? "Review selected session" : "Choose a recording time"}
-          </Link> : <Link className="button" to={"/contact?topic=" + requestTopic}>
+          </Link> : <Link className="button" to={"/contact?" + inquiry}>
             {chosenSlot ? "Request selected session" : "Request this scope"}
           </Link>}
         </aside>

@@ -75,3 +75,35 @@ test("CED package shortcuts preserve selections and move focus on small screens"
   await expect(page.getByLabel(/Complete song package/i)).toBeChecked();
   await expect(page.getByRole("heading", { name: "What do you need?" })).toBeFocused();
 });
+
+test("mixed packages keep the full estimate through edits, inquiry and receipt", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 655 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let details = "";
+  await page.route("**/api/intake", route => {
+    details = route.request().postDataJSON().details;
+    return route.fulfill({ json: { receipt: "IV-123456789ABC" } });
+  });
+  await page.goto("/packages");
+  await page.getByLabel(/Complete song package/i).check();
+  await page.getByLabel(/Portrait photography/i).check();
+  await page.getByLabel(/100% full payment/i).check();
+  await page.getByText("Request this scope").click();
+  await page.getByText("Edit package").click();
+  await expect(page.getByLabel(/Portrait photography/i)).toBeChecked();
+  await expect(page.getByLabel(/100% full payment/i)).toBeChecked();
+  await page.getByText("Request this scope").click();
+  const message = page.getByLabel("Package details and notes");
+  const estimate = await message.inputValue();
+  expect(estimate).toContain("Complete song package");
+  expect(estimate).toContain("Portrait photography");
+  expect(estimate).toContain("100% payment");
+  expect(estimate).toContain("$200.00");
+  expect(estimate.length).toBeGreaterThan(120);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByLabel("Your name").fill("Test Client");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByRole("button", { name: "Send package request" }).click();
+  await expect(page.getByText("IV-123456789ABC")).toBeVisible();
+  expect(details).toBe(estimate);
+});

@@ -18,7 +18,7 @@ export default function Request() {
   const interactive = useInteractive();
   const { slug = "contact" } = useParams(),
     [params] = useSearchParams();
-  const topic = params.get("topic");
+  const topic = params.get("topic") ?? "";
   const service = catalog.find((s) => s.slug === slug),
     custom = slug === "custom",
     contact = slug === "contact",
@@ -26,6 +26,7 @@ export default function Request() {
   const review = contact
     ? tracks.find(([name]) => name === params.get("review"))
     : undefined;
+  const packageRequest = contact && !review && topic.startsWith("Package estimate\n") && params.has("edit");
   const [busy, setBusy] = useState(false),
     [done, setDone] = useState(""),
     [error, report] = useState("");
@@ -102,11 +103,11 @@ export default function Request() {
   }
   if (done)
     return (
-      <div className="wrap page narrow" role="status">
+      <div className={packageRequest ? "wrap page ced-booking ced-booking-result" : "wrap page narrow"} role="status">
         <Check size={48} color="var(--accent)" />
         <h1 ref={receipt} tabIndex={-1}>Request received.</h1>
         <p>
-          {service?.name || (custom ? "Custom project" : "Inquiry")} · Reference{" "}
+          {packageRequest ? "Package request" : service?.name || (custom ? "Custom project" : "Inquiry")} · Reference{" "}
           <strong>{done}</strong>
         </p>
         <p className="lead">
@@ -119,16 +120,28 @@ export default function Request() {
       </div>
     );
   return (
-    <div className="wrap page">
-      {review ? (
+    <div className={packageRequest ? "wrap page ced-booking package-request" : "wrap page"}>
+      {packageRequest ? (
+        <div className="ced-booking-topline">
+          <Back to={"/packages?" + new URLSearchParams(params.get("edit") || "")}>Edit package</Back>
+          <span>New York City / Eastern Time</span>
+        </div>
+      ) : review ? (
         <Back to={"/academy?track=" + review[0]}>Academy</Back>
       ) : (
         <Back to={service ? path(service) : "/"}>
           {service?.name || "Home"}
         </Back>
       )}
-      <div className="split">
-        <div>
+      <div className={packageRequest ? "ced-booking-layout" : "split"}>
+        {packageRequest ? (
+          <div className="ced-booking-work">
+            <Kicker>Intervised Studio / Packages</Kicker>
+            <h1>Request your <em>package.</em></h1>
+            <p className="ced-booking-intro">Review your selections and add any project notes. The studio will confirm pricing and availability before you commit.</p>
+            <p>No payment is taken and no time is reserved by sending this request.</p>
+          </div>
+        ) : <div>
           <Kicker>{service?.division || "Intervised"}</Kicker>
           <h1>
             {custom
@@ -179,9 +192,9 @@ export default function Request() {
           <a className="text-link" href="mailto:contact@intervised.com">
             contact@intervised.com
           </a>
-        </div>
+        </div>}
         <form
-          className="panel"
+          className={packageRequest ? "ced-booking-fields" : "panel"}
           method="post"
           action="/api/intake"
           aria-busy={busy}
@@ -274,18 +287,18 @@ export default function Request() {
               {custom
                 ? "Project goal"
                 : contact
-                  ? "Your message"
+                  ? packageRequest ? "Package details and notes" : "Your message"
                   : slug === "website-bug-fix"
                     ? "Issue details"
                     : "Project details"}
               <textarea
                 name="details"
-                rows={5}
+                rows={packageRequest ? 10 : 5}
                 minLength={10}
                 maxLength={3000}
                 required
                 defaultValue={
-                  contact && topic ? topic.slice(0, 120) + " — " : ""
+                  packageRequest ? topic.slice(0, 3000) : contact && topic ? topic.slice(0, 120) + " — " : ""
                 }
                 placeholder={
                   contact
@@ -323,7 +336,7 @@ export default function Request() {
               : review
                 ? "Send review request"
                 : contact
-                  ? "Send message"
+                  ? packageRequest ? "Send package request" : "Send message"
                   : "Submit request"}
             <ArrowRight aria-hidden="true" />
           </button>
