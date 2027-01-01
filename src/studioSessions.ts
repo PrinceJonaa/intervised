@@ -8,7 +8,7 @@ export const nyDate = (date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 
 export function useSessions() {
-  const [store,setStore]=useState<{licensed:boolean;scheduled:boolean}|null>(null);
+  const [store,setStore]=useState<{licensed:boolean;scheduled:boolean;days:string;open:number;close:number;notice:number}|null>(null);
   const [catalog, setCatalog] = useState(INITIAL_E11_CATALOG);
   const [state, setState] = useState<"loading" | "live" | "offline">("loading");
   useEffect(() => {

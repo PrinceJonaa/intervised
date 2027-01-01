@@ -88,7 +88,7 @@ function Compare({ row }: { row: Example }) {
 }
 export function StoreDesk() {
   const [hours, hoursSet] = useState<{
-    days: string;
+    days: string; notice:number;
     open: number;
     close: number;
     licensed: boolean;
@@ -138,6 +138,7 @@ export function StoreDesk() {
             const f = new FormData(e.currentTarget);
             void run("hours", {
               days: f.getAll("day").join(""),
+              notice:String(f.get("notice")),
               opens: String(f.get("opens")),
               closes: String(f.get("closes")),
               licensed: String(f.get("licensed")),
@@ -145,6 +146,7 @@ export function StoreDesk() {
           }}
         >
           <h3>Paid hours in New York</h3>
+          <label>Minimum notice in hours<input type="number" min="0" max="168" required name="notice" defaultValue={hours.notice}/></label>
           <p>
             Uncheck all days to pause scheduled sales. Add exceptions in
             Schedule for studio-a.

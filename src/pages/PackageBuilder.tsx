@@ -95,7 +95,7 @@ export default function PackageBuilder() {
     setSlots([]);
     setChosenSlot(null);
     setSlotsState("loading");
-    void fetch(`/api/availability?resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`, { cache: "no-store", signal: controller.signal })
+    void fetch(`/api/availability?store=1&resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`, { cache: "no-store", signal: controller.signal })
       .then(res => { if (!res.ok) throw Error(); return res.json(); })
       .then(data => {
         if (controller.signal.aborted) return;
@@ -212,7 +212,7 @@ export default function PackageBuilder() {
   return (
     <div className="wrap page ced-booking ced-package" data-stage="1">
       <div className="ced-booking-topline">
-        <Link className="text-link" to="/services"><ArrowLeft size={16} aria-hidden="true" /> All services</Link> <Link className="text-link" to="/prices">Shop fixed-price packages</Link>
+        <Link className="text-link" to="/services"><ArrowLeft size={16} aria-hidden="true" /> All services</Link>
         <span>New York City / Eastern Time</span>
       </div>
       <Kicker>Intervised Studio / Packages</Kicker>

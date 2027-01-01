@@ -11,6 +11,7 @@ import {
   isNyQuietHours,
   summarizeLedger,
   type BookingKind,
+  type SlotWindow,
   type BookingStatus,
   type CatalogItem,
   type CatalogKind,
@@ -137,7 +138,7 @@ export async function publicCatalog(req: Request, env: Env) {
   if (req.method !== "GET") return reply(405, { error: "Use GET." });
   const items = await loadCatalog(env, false);
   return publicReply(200, {
-    store:await settings(env).then(h=>({licensed:h.licensed,scheduled:!!h.days})).catch(()=>null),
+    store:await settings(env).then(h=>({...h,scheduled:!!h.days})).catch(()=>null),
     currency: "USD",
     timezone: "America/New_York",
     checkoutSchedules: ["deposit_50", "full_100"],
@@ -179,7 +180,7 @@ export async function publicAvailability(req: Request, env: Env) {
   if(hours&&!hours.days.includes(String(new Date(dateYmd+"T12:00:00Z").getUTCDay())))return reply(200,{resource,date:dateYmd,slots:[]})
   const slots = buildDailySlots({ dateYmd, durationMin, bufferMin, busy,openHour:hours?.open,closeHour:hours?.close }).map(slot => ({
     ...slot,
-    available: slot.available && Date.parse(slot.startUtc) > Date.now(),
+    available: slot.available && Date.parse(slot.startUtc) > Date.now() + (hours?.notice ?? 0)*3600000 && (!hours || Date.parse(slot.startUtc)<=Date.now()+30*86400000),
   }));
   return reply(200, { resource, date: dateYmd, timezone: "America/New_York", durationMin, slots });
 }
@@ -218,10 +219,11 @@ export async function e11ClientHold(env: Env, digest: string, input: Record<stri
   if (!item || item.quoteOnly || !item.resources.includes("studio-a") || item.durationMin < 30 || item.durationMin > 480)
     return reply(400, { error: "This service requires an inquiry." });
   const now = Date.now();
-  if (Date.parse(start) < now + 48 * 3600000 || Date.parse(start) > now + 30 * 86400000)
-    return reply(400, { error: "Choose a time between 48 hours and 30 days ahead." });
+  if (Date.parse(start) < now + (await settings(env)).notice * 3600000 || Date.parse(start) > now + 30 * 86400000)
+    return reply(400, { error: "Choose a published time within 30 days." });
   const dateYmd = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(start));
-  const slot = buildDailySlots({dateYmd,durationMin:item.durationMin,bufferMin:item.bufferMin,busy:[]}).find(s => s.startUtc === start);
+  const current = await publicAvailability(new Request("https://www.intervised.com/api/availability?store=1&date="+dateYmd+"&duration="+item.durationMin+"&buffer="+item.bufferMin),env);
+  const slot = (await current.json()).slots?.find((s:SlotWindow) => s.available && s.startUtc === start);
   if (!slot) return reply(400, { error: "Choose a listed studio time." });
   const id = "bk_" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const expires = Math.floor(now / 1000) + HOLD_TTL_SECONDS;

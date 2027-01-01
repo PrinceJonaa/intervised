@@ -65,10 +65,14 @@ export async function orderAction(
     if (!owner) return fail("Owner access required.", 403);
     if (x.op === "hours") {
       const days = String(x.days),
+        notice = Number(x.notice ?? 2),
         opens = Number(x.opens),
         closes = Number(x.closes);
       if (
         !/^[0-6]{0,7}$/.test(days) ||
+        !Number.isInteger(notice) ||
+        notice < 0 ||
+        notice > 168 ||
         !Number.isInteger(opens) ||
         !Number.isInteger(closes) ||
         opens < 0 ||
@@ -78,9 +82,10 @@ export async function orderAction(
         return fail("Check opening and closing hours.");
       await db.batch([
         p(
-          "INSERT OR REPLACE INTO store_hours(id,days,opens,closes,licensed,actor) VALUES(1,?,?,?,?,?)",
+          "INSERT OR REPLACE INTO store_hours(id,days,notice,opens,closes,licensed,actor) VALUES(1,?,?,?,?,?,?)",
         ).bind(
           days,
+          notice,
           opens,
           closes,
           x.licensed === "yes" ? 1 : 0,
@@ -304,8 +309,10 @@ export async function orderAction(
       writes = [];
     if (item.durationMin) {
       const gap = Date.parse(start) - Date.now();
-      if (!(gap >= 48 * 3600000 && gap <= 30 * 86400000))
-        return fail("Choose a time 48 hours to 30 days ahead.");
+      if (!(
+        gap >= (await settings(env)).notice * 3600000 && gap <= 30 * 86400000
+      ))
+        return fail("Select an available time within 30 days.");
       const res = await publicAvailability(
         new Request(
           "https://www.intervised.com/api/availability?store=1&date=" +

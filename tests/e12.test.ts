@@ -1,3 +1,4 @@
+import { publicAvailability } from "../cloudflare/e11.ts";
 import { createHmac } from "node:crypto";
 import { webhook } from "../cloudflare/e05.ts";
 import { orderFile } from "../cloudflare/orderFiles.ts";
@@ -38,7 +39,7 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
     );
     await db
       .prepare(
-        "INSERT INTO store_hours VALUES(1,'0123456',10,22,1,'fixture',unixepoch())",
+        "INSERT INTO store_hours VALUES(1,'0123456',2,10,22,1,'fixture',unixepoch())",
       )
       .run();
     const env: Env = {
@@ -50,6 +51,38 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
       SQUARE_WEBHOOK_URL: "https://test.invalid/api/square",
       SQUARE_SANDBOX_TOKEN: "fixture",
     };
+    await db.prepare("DELETE FROM store_hours").run();
+    const first = new Date(Date.now() + 4 * 86400000);
+    const monday = new Date(+first + ((8 - first.getUTCDay()) % 7) * 86400000);
+    const times = async (date: Date) =>
+      (
+        await (
+          await publicAvailability(
+            new Request(
+              "https://example.org/api/availability?store=1&duration=120&date=" +
+                date.toISOString().slice(0, 10),
+            ),
+            env,
+          )
+        ).json()
+      ).slots;
+    const weekday = await times(monday);
+    assert.equal(weekday.length, 9);
+    assert.equal(
+      weekday[0].startUtc,
+      nyLocalToUtcIso(monday.toISOString().slice(0, 10), "10:00"),
+    );
+    assert.equal(
+      weekday.at(-1).endUtc,
+      nyLocalToUtcIso(monday.toISOString().slice(0, 10), "20:00"),
+    );
+    assert.deepEqual(await times(new Date(+monday - 86400000)), []);
+    assert.deepEqual(await times(new Date(+monday - 2 * 86400000)), []);
+    await db
+      .prepare(
+        "INSERT INTO store_hours VALUES(1,'0123456',2,10,22,1,'fixture',unixepoch())",
+      )
+      .run();
     let links = 0;
     global.fetch = async (url, init) => {
       if (!String(url).startsWith("https://connect.squareupsandbox.com/"))
