@@ -13,7 +13,6 @@ import {
 import { formatNy, type CatalogItem, type SlotWindow } from "../e11";
 import { beatPack } from "../beat-pack";
 import { credit, license, version } from "../license";
-import "./store.css";
 const storage = "intervised-orders-v1";
 const saved = (): string[] => JSON.parse(localStorage.getItem(storage) || "[]");
 export const store = (op: string, fields: Record<string, string> = {}) =>

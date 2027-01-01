@@ -37,7 +37,7 @@ for (const width of [390, 1440])
       const action = width < 500 ? "tap" : "click";
       await page.getByRole("link", { name: "Find a service" })[action]();
       await page.getByRole("link", { name: /Website bug fix/ })[action]();
-      await page.getByRole("link", { name: "Request service" })[action]();
+      await page.getByRole("link", { name: "Request custom work" })[action]();
       await expect(page.getByLabel("Issue details")).toBeVisible();
       await expect(page).toHaveURL(/request\/website-bug-fix/);
       await page.goBack();
@@ -363,8 +363,14 @@ test("Step Dad tracks stream on demand and download individually or as a pack", 
       page.locator("audio").evaluate((a) => (a as HTMLAudioElement).paused),
     )
     .toBe(true);
+  await page.getByRole("link",{name:"Free license and download"}).click();
+  await page.getByLabel("Legal and artist name").fill("Test Artist");
+  await page.locator(".shop input[type=email]").fill("artist@example.org");
+  await page.locator(".shop input[type=checkbox]").check();
+  await page.getByRole("button",{name:"Accept and download"}).click();
+  await expect(page.locator(".receipt")).toContainText("Produced by Intervised");
   for (const [name, ends] of [
-    ["Download Best Dream MP3", ".mp3"],
+    ["Best Dream MP3", ".mp3"],
     ["Download full pack", ".zip"],
   ]) {
     const ready = page.waitForEvent("download");

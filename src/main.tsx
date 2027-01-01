@@ -1,3 +1,4 @@
+import "./pages/store.css";
 import "@fontsource/instrument-serif/latin-400.css";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";

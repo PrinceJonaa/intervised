@@ -17,7 +17,7 @@ test("RhythmCut rejects incompatible promotion and restores the preceding approv
   for (const patch of [
     { commit: "other" },
     { app: "other" },
-    { version: "0.7.0" },
+    { version: "0.8.0" },
     { verifiedChecks: [] },
   ])
     assert.throws(() =>

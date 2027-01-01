@@ -1,0 +1,138 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Miniflare } from "miniflare";
+import { offers, groups } from "../src/offers.ts";
+import { orderAction, settle } from "../cloudflare/orders.ts";
+import { version } from "../src/license.ts";
+import type { Env } from "../cloudflare/worker.ts";
+import { nyLocalToUtcIso } from "../src/e11.ts";
+test("E12 | eight artist tiers and unique keys", () => {
+  assert.equal(new Set(offers.map((c) => c.slug)).size, offers.length);
+  assert.deepEqual(
+    offers
+      .filter((c) => groups[c.slug] === "Artist websites")
+      .map((c) => c.priceCents / 100),
+    [49, 99, 199, 349, 599, 999, 1799, 2999],
+  );
+});
+test("E12 | guest licenses, price integrity, slot race, verified payments, refunds and expiry", async () => {
+  const mf = new Miniflare({
+    modules: true,
+    script: readFileSync(".local/worker.mjs", "utf8"),
+    d1Databases: ["DB"],
+    compatibilityDate: "2026-06-01",
+  });
+  const real = global.fetch;
+  try {
+    const db = await mf.getD1Database("DB");
+    await db.batch(
+      readFileSync("cloudflare/inquiries.sql", "utf8")
+        .split(";")
+        .filter((s) => s.trim())
+        .map((s) => db.prepare(s)),
+    );
+    const env: Env = {
+      DB: db as unknown as Env["DB"],
+      SQUARE_LOCATION: "loc",
+      SQUARE_MERCHANT: "merchant",
+      SQUARE_WEBHOOK_KEY: "fixture",
+      SQUARE_WEBHOOK_URL: "https://test.invalid",
+      SQUARE_SANDBOX_TOKEN: "fixture",
+    };
+    let links = 0;
+    global.fetch = async (url, init) => {
+      if (!String(url).startsWith("https://connect.squareupsandbox.com/"))
+        return real(url, init);
+      if (String(url).endsWith("/locations/loc"))
+        return Response.json({
+          location: {
+            id: "loc",
+            merchant_id: "merchant",
+            status: "ACTIVE",
+            currency: "USD",
+            capabilities: ["CREDIT_CARD_PROCESSING"],
+          },
+        });
+      assert.equal(
+        JSON.parse(String(init?.body)).quick_pay.price_money.amount,
+        4000,
+      );
+      links++;
+      return Response.json({
+        payment_link: {
+          id: "link",
+          order_id: "order" + links,
+          url: "https://square.link/test",
+        },
+      });
+    };
+    const day = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+    const call = (k: string, data: object) =>
+      orderAction(
+        env,
+        "",
+        {
+          op: "buy",
+          name: "Example",
+          email: "test@example.org",
+          accept: "yes",
+          token: k.repeat(64),
+          percent: "50",
+          slug: "recording-2h",
+          total: "8000",
+          start: nyLocalToUtcIso(day, "11:00"),
+          ...data,
+        },
+        async (s) => "hash-" + s,
+      );
+    assert.equal(
+      (await call("a", { slug: "step-dad", version, track: "all" })).status,
+      200,
+    );
+    assert.equal(
+      (await (await call("a", { op: "read" })).json()).order.status,
+      "licensed",
+    );
+    assert.equal((await call("b", { op: "read" })).status, 404);
+    assert.equal((await call("a", { op: "orders" })).status, 403);
+    assert.equal((await call("b", { total: "1" })).status, 409);
+    assert.equal((await call("b", { extras: "epk" })).status, 409);
+    const results = await Promise.all(["b", "c"].map((k) => call(k, {})));
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+    const k = results[0].ok ? "b" : "c";
+    assert.equal((await call(k, {})).status, 200);
+    assert.equal(links, 1);
+    const verify = (n: number, amount = 4000, refund = 0) =>
+      settle(env, "order" + n, "pay" + n, async () => ({
+        payment: {
+          id: "pay" + n,
+          order_id: "order" + n,
+          location_id: "loc",
+          status: "COMPLETED",
+          amount_money: { amount, currency: "USD" },
+          refunded_money: { amount: refund },
+        },
+      }));
+    await assert.rejects(verify(1, 1));
+    await verify(1);
+    await verify(1);
+    const read = async (k: string) =>
+      (await (await call(k, { op: "read" })).json()).order;
+    assert.equal((await read(k)).appointment, "confirmed");
+    await verify(1, 4000, 200);
+    assert.equal((await read(k)).refunded, 200);
+    assert.equal(
+      (await call("d", { start: nyLocalToUtcIso(day, "16:00") })).status,
+      200,
+    );
+    await db
+      .prepare("UPDATE e11_bookings SET hold_expires=0 WHERE status='hold'")
+      .run();
+    await verify(2);
+    assert.equal((await read("d")).status, "review");
+  } finally {
+    global.fetch = real;
+    await mf.dispose();
+  }
+});
