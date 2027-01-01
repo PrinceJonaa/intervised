@@ -25,7 +25,7 @@ export default function Store() {
   const [q] = useSearchParams();
   const { state, catalog, store: settings } = useSessions();
   const items =
-    state === "live"
+    state === "live" && settings
       ? catalog.filter((c) => Object.hasOwn(groups, c.slug))
       : offers;
   const slug = q.get("item"),

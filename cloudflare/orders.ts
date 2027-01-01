@@ -468,6 +468,21 @@ export async function settle(
     throw Error("Payment mismatch");
   const id = String(row.id),
     refund = r.refunded_money?.amount || 0;
+  async function syncBooking() {
+    if (!env.GOOGLE_CALENDAR_ID || refund || row.refunded) return;
+    const booking = await p(
+      "SELECT start_utc,end_utc FROM e11_bookings WHERE id=? AND status='confirmed'",
+    )
+      .bind(id)
+      .first();
+    if (booking)
+      await calendarEvent(
+        env,
+        id,
+        String(booking.start_utc),
+        String(booking.end_utc),
+      );
+  }
   if (row.payment) {
     if (refund)
       await db.batch([
@@ -475,6 +490,8 @@ export async function settle(
           "UPDATE studio_orders SET refunded=max(refunded,?),status='review' WHERE id=?",
         ).bind(refund, id),
       ]);
+    // Retry failed calendar writes on redelivery using the same Google event ID.
+    await syncBooking();
     return true;
   }
   const [, updated] = await db.batch([
@@ -498,17 +515,6 @@ export async function settle(
         (b ? " · " + formatNy(String(b.start_utc)) : ""),
     ).catch(() => {});
   }
-  const booking = await p(
-    "SELECT start_utc,end_utc FROM e11_bookings WHERE id=? AND status='confirmed'",
-  )
-    .bind(id)
-    .first();
-  if (booking && !refund)
-    await calendarEvent(
-      env,
-      id,
-      String(booking.start_utc),
-      String(booking.end_utc),
-    );
+  await syncBooking();
   return true;
 }

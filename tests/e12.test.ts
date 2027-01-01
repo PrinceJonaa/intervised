@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+import { webhook } from "../cloudflare/e05.ts";
 import { orderFile } from "../cloudflare/orderFiles.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -45,13 +47,23 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
       SQUARE_LOCATION: "loc",
       SQUARE_MERCHANT: "merchant",
       SQUARE_WEBHOOK_KEY: "fixture",
-      SQUARE_WEBHOOK_URL: "https://test.invalid",
+      SQUARE_WEBHOOK_URL: "https://test.invalid/api/square",
       SQUARE_SANDBOX_TOKEN: "fixture",
     };
     let links = 0;
     global.fetch = async (url, init) => {
       if (!String(url).startsWith("https://connect.squareupsandbox.com/"))
         return real(url, init);
+      if (String(url).endsWith("/payments/pay1"))
+        return Response.json({
+          payment: {
+            id: "pay1",
+            order_id: "order1",
+            location_id: "loc",
+            status: "COMPLETED",
+            amount_money: { currency: "USD", amount: 4000 },
+          },
+        });
       if (String(url).endsWith("/locations/loc"))
         return Response.json({
           location: {
@@ -130,8 +142,33 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
         },
       }));
     await assert.rejects(verify(1, 1));
-    await verify(1);
-    await verify(1);
+    const event = JSON.stringify({
+      event_id: "test",
+      merchant_id: "merchant",
+      type: "payment.updated",
+      data: {
+        object: {
+          payment: { id: "pay1", order_id: "order1", status: "COMPLETED" },
+        },
+      },
+    });
+    const url = env.SQUARE_WEBHOOK_URL!;
+    const signed = (body: string) =>
+      webhook(
+        new Request(url, {
+          method: "POST",
+          headers: {
+            "x-square-hmacsha256-signature": createHmac("sha256", "fixture")
+              .update(url + event)
+              .digest("base64"),
+          },
+          body,
+        }),
+        env,
+      );
+    assert.equal((await signed(event + " ")).status, 403);
+    assert.equal((await signed(event)).status, 200);
+    assert.equal((await signed(event)).status, 200);
     const read = async (k: string) =>
       (await (await call(k, { op: "read" })).json()).order;
     assert.equal((await read(k)).appointment, "confirmed");

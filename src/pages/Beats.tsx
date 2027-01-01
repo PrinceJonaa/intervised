@@ -33,10 +33,10 @@ function Release({ beatPack }: { beatPack: Pack }) {
             {beatPack.tracks.length} beats to play on the site or download as
             MP3s.
           </p>
-          <Link className="button" to="/prices?item=step-dad">Free license and download <Download size={18}/></Link>
-          <p>Release and monetize one song per beat. Credit “Produced by Intervised”.</p>
+          {beatPack.slug==="step-dad" && <><Link className="button" to="/prices?item=step-dad">Free license and download <Download size={18}/></Link>
+          <p>Release and monetize one song per beat. Credit “Produced by Intervised”.</p></>}
           <details><summary>Rates for future paid releases</summary>
-          <p>Step Dad is free. These options apply only to future eligible beats.</p>
+          <p>These options apply only to future eligible beats.</p>
           {rates.map(([name,price])=><p key={name}>{name} · ${price}</p>)}</details>
         </div>
         <div className="beat-art">
@@ -71,7 +71,7 @@ function Release({ beatPack }: { beatPack: Pack }) {
                     {track.bpm} BPM · {track.key}
                   </span>
                 </div>
-                <Link className="track-download" to={"/prices?item=step-dad&track="+track.slug} aria-label={"License "+track.title+" free"}><Download size={19}/> Free</Link>
+                {beatPack.slug==="step-dad" && <Link className="track-download" to={"/prices?item=step-dad&track="+track.slug} aria-label={"License "+track.title+" free"}><Download size={19}/> Free</Link>}
                 <div className="track-shape">
                   <TrackWave song={beatPack.slug + "/" + track.slug} />
                 </div>

@@ -124,7 +124,7 @@ export default function Booking() {
       const start = new Date(today + "T12:00:00Z");
       for (let i = 0; i < (manualDate ? 1 : 7); i++) {
         const day = manualDate || start.toISOString().slice(0, 10);
-        const results = await openings(day, item, signal);
+        const results = await openings(day, item, signal, !!settings?.scheduled);
         if (signal.aborted) return;
         if (manualDate || results.some(s => s.available)) {
           setFoundDate(day);
@@ -143,7 +143,7 @@ export default function Booking() {
     }
     void search(service).catch(() => { if (!signal.aborted) setAvailability("error"); });
     return () => controller.abort();
-  }, [hasOpenedCalendar, manualDate, service, state, refresh]);
+  }, [hasOpenedCalendar, manualDate, service, state, refresh, settings?.scheduled]);
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -182,7 +182,7 @@ export default function Booking() {
           throw Error("The hold or price changed. Release the hold and review current rates.");
         }
       } else {
-        const available = await openings(date, service).catch(() => {
+        const available = await openings(date, service, undefined, !!settings?.scheduled).catch(() => {
           throw Error("Availability could not be rechecked. Your details are saved here.");
         });
         if (!available.some(s => s.available && s.startUtc === slot.startUtc)) {

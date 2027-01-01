@@ -43,7 +43,7 @@ export async function square(env: Env, path: string, body?: object, remove = fal
     method: remove ? "DELETE" : body ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + (live ? env.SQUARE_PRODUCTION_TOKEN : env.SQUARE_SANDBOX_TOKEN),
-      "Square-Version": "2026-12-16",
+      "Square-Version": "2026-09-16",
       "Content-Type": "application/json",
     },
     body: body ? JSON.stringify(body) : undefined,
