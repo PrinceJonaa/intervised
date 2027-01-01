@@ -22,6 +22,7 @@ export const labels: Record<string, string> = {
   "/services": "Find a service",
   "/packages": "Build a package",
   "/booking": "Book a recording session",
+  "/prices": "Studio rates", "/availability": "Studio availability", "/orders": "My orders",
   "/request/custom": "Start a custom project",
   "/lab": "The Lab",
   "/lab/signal-room": "Signal room",

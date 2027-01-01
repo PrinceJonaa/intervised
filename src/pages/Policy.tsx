@@ -20,6 +20,7 @@ export default function Policy() {
             services may process technical information such as your IP address
             to deliver the site and prevent abuse.
           </p>
+          <h2>Orders and licenses</h2><p>We store order details, the terms accepted and payment references in Cloudflare. Square processes card information. This browser saves private order keys. Use a trusted device and save your records before clearing site data.</p>
           <h2>On your device</h2>
           <p>
             The Lab generates sound in your browser. It does not record you. We
@@ -41,7 +42,8 @@ export default function Policy() {
             subject to availability. Sending a request does not reserve a
             session, create a contract or authorize a payment.
           </p>
-          <h2>Before work begins</h2>
+          <h2>Fixed-price orders</h2><p>Review the package and included revisions before checkout. The remaining balance is due before final delivery. A session is confirmed when your order shows a confirmed appointment. Request changes, refunds or cancellation through My orders or contact the studio with your order number. Additional work requires agreement.</p>
+          <h2>Before custom work begins</h2>
           <p>
             We’ll agree on scope, fees, scheduling, cancellation, rights,
             revisions and delivery in writing before work begins. Please share

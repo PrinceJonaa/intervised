@@ -17,6 +17,9 @@ import {
 } from "../ui";
 import { useSessions, money } from "../studioSessions";
 
+const destinations:Record<string,string>={
+"website-bug-fix":"group=Repairs","recording-session":"group=Recording","mixing-and-mastering":"group=Mixing and mastering","artist-website":"group=Artist websites","landing-page":"item=launch","dns-email-configuration":"item=dns","portrait-photography":"group=Shoots","on-location-filming":"group=Shoots","short-form-video-editing":"group=Artwork and edits","technical-research":"group=Research","api-integration":"item=api","ai-agent-mcp-integration":"group=Integrations","local-ai-setup":"item=local","ai-workflow-setup":"item=automation","computer-troubleshooting":"item=help"}
+const menus:Record<string,string[]>={Audio:["Recording","Mixing and mastering","Release packages"],Visuals:["Artwork and edits","Shoots"],Web:["Artist websites","Repairs"],Systems:["Integrations","Research","Lessons"]}
 function RecordingOffer() {
   const {services, state} = useSessions();
   const item = services.find(s => s.slug === "recording-2h");
@@ -66,9 +69,10 @@ export default function Services() {
                 {s.timing}
               </span>
             </div>
+            {s.slug === "recording-session" && <p><Link className="text-link" to="/prices?group=Recording">All recording rates and checkout</Link></p>}
             {s.slug === "recording-session" ? <RecordingOffer /> : <>
-              <Button to={"/request/" + s.slug}>Request service</Button>
-              <p className="fine">Pricing by request. {s.terms}</p>
+              {destinations[s.slug]&&<Button to={"/prices?"+destinations[s.slug]}>See prices and book</Button>}
+              <p><Link className="text-link" to={"/request/"+s.slug}>Request custom work</Link></p>
             </>}
           </div>
           <div className="scope">
@@ -132,7 +136,7 @@ export default function Services() {
           <Kicker>Service catalog</Kicker>
           <h1>Find a service</h1>
           <p className="lead">
-            Choose a service to see what’s included and request a quote.
+            Choose a package, check openings or plan a custom project.
           </p>
           <p>
             <Link className="text-link" to="/booking">
@@ -153,6 +157,9 @@ export default function Services() {
           {division} services
         </h2>
       )}
+      <nav className="tabs" aria-label="Rates">
+      <Link to="/prices">All prices</Link>{division&&menus[division]?.map(m=><Link key={m} to={"/prices?group="+encodeURIComponent(m)}>{m}</Link>)}
+      <Link to="/availability">Availability</Link></nav>
       <div className="filters">
         <nav aria-label="Filter by division" className="tabs">
           {["All", ...divisions].map((d) => (

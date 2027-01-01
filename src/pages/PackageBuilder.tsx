@@ -52,7 +52,7 @@ export default function PackageBuilder() {
         if (!active || !Array.isArray(data?.items) || !data.items.length) return;
         const merged = new Map<string, CatalogItem>();
         for (const item of INITIAL_E11_CATALOG) merged.set(item.slug, item);
-        for (const item of data.items as CatalogItem[]) merged.set(item.slug, item);
+        for (const item of data.items as CatalogItem[]) if(merged.has(item.slug)) merged.set(item.slug, item);
         setCatalog(Array.from(merged.values()));
       })
       .catch(() => {
@@ -212,7 +212,7 @@ export default function PackageBuilder() {
   return (
     <div className="wrap page ced-booking ced-package" data-stage="1">
       <div className="ced-booking-topline">
-        <Link className="text-link" to="/services"><ArrowLeft size={16} aria-hidden="true" /> All services</Link>
+        <Link className="text-link" to="/services"><ArrowLeft size={16} aria-hidden="true" /> All services</Link> <Link className="text-link" to="/prices">Shop fixed-price packages</Link>
         <span>New York City / Eastern Time</span>
       </div>
       <Kicker>Intervised Studio / Packages</Kicker>

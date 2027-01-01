@@ -1,3 +1,4 @@
+import {rates} from "../license";
 import { TrackWave, useRadio } from "../Radio";
 import { Download, Headphones, Pause, Play } from "lucide-react";
 import { Link } from "react-router";
@@ -32,23 +33,11 @@ function Release({ beatPack }: { beatPack: Pack }) {
             {beatPack.tracks.length} beats to play on the site or download as
             MP3s.
           </p>
-          <a
-            className="button"
-            href={beatPack.zip}
-            download={beatPack.name + " - MP3 Pack.zip"}
-          >
-            Download full pack <Download size={18} />
-          </a>
-          <p className="fine">
-            <Link
-              to={
-                "/contact?topic=" +
-                encodeURIComponent(beatPack.name + " beat licensing")
-              }
-            >
-              Ask about licensing
-            </Link>
-          </p>
+          <Link className="button" to="/prices?item=step-dad">Free license and download <Download size={18}/></Link>
+          <p>Release and monetize one song per beat. Credit “Produced by Intervised”.</p>
+          <details><summary>Rates for future paid releases</summary>
+          <p>Step Dad is free. These options apply only to future eligible beats.</p>
+          {rates.map(([name,price])=><p key={name}>{name} · ${price}</p>)}</details>
         </div>
         <div className="beat-art">
           <img src={beatPack.artwork} alt="" />
@@ -82,14 +71,7 @@ function Release({ beatPack }: { beatPack: Pack }) {
                     {track.bpm} BPM · {track.key}
                   </span>
                 </div>
-                <a
-                  className="track-download"
-                  href={"/beats/" + track.slug + ".mp3"}
-                  download={track.title + ".mp3"}
-                  aria-label={"Download " + track.title + " MP3"}
-                >
-                  <Download size={19} /> <span>MP3</span>
-                </a>
+                <Link className="track-download" to={"/prices?item=step-dad&track="+track.slug} aria-label={"License "+track.title+" free"}><Download size={19}/> Free</Link>
                 <div className="track-shape">
                   <TrackWave song={beatPack.slug + "/" + track.slug} />
                 </div>

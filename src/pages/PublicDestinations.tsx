@@ -30,7 +30,7 @@ export default function PublicDestinations() {
       <div className="wrap page">
         <Kicker>Member access</Kicker>
         <h1>Account</h1>
-        <MemberSession />
+        <Link className="text-link" to="/orders">My orders and licenses</Link><MemberSession />
         <Button to="/contact?topic=Project%20support">
           Get project support
         </Button>
@@ -235,14 +235,7 @@ function Releases() {
             })}
             <div className="record-actions">
               <button onClick={open}>Open radio queue</button>
-              <Link
-                to={
-                  "/contact?topic=" +
-                  encodeURIComponent(pack.name + " beat licensing")
-                }
-              >
-                Ask about licensing
-              </Link>
+              <Link to={productPath(pack)}>Free license and downloads</Link>
             </div>
           </div>
         </article>

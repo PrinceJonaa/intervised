@@ -46,6 +46,7 @@ const Services = lazy(() => import("./pages/Services")),
   Field = lazy(() => import("./pages/Field")),
   Policy = lazy(() => import("./pages/Policy")),
   PackageBuilder = lazy(() => import("./pages/PackageBuilder")),
+  Store = lazy(() => import("./pages/Store")),
   Booking = lazy(() => import("./pages/Booking")),
   PublicDestinations = lazy(() => import("./pages/PublicDestinations"));
 const pages = {
@@ -283,6 +284,7 @@ function Header() {
                   <Link to="/services">
                     All services <ArrowUpRight aria-hidden="true" />
                   </Link>
+                  <Link to="/prices">Studio rates</Link><Link to="/availability">Availability</Link>
                   <Link to="/booking">
                     Book a session <ArrowUpRight aria-hidden="true" />
                   </Link>
@@ -467,6 +469,7 @@ export default function App() {
               <Route path="services/:slug?" element={<Services />} />
               <Route path="packages" element={<PackageBuilder />} />
               <Route path="booking" element={<Booking />} />
+              {["prices","availability","orders"].map(path=><Route key={path} path={path} element={<Store />} />)}
               <Route
                 path="request/:slug"
                 element={<Request key={pathname} />}

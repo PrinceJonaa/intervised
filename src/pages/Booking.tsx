@@ -376,6 +376,7 @@ export default function Booking() {
                 <label><input type="radio" name="payment" checked={schedule === "full_100"} onChange={() => setSchedule("full_100")} />
                   Full payment estimate <strong>{money(quote.totalCents)}</strong></label>
               </fieldset>
+              {slot && !hold && <Link className="button" to={"/prices?item="+serviceSlug+"&start="+encodeURIComponent(slot.startUtc)+"&schedule="+schedule}>Continue to Square checkout</Link>}
               <p className="ced-booking-disclosure">No charge is taken on this page. Exact terms and payment instructions follow studio confirmation. Review cancellation, rescheduling and deposit refund terms with the studio before paying.</p>
               {error && <p className="ced-booking-alert" role="alert">{error}</p>}
               <button type="submit" className="button ced-booking-submit" disabled={busy || !slot || !name.trim()}>
