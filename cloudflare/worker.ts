@@ -1,3 +1,4 @@
+import { orderAction } from "./orders.ts";
 import { hasPictogram } from "../src/editorialText.ts";
 import { academy } from "./academy.ts";
 import {
@@ -30,6 +31,7 @@ type Statement = {
   first(): Promise<Record<string, unknown> | null>;
 };
 export type Env = {
+  GOOGLE_CALENDAR_ID?: string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; GOOGLE_REFRESH_TOKEN?:string;
   E11_SELF_SERVICE_HOLDS?: string;
   AUTH_REF?: string;
   AUTH_PUBLISHABLE?: string;
@@ -130,6 +132,7 @@ async function studioSession(req: Request, env: Env) {
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
   const digest = old ? await hash(old) : "";
+  if(input && action==="store"){if(env.LIMIT && !(await env.LIMIT.limit({key:"store:"+req.headers.get("CF-Connecting-IP")})).success)return reject(429,"Please retry in a minute.");return orderAction(env,digest,input,hash)}
   if (input && action === "academy") return academy(env, digest, input);
   if (input && action === "e11") return e11Owner(env, digest, input);
   if (input && action === "e11ClientReleaseHold") return e11ClientReleaseHold(env, digest, input);

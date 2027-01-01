@@ -1,3 +1,5 @@
+import { conflicts } from "./calendar.ts";
+import { offers } from "../src/offers.ts";
 import { squareMode } from "./commercial.ts";
 import {
   AGREEMENT_TEMPLATES,
@@ -111,18 +113,18 @@ function rowToCatalog(r: Record<string, unknown>): CatalogItem {
   };
 }
 
-async function loadCatalog(env: Env, includeNonPublished: boolean): Promise<CatalogItem[]> {
+export async function loadCatalog(env: Env, includeNonPublished: boolean, strict=false): Promise<CatalogItem[]> {
   try {
     const [res] = await env.DB.batch([
       env.DB.prepare("SELECT * FROM e11_catalog_head ORDER BY division, kind, name"),
     ]);
     const rows = res.results.map(rowToCatalog);
     const merged = new Map<string, CatalogItem>();
-    for (const item of INITIAL_E11_CATALOG) merged.set(item.slug, item);
+    for (const item of [...offers,...INITIAL_E11_CATALOG]) merged.set(item.slug, item);
     for (const row of rows) merged.set(row.slug, row);
     const all = Array.from(merged.values());
     return includeNonPublished ? all : all.filter((c) => c.state === "published");
-  } catch {
+  } catch { if(strict) throw Error("Catalog unavailable");
     return includeNonPublished
       ? INITIAL_E11_CATALOG
       : INITIAL_E11_CATALOG.filter((c) => c.state === "published");
@@ -167,6 +169,7 @@ export async function publicAvailability(req: Request, env: Env) {
       endUtc: String(r.end_utc),
       bufferMin: Number(r.buffer_min ?? 15),
     }));
+    if(resource==="studio-a")busy.push(...await conflicts(env,dateYmd));
   } catch {
     return reply(503, { error: "Availability is temporarily unavailable. Please try again." });
   }

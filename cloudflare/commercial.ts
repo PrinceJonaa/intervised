@@ -34,7 +34,7 @@ export function squareMode(env: Env) {
   return env.SQUARE_SANDBOX_TOKEN ? "sandbox" : "offline";
 }
 
-async function square(env: Env, path: string, body?: object, remove = false) {
+export async function square(env: Env, path: string, body?: object, remove = false) {
   const mode = squareMode(env);
   check(mode !== "offline", "Square checkout is not configured.");
   const live = mode === "production";
