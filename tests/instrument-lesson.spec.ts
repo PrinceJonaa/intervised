@@ -16,9 +16,22 @@ for (const width of [320, 390, 1440]) {
     }
     await expect(lesson.getByRole("status")).toContainText("4 of 4 explored");
     await expect(lesson.getByRole("status")).not.toContainText("Audio unavailable");
-    await lesson.getByText("Review the hold").click();
+    await lesson.getByText("Review the violin hold").click();
     await lesson.getByText("Explore open strings").click();
     await expect(lesson.getByRole("status")).toContainText("4 of 4 explored");
+    await lesson.getByText("Try the bow hold").click();
+    await expect(lesson.getByRole("heading", { name: "Find a soft bow hold" })).toBeFocused();
+    await expect(lesson.getByText("Curve your right thumb.")).toBeVisible();
+    await expect(lesson.getByText("Let your fingers drape.")).toBeVisible();
+    await expect(lesson.getByText("Round your pinky.")).toBeVisible();
+    await lesson.getByText("Take a break and retry").press("Enter");
+    await expect(lesson.getByText("Let go and try again")).toBeFocused();
+    await lesson.getByText("Practice the hold again").click();
+    await lesson.getByText("Back to open strings").click();
+    await expect(lesson.getByRole("status")).toContainText("4 of 4 explored");
+    await lesson.getByText("Try the bow hold").click();
+    await lesson.getByText("Take a break and retry").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await lesson.getByText("Next, find D and A").click();
     const start = lesson.getByText("Practice without labels");
     await start.click();

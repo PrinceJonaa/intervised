@@ -110,7 +110,7 @@ export function InstrumentLesson() {
       <div>
         <div className="study-label">Music foundations / Lesson {instrument === "Violin" && followUp ? "02" : "01"}</div>
         <h2 id="lesson-heading" ref={title} tabIndex={-1}>{first ? "Meet your violin" : "Find D and A"}</h2>
-        <p>{first ? "Start with how the violin feels. Then listen to the four open strings and see what sounds you can make." : "Learn two notes by sight, then teach a friend how to find them."}</p>
+        <p>{first ? "Get comfortable holding the violin, explore the four open strings and try a relaxed bow hold at your own pace." : "Learn two notes by sight, then teach a friend how to find them."}</p>
         <div className="study-picker" role="group" aria-label="Choose an instrument">
           {(["Violin", "Piano"] as const).map(name =>
             <button key={name} aria-pressed={instrument === name} onClick={() => setInstrument(name)}>{name}</button>)}
