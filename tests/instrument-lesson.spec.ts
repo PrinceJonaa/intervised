@@ -9,6 +9,17 @@ for (const width of [320, 390, 1440]) {
     await expect(page.locator(".instrument-lesson")).toHaveCount(0);
     await page.getByRole("button", { name: "Education" }).click();
     const lesson = page.locator(".instrument-lesson");
+    await expect(lesson.getByText("Meet your violin")).toBeVisible();
+    await lesson.getByText("Explore open strings").click();
+    for (const note of ["G", "E", "A", "D"]) {
+      await lesson.getByRole("button", {name: "Play open " + note}).press("Enter");
+    }
+    await expect(lesson.getByRole("status")).toContainText("4 of 4 explored");
+    await expect(lesson.getByRole("status")).not.toContainText("Audio unavailable");
+    await lesson.getByText("Review the hold").click();
+    await lesson.getByText("Explore open strings").click();
+    await expect(lesson.getByRole("status")).toContainText("4 of 4 explored");
+    await lesson.getByText("Next, find D and A").click();
     const start = lesson.getByText("Practice without labels");
     await start.click();
     await lesson.getByRole("button", {name: "string 1"}).click();

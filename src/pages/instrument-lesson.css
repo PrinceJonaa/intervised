@@ -43,3 +43,9 @@
   .instrument-lesson h2 { margin-block: 8px; }
   .instrument-lesson p { margin-block: 8px 14px; }
 }
+.violin-hold { list-style: decimal; margin: 0; padding-left: 1.6em; }
+.violin-hold li { padding: 12px 0 12px 4px; border-top: 1px solid var(--line); color: #dbd4c8; line-height: 1.5; }
+.violin-hold li::marker { color: #dfbc87; font-family: monospace; }
+.violin-hold strong { color: #f1ebdf; }
+.instrument-lesson [tabindex="-1"] { scroll-margin-top: 24px; }
+.instrument-lesson .text-link { min-height: 44px; }

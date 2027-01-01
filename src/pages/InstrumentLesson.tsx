@@ -1,3 +1,4 @@
+import { FirstViolin } from "./FirstViolin";
 import { useEffect, useRef, useState } from "react";
 
 const instruments = {
@@ -92,18 +93,31 @@ function Practice({ instrument }: { instrument: Instrument }) {
 
 export function InstrumentLesson() {
   const [instrument, setInstrument] = useState<Instrument>("Violin");
+  const [followUp, setFollowUp] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const first = instrument === "Violin" && !followUp;
+  useEffect(() => {
+    try { setFollowUp(sessionStorage.getItem("violin-follow-up") === "yes"); } catch { /* Optional. */ }
+  }, []);
+  function changeLesson(value: boolean) {
+    setFollowUp(value);
+    try { sessionStorage.setItem("violin-follow-up", value ? "yes" : "no"); } catch { /* Optional. */ }
+    title.current?.focus();
+    title.current?.scrollIntoView({block: "start"});
+  }
   return (
     <section className="instrument-lesson" aria-labelledby="lesson-heading">
       <div>
-        <div className="study-label">Music foundations / Lesson 01</div>
-        <h2 id="lesson-heading">Find D and A</h2>
-        <p>Learn two notes by sight, then teach a friend how to find them. You can use the diagram on its own or follow along on your instrument.</p>
+        <div className="study-label">Music foundations / Lesson {instrument === "Violin" && followUp ? "02" : "01"}</div>
+        <h2 id="lesson-heading" ref={title} tabIndex={-1}>{first ? "Meet your violin" : "Find D and A"}</h2>
+        <p>{first ? "Start with how the violin feels. Then listen to the four open strings and see what sounds you can make." : "Learn two notes by sight, then teach a friend how to find them."}</p>
         <div className="study-picker" role="group" aria-label="Choose an instrument">
           {(["Violin", "Piano"] as const).map(name =>
             <button key={name} aria-pressed={instrument === name} onClick={() => setInstrument(name)}>{name}</button>)}
         </div>
+        {instrument === "Violin" && followUp && <button className="text-link" onClick={() => changeLesson(false)}>Back to holding the violin</button>}
       </div>
-      <Practice key={instrument} instrument={instrument} />
+      {first ? <FirstViolin next={() => changeLesson(true)} /> : <Practice key={instrument} instrument={instrument} />}
     </section>
   );
 }

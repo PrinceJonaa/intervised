@@ -75,7 +75,7 @@ export default function Academy() {
           <div className="study-label">Track 0{index + 1} / {name}</div>
           <h2 aria-live="polite">{goal}</h2>
           <p>{name === "Education"
-            ? "Show how you found D on your instrument. Ask a learner to find A, then let them explain what helped."
+            ? "Show someone how to pluck one open string or find a piano key. Let them explore a second sound and describe what they heard."
             : task}</p>
           <Button to={destination}>{action}</Button>
           <Checklist name={name} key={name} />
