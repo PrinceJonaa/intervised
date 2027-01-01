@@ -495,6 +495,7 @@ export default function App() {
               ))}
               <Route path="work/:slug?" element={<Work />} />
               <Route path="about" element={<About />} />
+              <Route path="about-me" element={<Navigate replace to="/about#founders" />} />
               <Route path="journal/:slug?" element={<Journal />} />
               <Route path="academy" element={<Academy />} />
               <Route path="academy/workspace" element={<Learning />} />
