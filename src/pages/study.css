@@ -1,3 +1,4 @@
+@import "./instrument-lesson.css";
 body:has(.study-page) { background: #080808; }
 .study-page { color: #f1ebdf; --accent: #dfbc87; --line: #484238; }
 .study-page h1, .study-page h2, .study-page .rc-feature h2 {

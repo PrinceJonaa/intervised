@@ -1,0 +1,45 @@
+.instrument-lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: clamp(24px, 5vw, 84px);
+  border-block: 1px solid var(--line);
+  padding-block: clamp(22px, 4vw, 52px);
+  margin-bottom: 40px;
+}
+.instrument-lesson .study-picker { margin-bottom: 0; }
+.note-practice h3 { margin-top: 14px; }
+.note-practice p { font-size: 16px; }
+.note-keys, .note-strings { display: flex; margin: 14px 0 6px; }
+.note-keys button, .note-strings button {
+  flex: 1; position: relative; padding: 0 0 12px;
+  display: flex; align-items: flex-end; justify-content: center;
+  font-size: 17px; min-width: 0; height: clamp(130px, 16vw, 196px);
+  background: #eee8dc; color: #15110d; border: 1px solid #161410;
+}
+.note-keys button:not(:nth-child(3), :last-child)::after {
+  content: ""; position: absolute; top: 0; right: -30%; width: 60%; height: 56%;
+  background: #171511; border-bottom: 5px solid #38342f; z-index: 1; pointer-events: none;
+}
+.note-strings { border-block: 5px solid #9c744d; background: #191611; }
+.note-strings button { background: transparent; color: #f1ebdf; border: 0; }
+.note-strings button::before {
+  content: ""; position: absolute; inset: 0 auto; width: 4px;
+  background: #dfbc87; box-shadow: 3px 0 4px #000;
+}
+.note-strings button:nth-child(2)::before { width: 3px; }
+.note-strings button:nth-child(3)::before { width: 2px; }
+.note-strings button:nth-child(4)::before { width: 1px; }
+.note-strings span {
+  position: relative; width: 32px; line-height: 30px; border: 1px solid #dfbc87;
+  border-radius: 50%; background: #191611; color: #f1ebdf;
+}
+.note-keys button[data-found=true], .note-strings button[data-found=true] span,
+.note-keys button:active, .note-strings button:active span { background: #dfbc87; color: #080808; }
+.note-keys button:focus-visible { outline-color: #794112; outline-offset: -5px; }
+.note-actions { margin: 12px 0 6px; }
+.note-actions button, .note-actions a { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 760px) {
+  .instrument-lesson { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .instrument-lesson h2 { margin-block: 8px; }
+  .instrument-lesson p { margin-block: 8px 14px; }
+}

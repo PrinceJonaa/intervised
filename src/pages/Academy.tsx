@@ -1,3 +1,4 @@
+import { InstrumentLesson } from "./InstrumentLesson";
 import { useSearchParams, Link } from "react-router";
 import { useEffect, useState } from "react";
 import { Kicker, Button } from "../ui";
@@ -57,7 +58,7 @@ export default function Academy() {
         <Link className="text-link" to="/academy/workspace">Open Academy workspace</Link>
       </div>
       <h1>Learn with us</h1>
-      <p className="lead">Choose a track and finish one small project with your own material.</p>
+      <p className="lead">Choose a track to start a project. For violin and piano, choose Education.</p>
       <div className="study-picker" role="group" aria-label="Practice tracks">
         {tracks.map(([track], i) => (
           <button key={track} aria-pressed={i === index}
@@ -68,11 +69,14 @@ export default function Academy() {
             }}>{track}</button>
         ))}
       </div>
-      <div className="study-grid">
+      {name === "Education" && <InstrumentLesson />}
+      <div className="study-grid" id={name === "Education" ? "teach-technique" : undefined}>
         <section>
           <div className="study-label">Track 0{index + 1} / {name}</div>
           <h2 aria-live="polite">{goal}</h2>
-          <p>{task}</p>
+          <p>{name === "Education"
+            ? "Show how you found D on your instrument. Ask a learner to find A, then let them explain what helped."
+            : task}</p>
           <Button to={destination}>{action}</Button>
           <Checklist name={name} key={name} />
         </section>
