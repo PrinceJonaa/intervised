@@ -468,7 +468,7 @@ export async function settle(
     throw Error("Payment mismatch");
   const id = String(row.id),
     refund = r.refunded_money?.amount || 0;
-  async function syncBooking() {
+  const syncBooking = async () => {
     if (!env.GOOGLE_CALENDAR_ID || refund || row.refunded) return;
     const booking = await p(
       "SELECT start_utc,end_utc FROM e11_bookings WHERE id=? AND status='confirmed'",
@@ -482,7 +482,7 @@ export async function settle(
         String(booking.start_utc),
         String(booking.end_utc),
       );
-  }
+  };
   if (row.payment) {
     if (refund)
       await db.batch([
