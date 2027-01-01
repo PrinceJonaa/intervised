@@ -22,3 +22,9 @@ CREATE TABLE IF NOT EXISTS studio_orders (
 CREATE TABLE IF NOT EXISTS studio_examples (
  id TEXT PRIMARY KEY, division TEXT NOT NULL, title TEXT NOT NULL, before_path TEXT NOT NULL, after_path TEXT NOT NULL, gain REAL NOT NULL
 ) STRICT;
+CREATE TABLE IF NOT EXISTS store_hours (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ days TEXT NOT NULL, opens INTEGER NOT NULL, closes INTEGER NOT NULL,
+ licensed INTEGER NOT NULL CHECK(licensed IN (0,1)),
+ actor TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch())
+) STRICT;

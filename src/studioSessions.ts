@@ -8,6 +8,7 @@ export const nyDate = (date = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 
 export function useSessions() {
+  const [store,setStore]=useState<{licensed:boolean;scheduled:boolean}|null>(null);
   const [catalog, setCatalog] = useState(INITIAL_E11_CATALOG);
   const [state, setState] = useState<"loading" | "live" | "offline">("loading");
   useEffect(() => {
@@ -17,9 +18,10 @@ export function useSessions() {
     void fetch("/api/catalog", { cache: "no-store", signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw Error();
-        const {items} = await response.json();
+        const {items,store:settings} = await response.json();
         if (!Array.isArray(items)) throw Error();
         if (active) {
+          setStore(settings??null);
           setCatalog(items.filter((item: CatalogItem) => item && Array.isArray(item.resources)));
           setState("live");
         }
@@ -30,11 +32,12 @@ export function useSessions() {
   const services = sessionIds.map(id => catalog.find(item => item.slug === id))
     .filter((item): item is CatalogItem => !!item && item.state === "published" &&
       !item.quoteOnly && item.priceCents > 0 && item.resources.includes("studio-a") && item.durationMin > 0);
-  return {catalog, services, state};
+  return {catalog, services, state,store};
 }
 
-export async function openings(day: string, service: CatalogItem, signal?: AbortSignal): Promise<SlotWindow[]> {
+export async function openings(day: string, service: CatalogItem, signal?: AbortSignal,store=false): Promise<SlotWindow[]> {
   const query = new URLSearchParams({resource:"studio-a", date:day, duration:String(service.durationMin), buffer:String(service.bufferMin)});
+  if(store)query.set("store","1");
   const response = await fetch("/api/availability?" + query, {cache:"no-store", signal});
   if (!response.ok) throw Error();
   const data = await response.json();

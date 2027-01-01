@@ -22,7 +22,7 @@ const recurring = ["pass", "manage", "care", "rd"];
 export default function Store() {
   const { pathname, search } = useLocation();
   const [q] = useSearchParams();
-  const { state, catalog } = useSessions();
+  const { state, catalog, store: settings } = useSessions();
   const items =
     state === "live"
       ? catalog.filter((c) => Object.hasOwn(groups, c.slug))
@@ -41,13 +41,29 @@ export default function Store() {
       {pathname === "/orders" ? (
         <Orders />
       ) : pathname === "/availability" ? (
-        <Availability key={search} items={items} />
+        state === "live" && !settings?.scheduled ? (
+          <>
+            <h1>Studio availability</h1>
+            <p>
+              Paid booking hours are closed.{" "}
+              <Link to="/booking">Request a studio time</Link>
+            </p>
+          </>
+        ) : (
+          <Availability key={search} items={items} />
+        )
       ) : item || isBeat ? (
         <Checkout
           key={search}
           item={item}
           items={items}
-          live={state === "live"}
+          live={
+            state === "live" &&
+            !!settings &&
+            (isBeat
+              ? settings.licensed
+              : !item?.durationMin || settings.scheduled)
+          }
         />
       ) : (
         <>
@@ -181,7 +197,7 @@ function Times({
   const [status, say] = useState("Checking openings…");
   useEffect(() => {
     const controller = new AbortController();
-    openings(date, item, controller.signal)
+    openings(date, item, controller.signal, true)
       .then((rows) => {
         if (controller.signal.aborted) return;
         const free = rows.filter(
@@ -255,7 +271,9 @@ function Checkout({
     Number.isFinite(Date.parse(incoming)) ? incoming : "",
   );
   const [extras, choose] = useState<string[]>([]);
-  const [percent, pay] = useState(q.get("schedule")==="deposit_50"?50:100);
+  const [percent, pay] = useState(
+    q.get("schedule") === "deposit_50" ? 50 : 100,
+  );
   const [busy, wait] = useState(false),
     [error, say] = useState("");
   const [token, key] = useState("");
@@ -453,7 +471,13 @@ function Checkout({
                   ? "Accept and download"
                   : "Pay " + money(due) + " with Square"}
             </button>
-            {!live && <p>Checking live prices. Reload if offline.</p>}
+            {!live && (
+              <p>
+                {beat
+                  ? "License release pending producer clearance."
+                  : "Online checkout unavailable. Check back or contact the studio."}
+              </p>
+            )}
             {error && <p role="alert">{error}</p>}
           </aside>
         </form>

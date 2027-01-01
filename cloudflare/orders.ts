@@ -1,3 +1,4 @@
+import { settings } from "./hours.ts";
 import type { Env } from "./worker.ts";
 import { loadCatalog, publicAvailability } from "./e11.ts";
 import { square, squareMode } from "./commercial.ts";
@@ -53,13 +54,40 @@ export async function orderAction(
     ]);
     return reply({ items: r.results });
   }
-  if (["orders", "deliver", "example", "remove"].includes(String(x.op))) {
+  if (
+    ["orders", "deliver", "example", "remove", "hours"].includes(String(x.op))
+  ) {
     const owner = await p(
       "SELECT s.principal,f.active AS finance FROM member_sessions s JOIN studio_members m USING(principal) JOIN studio_owners o USING(principal) LEFT JOIN finance_access f USING(principal) WHERE s.digest=? AND s.expires>unixepoch() AND m.active=1 AND o.active=1",
     )
       .bind(digest)
       .first();
     if (!owner) return fail("Owner access required.", 403);
+    if (x.op === "hours") {
+      const days = String(x.days),
+        opens = Number(x.opens),
+        closes = Number(x.closes);
+      if (
+        !/^[0-6]{0,7}$/.test(days) ||
+        !Number.isInteger(opens) ||
+        !Number.isInteger(closes) ||
+        opens < 0 ||
+        closes > 24 ||
+        closes <= opens
+      )
+        return fail("Check opening and closing hours.");
+      await db.batch([
+        p(
+          "INSERT OR REPLACE INTO store_hours(id,days,opens,closes,licensed,actor) VALUES(1,?,?,?,?,?)",
+        ).bind(
+          days,
+          opens,
+          closes,
+          x.licensed === "yes" ? 1 : 0,
+          String(owner.principal),
+        ),
+      ]);
+    }
     if (x.op === "example") {
       const title = clean(x.title, 90),
         before = clean(x.before, 200),
@@ -148,6 +176,7 @@ export async function orderAction(
       .first();
     return reply({
       items,
+      hours: await settings(env),
       push: !!subscription,
       calendar: !!env.GOOGLE_CALENDAR_ID,
     });
@@ -213,6 +242,8 @@ export async function orderAction(
   if (!row) {
     const id = crypto.randomUUID();
     if (slug === "step-dad") {
+      if (!(await settings(env)).licensed)
+        return fail("License release is pending producer clearance.", 409);
       const tracks = packs
         .find((b) => b.slug === slug)!
         .tracks.filter((t) => x.track === "all" || t.slug === x.track);
@@ -277,7 +308,7 @@ export async function orderAction(
         return fail("Choose a time 48 hours to 30 days ahead.");
       const res = await publicAvailability(
         new Request(
-          "https://www.intervised.com/api/availability?date=" +
+          "https://www.intervised.com/api/availability?store=1&date=" +
             ny(start) +
             "&duration=" +
             item.durationMin +

@@ -86,6 +86,12 @@ function Compare({ row }: { row: Example }) {
   );
 }
 export function StoreDesk() {
+  const [hours, hoursSet] = useState<{
+    days: string;
+    open: number;
+    close: number;
+    licensed: boolean;
+  }>();
   const [rows, show] = useState<import("./Store").Order[]>([]),
     [examples, set] = useState<Example[]>([]),
     [note, say] = useState("");
@@ -93,6 +99,7 @@ export function StoreDesk() {
     try {
       const r = await studioAction("store", { op, ...fields });
       show(r.items);
+      hoursSet(r.hours);
       set((await studioAction("store", { op: "examples" })).items);
       say(
         op === "orders"
@@ -122,6 +129,79 @@ export function StoreDesk() {
         Load latest orders
       </button>
       <p role="status">{note}</p>
+      {hours && (
+        <form
+          className="e11-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void run("hours", {
+              days: f.getAll("day").join(""),
+              opens: String(f.get("opens")),
+              closes: String(f.get("closes")),
+              licensed: String(f.get("licensed")),
+            });
+          }}
+        >
+          <h3>Paid hours in New York</h3>
+          <p>
+            Uncheck all days to pause scheduled sales. Add exceptions in
+            Schedule for studio-a.
+          </p>
+          {[
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ].map((d, i) => (
+            <label key={d}>
+              <input
+                type="checkbox"
+                name="day"
+                value={i}
+                defaultChecked={hours.days.includes(String(i))}
+              />
+              {d}
+            </label>
+          ))}
+          <label>
+            Open (0–23)
+            <input
+              type="number"
+              name="opens"
+              defaultValue={hours.open}
+              min="0"
+              max="23"
+              required
+            />
+          </label>
+          <label>
+            Close (1–24)
+            <input
+              type="number"
+              name="closes"
+              defaultValue={hours.close}
+              min="1"
+              max="24"
+              required
+            />
+          </label>
+          <label>
+            <input
+              name="licensed"
+              type="checkbox"
+              value="yes"
+              defaultChecked={hours.licensed}
+            />
+            I confirm all five Step Dad beats are cleared for the commercial
+            Open Creation license. Enable issuance.
+          </label>
+          <button className="button">Save availability and licensing</button>
+        </form>
+      )}
       {rows.map((r) => (
         <details key={r.id}>
           <summary>

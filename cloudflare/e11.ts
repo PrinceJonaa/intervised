@@ -1,3 +1,4 @@
+import {settings} from "./hours.ts";
 import { conflicts } from "./calendar.ts";
 import { offers } from "../src/offers.ts";
 import { squareMode } from "./commercial.ts";
@@ -136,6 +137,7 @@ export async function publicCatalog(req: Request, env: Env) {
   if (req.method !== "GET") return reply(405, { error: "Use GET." });
   const items = await loadCatalog(env, false);
   return publicReply(200, {
+    store:await settings(env).then(h=>({licensed:h.licensed,scheduled:!!h.days})).catch(()=>null),
     currency: "USD",
     timezone: "America/New_York",
     checkoutSchedules: ["deposit_50", "full_100"],
@@ -173,7 +175,9 @@ export async function publicAvailability(req: Request, env: Env) {
   } catch {
     return reply(503, { error: "Availability is temporarily unavailable. Please try again." });
   }
-  const slots = buildDailySlots({ dateYmd, durationMin, bufferMin, busy }).map(slot => ({
+  const hours=url.searchParams.get("store")==="1"?await settings(env):null
+  if(hours&&!hours.days.includes(String(new Date(dateYmd+"T12:00:00Z").getUTCDay())))return reply(200,{resource,date:dateYmd,slots:[]})
+  const slots = buildDailySlots({ dateYmd, durationMin, bufferMin, busy,openHour:hours?.open,closeHour:hours?.close }).map(slot => ({
     ...slot,
     available: slot.available && Date.parse(slot.startUtc) > Date.now(),
   }));
