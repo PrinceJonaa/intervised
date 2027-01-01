@@ -1,3 +1,4 @@
+import {OrderFile} from "./OrderFile";
 import { useEffect, useRef, useState } from "react";
 import { studioAction } from "../studioSessions";
 type Example = {
@@ -211,6 +212,7 @@ export function StoreDesk() {
             {r.id} · {r.email}
           </p>
           <p>{r.notes}</p>
+          {["paid","ready","delivered"].includes(r.status)&&<OrderFile id={r.id}/>}
           {r.total != null && (
             <p>
               Order ${r.total / 100} · Checkout ${r.due / 100} · Refunded $

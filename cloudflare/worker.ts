@@ -1,3 +1,4 @@
+import {orderFile} from "./orderFiles.ts";
 import { orderAction } from "./orders.ts";
 import { hasPictogram } from "../src/editorialText.ts";
 import { academy } from "./academy.ts";
@@ -1050,6 +1051,7 @@ async function handle(req: Request, env: Env) {
     return publicQuote(env, await bodyOf(req));
   }
   if (route === "/api/releases") return published(req, env);
+  if(route==="/api/media" && req.headers.has("X-Order"))return origins.has(req.headers.get("origin")||"")?orderFile(req,env,hash):reject(403,"Access denied.");
   if (route === "/api/media") return media(req, env);
   if (route === "/api/session") return studioSession(req, env);
   if (route === "/api/reviews") return review(req, env);

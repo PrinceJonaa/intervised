@@ -1,3 +1,4 @@
+import { orderFile } from "../cloudflare/orderFiles.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,6 +22,7 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
     modules: true,
     script: readFileSync(".local/worker.mjs", "utf8"),
     d1Databases: ["DB"],
+    r2Buckets: ["MEDIA"],
     compatibilityDate: "2026-06-01",
   });
   const real = global.fetch;
@@ -32,9 +34,14 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
         .filter((s) => s.trim())
         .map((s) => db.prepare(s)),
     );
-    await db.prepare("INSERT INTO store_hours VALUES(1,'0123456',10,22,1,'fixture',unixepoch())").run()
+    await db
+      .prepare(
+        "INSERT INTO store_hours VALUES(1,'0123456',10,22,1,'fixture',unixepoch())",
+      )
+      .run();
     const env: Env = {
       DB: db as unknown as Env["DB"],
+      MEDIA: (await mf.getR2Bucket("MEDIA")) as unknown as Env["MEDIA"],
       SQUARE_LOCATION: "loc",
       SQUARE_MERCHANT: "merchant",
       SQUARE_WEBHOOK_KEY: "fixture",
@@ -87,6 +94,13 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
         },
         async (s) => "hash-" + s,
       );
+    await db.prepare("UPDATE store_hours SET days='',licensed=0").run();
+    assert.equal(
+      (await call("a", { slug: "step-dad", version, track: "all" })).status,
+      409,
+    );
+    assert.equal((await call("b", {})).status, 409);
+    await db.prepare("UPDATE store_hours SET days='0123456',licensed=1").run();
     assert.equal(
       (await call("a", { slug: "step-dad", version, track: "all" })).status,
       200,
@@ -121,7 +135,30 @@ test("E12 | guest licenses, price integrity, slot race, verified payments, refun
     const read = async (k: string) =>
       (await (await call(k, { op: "read" })).json()).order;
     assert.equal((await read(k)).appointment, "confirmed");
+    const id = (await read(k)).id;
+    const upload = async (token: string, operation = "upload") =>
+      (
+        await orderFile(
+          new Request("https://example.org/api/media", {
+            method: "POST",
+            body: "abc",
+            headers: {
+              "X-Order": id,
+              "X-Order-Key": token.repeat(64),
+              "Content-Length": "3",
+              "X-Operation": operation,
+            },
+          }),
+          env,
+          async (s) => "hash-" + s,
+        )
+      ).status;
+    assert.equal(await upload("f"), 403);
+    assert.equal(await upload(k, "download"), 403);
+    assert.equal(await upload(k), 201);
+    assert.equal(await upload(k), 409);
     await verify(1, 4000, 200);
+    assert.equal(await upload(k), 403);
     assert.equal((await read(k)).refunded, 200);
     assert.equal(
       (await call("d", { start: nyLocalToUtcIso(day, "16:00") })).status,

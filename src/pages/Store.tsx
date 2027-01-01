@@ -1,3 +1,4 @@
+import { OrderFile } from "./OrderFile";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { ArrowRight } from "lucide-react";
@@ -266,6 +267,7 @@ function Checkout({
   live: boolean;
 }) {
   const [q] = useSearchParams();
+  const draft = useLocation().state;
   const incoming = q.get("start") || "";
   const [start, set] = useState(
     Number.isFinite(Date.parse(incoming)) ? incoming : "",
@@ -410,12 +412,19 @@ function Checkout({
             <h2>{beat ? "Free license" : "Your order"}</h2>
             <label>
               {beat ? "Legal and artist name" : "Name"}
-              <input name="name" autoComplete="name" maxLength={110} required />
+              <input
+                name="name"
+                defaultValue={draft?.name || ""}
+                autoComplete="name"
+                maxLength={110}
+                required
+              />
             </label>
             <label>
               Email
               <input
                 name="email"
+                defaultValue={draft?.email || ""}
                 type="email"
                 maxLength={200}
                 autoComplete="email"
@@ -427,6 +436,7 @@ function Checkout({
                 Brief and share links
                 <textarea
                   name="notes"
+                  defaultValue={draft?.notes || ""}
                   maxLength={2000}
                   placeholder="Add references or a private file link. Never send passwords."
                 />
@@ -473,9 +483,21 @@ function Checkout({
             </button>
             {!live && (
               <p>
-                {beat
-                  ? "License release pending producer clearance."
-                  : "Online checkout unavailable. Check back or contact the studio."}
+                {beat ? (
+                  "License release pending producer clearance."
+                ) : (
+                  <>
+                    Online checkout unavailable.{" "}
+                    <Link
+                      to={
+                        "/contact?topic=" +
+                        encodeURIComponent(item?.name || "Booking")
+                      }
+                    >
+                      Contact the studio
+                    </Link>
+                  </>
+                )}
               </p>
             )}
             {error && <p role="alert">{error}</p>}
@@ -582,6 +604,7 @@ function Receipt({ token }: { token: string }) {
             {s.version} · {s.credit}
           </h3>
           <p>License fee $0 · Intervised</p>
+          <p>{s.tracks.map((t: { title: string }) => t.title).join(", ")}</p>
           {s.tracks.map((t: { slug: string; title: string }) => (
             <a
               key={t.slug}
@@ -612,6 +635,7 @@ function Receipt({ token }: { token: string }) {
             Total {money(order.total)} · Checkout {money(order.due)} · Refunded{" "}
             {money(order.refunded)}
           </p>
+          {order.status === "paid" && <OrderFile id={order.id} token={token} />}
           {order.delivery && <p className="handoff">{order.delivery}</p>}
           {order.change_request && <p>Requested · {order.change_request}</p>}
           {order.status !== "pending" && (

@@ -18,7 +18,7 @@ const recording = directory.find(item => item.slug === "recording-session")!;
 
 export default function Booking() {
   const [params] = useSearchParams();
-  const {catalog, services, state} = useSessions();
+  const {catalog, services, state,store:settings} = useSessions();
   const requested = sessionIds.find(id => id === params.get("session"));
   const initialStart = requested && params.get("start") || "";
   const incoming = useRef(Date.parse(initialStart) > Date.now() ? initialStart : "");
@@ -376,7 +376,7 @@ export default function Booking() {
                 <label><input type="radio" name="payment" checked={schedule === "full_100"} onChange={() => setSchedule("full_100")} />
                   Full payment estimate <strong>{money(quote.totalCents)}</strong></label>
               </fieldset>
-              {slot && !hold && <Link className="button" to={"/prices?item="+serviceSlug+"&start="+encodeURIComponent(slot.startUtc)+"&schedule="+schedule}>Continue to Square checkout</Link>}
+              {settings?.scheduled && slot && !hold && leadTime >= 48*3600000 && leadTime <= 30*86400000 && <Link state={{name,email,notes}} className="button" to={"/prices?item="+serviceSlug+"&start="+encodeURIComponent(slot.startUtc)+"&schedule="+schedule}>Continue to Square checkout</Link>}
               <p className="ced-booking-disclosure">No charge is taken on this page. Exact terms and payment instructions follow studio confirmation. Review cancellation, rescheduling and deposit refund terms with the studio before paying.</p>
               {error && <p className="ced-booking-alert" role="alert">{error}</p>}
               <button type="submit" className="button ced-booking-submit" disabled={busy || !slot || !name.trim()}>
