@@ -49,3 +49,8 @@
 .violin-hold strong { color: #f1ebdf; }
 .instrument-lesson [tabindex="-1"] { scroll-margin-top: 24px; }
 .instrument-lesson .text-link { min-height: 44px; }
+.violin-extension { margin-top: 20px; border-top: 1px solid var(--line); }
+.violin-extension summary { color: var(--accent); cursor: pointer; padding: 16px 0; }
+.violin-dynamics .study-picker { margin-block: 12px; }
+.violin-dynamics [role=status] { min-height: 3.2em; margin-bottom: 8px; color: var(--accent); }
+.violin-dynamics button { min-width: 0; }

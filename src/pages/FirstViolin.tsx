@@ -1,3 +1,4 @@
+import { ViolinDynamics } from "./ViolinDynamics";
 import { useEffect, useRef, useState } from "react";
 
 const strings = [
@@ -12,6 +13,7 @@ const steps = [
   "What does each string sound like?",
   "Find a soft bow hold",
   "Let go and try again",
+  "Can you play softly and loudly?",
 ] as const;
 
 export function FirstViolin({ next }: { next: () => void }) {
@@ -20,7 +22,7 @@ export function FirstViolin({ next }: { next: () => void }) {
   const [tried, setTried] = useState<number[]>([]);
   const [selected, select] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
+  const [step, setStep] = useState<0 | 1 | 2 | 3 | 4>(0);
 
   useEffect(() => () => {
     void audio.current?.close();
@@ -59,7 +61,7 @@ export function FirstViolin({ next }: { next: () => void }) {
 
   return (
     <div className="note-practice">
-      <div className="study-label">Violin / 0{step + 1} of 04</div>
+      <div className="study-label">Violin / 0{step + 1} of 05</div>
       <h3 ref={heading} tabIndex={-1}>{steps[step]}</h3>
       {step === 0 && (
         <>
@@ -118,9 +120,25 @@ export function FirstViolin({ next }: { next: () => void }) {
           <h3>One thing at a time</h3>
           <p>Pick up the bow with your left hand supporting the middle again. This time, focus on just one thing. Is your thumb still bent? Are your fingers relaxed? Is your pinky round?</p>
           <p>Put the bow down. Which part felt easier this time? Which would you like to try again?</p>
-          <p>You can stop here and come back later. Today’s goal is to get familiar with the hold.</p>
+          <p>When your hand feels ready, try making your first sound with the bow.</p>
           <div className="study-line note-actions">
             <button className="text-link" onClick={() => move(2)}>Practice the hold again</button>
+            <button className="button" onClick={() => move(4)}>Try soft and loud</button>
+          </div>
+        </>
+      )}
+      {step === 4 && (
+        <>
+          <ViolinDynamics />
+          <h3>Your turn on the open D string</h3>
+          <ol className="violin-hold">
+            <li><strong>Find one clear sound.</strong> Keep your left fingers off the strings. Rest the middle of the bow hair on D, between the bridge and fingerboard. Draw a short stroke parallel to the bridge.</li>
+            <li><strong>Try a soft sound.</strong> Keep your thumb and pinky curved. Let the bow glide lightly. Can you make a sound just for yourself?</li>
+            <li><strong>Play a little louder.</strong> Use more bow in the same amount of time. Keep your hand relaxed. If the sound gets scratchy, ease up and try again.</li>
+          </ol>
+          <p>Play a sound for someone across the room, then one for a friend right beside you. Can they tell which is which with their eyes closed?</p>
+          <div className="study-line note-actions">
+            <button className="text-link" onClick={() => move(2)}>Review the bow hold</button>
             <button className="button" onClick={next}>Next, find D and A</button>
           </div>
         </>

@@ -1,3 +1,4 @@
+import { ViolinDynamics } from "./ViolinDynamics";
 import { FirstViolin } from "./FirstViolin";
 import { useEffect, useRef, useState } from "react";
 
@@ -87,6 +88,12 @@ function Practice({ instrument }: { instrument: Instrument }) {
         {step === 3 && <a className="text-link" href="#teach-technique">Try teaching it</a>}
       </div>
       <small>Progress stays in this tab.</small>
+      {violin && step === 3 && (
+        <details className="violin-extension">
+          <summary>Listen next · Dynamics and vibrato</summary>
+          <ViolinDynamics later />
+        </details>
+      )}
     </div>
   );
 }
@@ -110,7 +117,7 @@ export function InstrumentLesson() {
       <div>
         <div className="study-label">Music foundations / Lesson {instrument === "Violin" && followUp ? "02" : "01"}</div>
         <h2 id="lesson-heading" ref={title} tabIndex={-1}>{first ? "Meet your violin" : "Find D and A"}</h2>
-        <p>{first ? "Get comfortable holding the violin, explore the four open strings and try a relaxed bow hold at your own pace." : "Learn two notes by sight, then teach a friend how to find them."}</p>
+        <p>{first ? "Explore the open strings, get comfortable holding the violin and bow, then make soft and loud sounds." : "Learn two notes by sight, then teach a friend how to find them."}</p>
         <div className="study-picker" role="group" aria-label="Choose an instrument">
           {(["Violin", "Piano"] as const).map(name =>
             <button key={name} aria-pressed={instrument === name} onClick={() => setInstrument(name)}>{name}</button>)}

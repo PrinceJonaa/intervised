@@ -32,6 +32,14 @@ for (const width of [320, 390, 1440]) {
     await lesson.getByText("Try the bow hold").click();
     await lesson.getByText("Take a break and retry").click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await lesson.getByText("Try soft and loud").click();
+    await expect(lesson.getByText("Can you play softly and loudly?")).toBeFocused();
+    await expect(lesson.getByText(/Dynamics and vibrato/)).toHaveCount(0);
+    const examples = lesson.getByRole("group", {name: "Compare sounds"});
+    await examples.getByRole("button", {name: "Soft"}).press("Enter");
+    await expect(lesson.getByRole("status")).toHaveText(/^A quiet D/);
+    await examples.getByRole("button", {name: "Loud"}).click();
+    await expect(lesson.getByRole("status")).toHaveText(/^A stronger D/);
     await lesson.getByText("Next, find D and A").click();
     const start = lesson.getByText("Practice without labels");
     await start.click();
@@ -51,6 +59,12 @@ for (const width of [320, 390, 1440]) {
     await page.reload();
     await expect(lesson.getByText("1 of 2 found")).toBeVisible();
     await lesson.getByRole("button", {name: "string 3"}).click();
+    await lesson.getByText(/Dynamics and vibrato/).click();
+    for (const label of ["Crescendo", "Decrescendo", "Steady", "Vibrato"]) {
+      await examples.getByRole("button", {name: label, exact: true}).click();
+    }
+    await expect(lesson.getByRole("status")).toContainText("pitch moves slightly");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await lesson.getByText("Try teaching it").click();
     await expect(page.getByRole("heading", {name: "Teach one technique"})).toBeInViewport();
     await lesson.getByText("Start over").click();
