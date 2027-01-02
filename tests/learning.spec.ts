@@ -417,3 +417,134 @@ test("Mobile service lab, save setting and return from the map", async ({
     await mf.dispose();
   }
 });
+
+async function instructor(
+  f: Awaited<ReturnType<typeof fixture>>,
+  who = "author",
+) {
+  const key = randomBytes(32).toString("hex");
+  await f.db.batch([
+    f.db.prepare("INSERT INTO studio_members VALUES(?,1)").bind(who),
+    f.db
+      .prepare("INSERT INTO member_sessions VALUES(?,?,unixepoch()+600)")
+      .bind(sha(key), who),
+    f.db.prepare("INSERT INTO academy_instructors VALUES(?)").bind(who),
+  ]);
+  return "none; __Host-review=" + key;
+}
+test("Authoring enforces private drafts, audience changes, roster removal and withdrawal", async () => {
+  const f = await fixture();
+  try {
+    const key = await instructor(f),
+      other = await instructor(f, "other"),
+      student = await f.token("learner"),
+      peer = await f.token("peer");
+    const scope = sha("academy:author"),
+      code = (await f.post(student, { op: "classList" })).json.code;
+    const lesson = {
+      title: "Routing",
+      goal: "Explain the route",
+      blocks: [
+        { kind: "Text", heading: "Start", text: "First step", source: "" },
+      ],
+    };
+    const save = {
+      op: "classWrite",
+      id: "",
+      revision: 0,
+      state: "Draft",
+      lesson,
+      scope,
+      audience: "Public",
+      targets: [],
+    };
+    expect(
+      (await f.post(student, { ...save, scope: sha("academy:learner") }))
+        .status,
+    ).toBe(404);
+    const { id } = (await f.post(key, save)).json;
+    expect(id).toBeTruthy();
+    const read = { op: "classRead", id };
+    expect((await f.post("", read)).status).toBe(404);
+    expect(
+      (
+        await f.post(other, {
+          op: "classEdit",
+          id,
+          revision: 1,
+          scope: sha("academy:other"),
+        })
+      ).status,
+    ).toBe(404);
+    const publish = { ...save, id, revision: 1, state: "Published" };
+    expect(
+      (
+        await f.post(key, {
+          ...publish,
+          lesson: {
+            ...lesson,
+            blocks: [
+              {
+                ...lesson.blocks[0],
+                kind: "Image",
+                source: "//external.example/a.jpg",
+              },
+            ],
+          },
+        })
+      ).status,
+    ).toBe(400);
+    expect((await f.post(key, publish)).status).toBe(200);
+    expect((await f.post(key, publish)).status).toBe(409);
+    expect(
+      (
+        await f.post(key, {
+          ...save,
+          id,
+          revision: 2,
+          lesson: { ...lesson, title: "Secret" },
+        })
+      ).status,
+    ).toBe(200);
+    expect((await f.post("", read)).json.lesson).toEqual(lesson);
+    let revision = 3;
+    for (const audience of ["Profile", "Enrolled", "Assigned", "Instructor"]) {
+      expect(
+        (
+          await f.post(key, {
+            ...publish,
+            revision: revision++,
+            audience,
+            targets: [code],
+          })
+        ).status,
+      ).toBe(200);
+      expect((await f.post("", read)).status).toBe(404);
+      if (audience === "Enrolled") {
+        expect((await f.post(student, read)).status).toBe(404);
+        await f.post(key, { op: "classEnroll", code, scope });
+      }
+      expect((await f.post(peer, read)).status).toBe(
+        audience === "Profile" ? 200 : 404,
+      );
+      expect((await f.post(student, read)).status).toBe(
+        audience === "Instructor" ? 404 : 200,
+      );
+      expect((await f.post(other, read)).status).toBe(
+        ["Assigned", "Enrolled"].includes(audience) ? 404 : 200,
+      );
+      if (audience === "Enrolled") {
+        await f.post(key, { op: "classRemove", code, scope });
+        expect((await f.post(student, { op: "classList" })).json.list).toEqual(
+          [],
+        );
+      }
+    }
+    expect(
+      (await f.post(key, { ...publish, state: "Withdrawn", revision })).status,
+    ).toBe(200);
+    expect((await f.post(key, read)).status).toBe(404);
+  } finally {
+    await f.mf.dispose();
+  }
+});

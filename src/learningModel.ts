@@ -92,7 +92,7 @@ export function validLibrary(input: unknown): input is Library {
   if (!input || typeof input !== "object" || Array.isArray(input)) return false;
   return Object.entries(input).every(([id, v]) => {
     const n =
-      id === "releases"
+      id === "releases" || /^class-[0-9a-f-]{36}-[1-9][0-9]{0,8}$/.test(id)
         ? 30
         : lessons.find((l) => l.id === id)?.sections.length;
     return (

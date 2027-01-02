@@ -1,3 +1,4 @@
+import { teaching } from "./teaching.ts";
 import { notebook, shared } from "./notebook.ts";
 import type { Env } from "./worker.ts";
 import { supabaseIdentity } from "./e05.ts";
@@ -82,6 +83,17 @@ export async function learning(
           .bind(digest)
           .first()
       : null);
+  if (typeof input.op === "string" && input.op.startsWith("class")) {
+    const who = session ? String(session.principal) : "";
+    return teaching(
+      db,
+      input,
+      who,
+      !!member,
+      who ? await hash("academy:" + who) : "",
+      who ? (await hash("roster:" + who)).slice(0, 32) : "",
+    );
+  }
   if (!session)
     return input.op === "load" ? reply({ signedIn: false }) : denied();
   const principal = String(session.principal);
