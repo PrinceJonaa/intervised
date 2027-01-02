@@ -1,3 +1,4 @@
+import {CalendarMark} from "../StudioIcons";
 import { Examples } from "./Examples";
 import { DivisionStage } from "../DivisionStage";
 import { choices, priceLabel } from "../serviceMenu";
@@ -205,7 +206,7 @@ export default function Services({
     >
       <div className="directory-heading">
         <h1>{division ? division + " services" : "Find a service"}</h1>
-        <Link to="/availability">Availability</Link>
+        <Link to="/availability"><CalendarMark size={18} aria-hidden="true"/>Availability</Link>
       </div>
       <div className="filters">
         <nav aria-label="Filter by division" className="tabs">

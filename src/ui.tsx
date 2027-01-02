@@ -15,10 +15,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ArrowLeft,
-  AudioLines,
-  CodeXml,
-  Aperture,
-  Workflow,
   Play,
   X,
 } from "lucide-react";
@@ -26,12 +22,8 @@ import { type Service, path } from "./model";
 import { films, type Film } from "./films";
 import { serviceCovers } from "./serviceCovers";
 export { catalog } from "./catalog";
-export const icons = {
-  Audio: AudioLines,
-  Web: CodeXml,
-  Visuals: Aperture,
-  Systems: Workflow,
-};
+export {icons} from "./StudioIcons";
+import {icons,serviceIcons} from "./StudioIcons";
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Intervised home">
@@ -56,7 +48,7 @@ export function Button({
   return (
     <Link className={secondary ? "button secondary" : "button"} to={to}>
       {children}
-      {secondary ? <ArrowUpRight /> : <ArrowRight />}
+      {secondary ? <ArrowUpRight aria-hidden="true" /> : <ArrowRight />}
     </Link>
   );
 }
@@ -105,7 +97,7 @@ export function ServiceArtwork({ service }: { service: Service }) {
     <img className="wide" alt="" src={image} />
   ) : (
     <div className="wide service-detail-art" aria-hidden="true">
-      <Icon />
+      <Icon aria-hidden="true" />
     </div>
   );
 }
@@ -116,7 +108,7 @@ export function Card({
   service: Service;
   ready?: boolean;rate?:string;query?:string;
 }) {
-  const Icon = icons[s.division];
+  const Icon = serviceIcons[s.slug] ?? icons[s.division];
   const image = servicePhoto(s.division, s.slug);
   return (
     <Link
@@ -136,11 +128,11 @@ export function Card({
       )}
       <div className="row">
         <span className="tag">
-          <Icon />
+          <Icon aria-hidden="true" />
           {s.division}
         </span>
         <span className="circle">
-          <ArrowUpRight />
+          <ArrowUpRight aria-hidden="true" />
         </span>
       </div>
       <div>

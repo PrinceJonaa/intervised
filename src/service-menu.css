@@ -208,8 +208,7 @@
   .service-directory .search {
     width: 100%;
   }
-  :is(.service-directory, .single-service) .card .circle,
-  :is(.service-directory, .single-service) .tag svg {
+  :is(.service-directory, .single-service) .card .circle {
     display: none;
   }
   :is(.service-directory, .single-service) .card .tag {
@@ -353,5 +352,84 @@ body:has(.air) .service-dock {
   }
   .service-directory .filters [aria-label="Filter by division"] {
     gap: 2px;
+  }
+}
+
+/* Fine linework and a second, warm stroke on functional studio symbols. */
+svg.lucide[class*="lucide-studio-"] {
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.studio-detail {
+  stroke: #e9bf81;
+}
+.mobile-nav a {
+  color: #dfdcd5;
+}
+.mobile-nav a[aria-current="page"] .studio-detail {
+  stroke: #fff2d5;
+}
+header .menu svg {
+  width: 22px;
+  height: 22px;
+}
+.directory-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(.single-service, .service-directory) .cards a.card .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  color: #f8f3eb;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  background: none;
+  text-shadow: 0 1px 4px #000;
+}
+:is(.single-service, .service-directory) .cards a.card .tag svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  color: #fff9ed;
+  filter: drop-shadow(0 1px 2px #000);
+}
+:is(.single-service, .service-directory) .card::after {
+  background: linear-gradient(#000a, transparent 35%, #000c 80%, #000e);
+}
+:is(.single-service, .service-directory) .cards a.card .circle {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  width: 24px;
+  height: 24px;
+  color: #f8ead1;
+}
+:is(.single-service, .service-directory) .circle svg,
+.service-directory .search svg,
+.single-service .back svg,
+header .contact svg,
+.directory-list a svg {
+  stroke-width: 1.45;
+}
+@media (max-width: 760px) {
+  :is(.single-service, .service-directory) .cards a.card .tag svg {
+    width: 20px;
+    height: 20px;
+  }
+  .directory-heading a {
+    font-size: 14px;
+    gap: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .studio-detail {
+    stroke: currentColor;
   }
 }

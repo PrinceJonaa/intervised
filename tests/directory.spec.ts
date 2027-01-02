@@ -60,3 +60,31 @@ test("Directory accessibility and direct photography link", async ({
   await dialog.getByRole("link", { name: "Photography" }).click();
   await expect(page.locator("h1")).toHaveText("Photography");
 });
+
+test("Service marks remain distinct, visible and decorative at phone and desktop sizes", async ({
+  page,
+}) => {
+  await page.goto("/services");
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const marks = page.locator(".service-directory .card .tag svg");
+    await expect(marks).toHaveCount(22);
+    const result = await marks.evaluateAll((els) =>
+      els.map((el) => ({
+        name: el.getAttribute("class"),
+        decorative: el.getAttribute("aria-hidden") === "true",
+        size: el.getBoundingClientRect().width,
+        detail: !!el.querySelector(".studio-detail"),
+      })),
+    );
+    expect(new Set(result.map((icon) => icon.name)).size).toEqual(
+      result.length,
+    );
+    expect(
+      result.every((icon) => icon.decorative && icon.size >= 18 && icon.detail),
+    ).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
