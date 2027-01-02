@@ -1,0 +1,435 @@
+.page:is(.service-directory, .single-service) {
+  padding-top: clamp(16px, 2.5vw, 42px);
+}
+.directory-heading,
+.week-day,
+.slots,
+.buyer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.directory-heading,
+.week-day {
+  justify-content: space-between;
+}
+.directory-heading h1,
+.single-service h1 {
+  font-size: clamp(38px, 4.1vw, 74px);
+  margin: 8px 0 14px;
+}
+.directory-heading a,
+.price-now,
+.week-day .text-link,
+.service-evidence a.text-link {
+  color: #eac88e;
+}
+.service-directory .filters {
+  margin: 8px 0 22px;
+  gap: 12px;
+}
+:is(.service-directory, .single-service) .cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+:is(.service-directory, .single-service) .card {
+  aspect-ratio: 1;
+  min-height: 0;
+  gap: 0;
+  padding: clamp(12px, 1.35vw, 24px);
+  border-radius: 0;
+  background: #111;
+}
+:is(.service-directory, .single-service) .card::after {
+  background: linear-gradient(#0007, transparent 30%, #000c 80%, #000e);
+}
+:is(.service-directory, .single-service) .card h3 {
+  font:
+    400 clamp(21px, 2.1vw, 39px)/1.04 "Instrument Serif",
+    serif;
+  letter-spacing: 0;
+  color: #fff;
+}
+:is(.service-directory, .single-service) .card .card-location {
+  color: #f7d8a6;
+  font:
+    500 15px/1.3 Inter,
+    sans-serif;
+  margin-top: 8px;
+}
+.purchase-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  column-gap: clamp(28px, 5vw, 84px);
+  align-items: start;
+  margin-top: 18px;
+}
+.purchase-layout > .service-intro,
+.service-pay {
+  grid-column: 2;
+  min-width: 0;
+}
+.service-evidence {
+  grid-area: 1/1/4/2;
+  position: sticky;
+  top: 90px;
+  min-width: 0;
+}
+.service-evidence .wide,
+.service-evidence .proof-open img {
+  width: 100%;
+  max-height: 48vh;
+  object-fit: cover;
+}
+.service-evidence p,
+.service-pay p,
+.service-evidence small,
+.schedule small {
+  line-height: 1.45;
+  color: #cfc8bb;
+  font-size: 14px;
+  margin: 9px 0;
+}
+.price-now {
+  margin: 10px 0 0;
+  font-size: 20px;
+}
+.variant {
+  display: grid;
+  gap: 7px;
+  color: #cabda8;
+  font-size: 14px;
+}
+.variant select {
+  width: 100%;
+  min-width: 0;
+  background: #141311;
+  border: 1px solid #6f6451;
+  color: white;
+  font-size: 16px;
+  padding: 12px;
+}
+.shop.service-pay form.shop-grid {
+  display: block;
+  margin: 0;
+}
+.shop.service-pay aside {
+  border-color: #554936;
+  margin-top: 10px;
+  padding-top: 4px;
+}
+.service-pay label {
+  margin: 9px 0;
+  gap: 4px;
+  font-size: 14px;
+  max-width: none;
+}
+.service-pay :is(input:not([type="checkbox"]), select, textarea) {
+  padding: 10px;
+  width: 100%;
+  scroll-margin: 130px;
+}
+.buyer label {
+  flex: 1;
+  min-width: 0;
+}
+.single-service summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #e4c698;
+}
+.service-pay .shop-times {
+  margin-bottom: 10px;
+}
+.service-pay .pay-bar button {
+  width: 100%;
+  justify-content: center;
+}
+.service-pay .text-link {
+  display: inline-flex;
+}
+.week-day {
+  padding: 22px 0;
+  border-top: 1px solid #484338;
+  margin-top: 10px;
+}
+.week-day h2 {
+  font-size: 26px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.slots {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.slots > * {
+  padding: 12px;
+  font-size: 14px;
+}
+.slots a {
+  border: 1px solid #9f895e;
+  color: #f4d4a5;
+}
+.slots a:hover {
+  background: #ecd5ad;
+  color: black;
+}
+.slots span {
+  color: #aaa;
+  text-decoration: line-through;
+}
+.time-request {
+  padding: 24px;
+  max-height: 80vh;
+  overflow: auto;
+}
+@media (max-width: 980px) {
+  :is(.service-directory, .single-service) .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .week-day {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 760px) {
+  .service-directory .filters .tabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+    max-width: 100%;
+    gap: 4px;
+  }
+  .service-directory .tabs a {
+    font-size: 13px;
+    padding: 11px 9px;
+  }
+  .service-directory .search {
+    width: 100%;
+  }
+  :is(.service-directory, .single-service) .card .circle {
+    display: none;
+  }
+  :is(.service-directory, .single-service) .card .tag {
+    font-size: 10px;
+    padding: 0;
+  }
+  :is(.service-directory, .single-service) .card .card-location {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .purchase-layout {
+    display: block;
+    margin-top: 12px;
+  }
+  .service-evidence {
+    position: static;
+    margin: 12px 0;
+  }
+  .service-evidence .wide,
+  .service-evidence .proof-open img {
+    max-height: 22vh;
+  }
+  .service-evidence .proof-viewer > p.fine {
+    display: none;
+  }
+  .single-service {
+    padding-bottom: 165px;
+  }
+  .service-pay .shop-check {
+    scroll-margin-bottom: 170px;
+  }
+  .buyer {
+    gap: 10px;
+  }
+}
+@media (max-width: 380px) {
+  :is(.service-directory, .single-service) .card h3 {
+    font-size: 18px;
+  }
+  .directory-heading h1 {
+    font-size: 32px;
+  }
+  .service-directory .tabs a {
+    padding-inline: 6px;
+  }
+}
+body:has(.single-service, .service-directory, .week-day) {
+  background: #090909;
+}
+.single-service h1,
+.service-directory .directory-heading h1,
+.week-day h2,
+.payment-sheet h2 {
+  font-family: "Instrument Serif", serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.single-service .service-intro {
+  align-self: start;
+}
+.service-pay .pay-bar button,
+.service-dock .button {
+  background: #efcf96;
+  color: #14110b;
+  box-shadow: none;
+  border-radius: 4px;
+}
+.service-dock {
+  position: fixed;
+  inset: auto 0 calc(56px + max(7px, env(safe-area-inset-bottom)));
+  z-index: 40;
+  background: #090909;
+  padding: 8px 5vw;
+  border-top: 1px solid #584b34;
+}
+.service-dock .button {
+  min-height: 46px;
+  width: 100%;
+  justify-content: center;
+}
+body:has(.air) .service-dock {
+  bottom: calc(128px + env(safe-area-inset-bottom));
+}
+.payment-sheet {
+  width: min(100%, 560px);
+  padding: 18px 5vw calc(18px + env(safe-area-inset-bottom));
+  max-height: 90dvh;
+  margin: auto auto 0;
+  color: #fcf5eb;
+  background: #12110f;
+  border: 1px solid #635540;
+  overflow: auto;
+}
+.payment-sheet:not([open]) {
+  display: none;
+}
+.payment-sheet h2 {
+  font-size: 32px;
+  margin: 6px 0;
+}
+.service-pay textarea {
+  min-height: 65px;
+}
+.service-pay .pay-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 5px 0;
+  background: #090909;
+}
+@media (max-width: 760px) {
+  .service-directory .filters [aria-label="Filter by division"] {
+    display: flex;
+    gap: 4px;
+  }
+  .service-directory .filters [aria-label="Filter by division"] a {
+    flex: auto;
+    padding: 10px 3px;
+    min-width: 0;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .service-directory .filters:has(.search) {
+    margin: 6px 0 16px;
+  }
+  .service-directory .filters .search {
+    margin: 0;
+  }
+  .service-evidence .proof-viewer > p {
+    font-size: 13px;
+  }
+  .service-intro .price-now:has(+ *) {
+    margin: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .service-directory .filters [aria-label="Filter by division"] a {
+    padding-inline: 2px;
+    font-size: 11px;
+    flex: auto;
+  }
+  .service-directory .filters [aria-label="Filter by division"] {
+    gap: 2px;
+  }
+}
+
+/* Fine linework and a second, warm stroke on functional studio symbols. */
+svg.lucide[class*="lucide-studio-"] {
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.studio-detail {
+  stroke: #e9bf81;
+}
+.mobile-nav a {
+  color: #dfdcd5;
+}
+.mobile-nav a[aria-current="page"] .studio-detail {
+  stroke: #fff2d5;
+}
+header .menu svg {
+  width: 22px;
+  height: 22px;
+}
+.directory-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(.single-service, .service-directory) .cards a.card .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  color: #f8f3eb;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  background: none;
+  text-shadow: 0 1px 4px #000;
+}
+:is(.single-service, .service-directory) .cards a.card .tag svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  color: #fff9ed;
+  filter: drop-shadow(0 1px 2px #000);
+}
+:is(.single-service, .service-directory) .card::after {
+  background: linear-gradient(#000a, transparent 35%, #000c 80%, #000e);
+}
+:is(.single-service, .service-directory) .cards a.card .circle {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  width: 24px;
+  height: 24px;
+  color: #f8ead1;
+}
+:is(.single-service, .service-directory) .circle svg,
+.service-directory .search svg,
+.single-service .back svg,
+header .contact svg,
+.directory-list a svg {
+  stroke-width: 1.45;
+}
+@media (max-width: 760px) {
+  :is(.single-service, .service-directory) .cards a.card .tag svg {
+    width: 20px;
+    height: 20px;
+  }
+  .directory-heading a {
+    font-size: 14px;
+    gap: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .studio-detail {
+    stroke: currentColor;
+  }
+}

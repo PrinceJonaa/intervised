@@ -261,13 +261,13 @@ export function DivisionStage({ division }: { division: Division }) {
     <section className="division-stage" aria-label={division + " showcase"}>
       <div className="stage-copy">
         <small>Intervised / {pair(divisions.indexOf(division) + 1)}</small>
-        <h1>
+        <h2>
           {division}
           <DivisionArt division={division} />
-        </h1>
+        </h2>
         <p>{intro}</p>
         <div className="stage-links">
-          <Link to={division === "Audio" ? "/booking" : "/request/" + slug}>
+          <Link to={"/services/" + slug}>
             {action}
             <ArrowUpRight />
           </Link>

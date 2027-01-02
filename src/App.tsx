@@ -1,3 +1,4 @@
+import {HomeMark,WorkMark,CatalogMark,AccountMark,MenuMark,CalendarMark} from "./StudioIcons";
 import { RadioProvider } from "./Radio";
 import {
   lazy,
@@ -46,6 +47,7 @@ const Services = lazy(() => import("./pages/Services")),
   Field = lazy(() => import("./pages/Field")),
   Policy = lazy(() => import("./pages/Policy")),
   PackageBuilder = lazy(() => import("./pages/PackageBuilder")),
+  Store = lazy(() => import("./pages/Store")),
   Booking = lazy(() => import("./pages/Booking")),
   PublicDestinations = lazy(() => import("./pages/PublicDestinations"));
 const pages = {
@@ -191,17 +193,17 @@ function MobileNav() {
         }))
       : standalone
         ? [
-            { label: "Home", to: "/", Icon: House },
-            { label: "Explore", to: "/work", Icon: Briefcase },
+            { label: "Home", to: "/", Icon: HomeMark },
+            { label: "Explore", to: "/work", Icon: WorkMark },
             { label: "Projects", to: "/packages", Icon: ShoppingBag },
-            { label: "Account", to: "/account", Icon: UserRound },
+            { label: "Account", to: "/account", Icon: AccountMark },
           ]
         : [
-            { label: "Home", to: "/", Icon: House },
-            { label: "Work", to: "/work", Icon: Briefcase },
-            { label: "Catalog", to: "/catalog", Icon: ShoppingBag },
-            { label: "Systems", to: "/systems", Icon: Workflow },
-            { label: "Account", to: "/account", Icon: UserRound },
+            { label: "Home", to: "/", Icon: HomeMark },
+            { label: "Work", to: "/work", Icon: WorkMark },
+            { label: "Catalog", to: "/catalog", Icon: CatalogMark },
+            { label: "Systems", to: "/systems", Icon: icons.Systems },
+            { label: "Account", to: "/account", Icon: AccountMark },
           ];
   return (
     <nav className="mobile-nav" aria-label="Mobile primary">
@@ -215,7 +217,7 @@ function MobileNav() {
               (to === "/catalog" && pathname === "/beats");
         return (
           <Link key={to} to={to} aria-current={current ? "page" : undefined}>
-            <Icon size={19} aria-hidden="true" />
+            <Icon size={22} aria-hidden="true" />
             <span>{label}</span>
           </Link>
         );
@@ -275,7 +277,7 @@ function Header() {
                     const Icon = icons[d];
                     return (
                       <Link key={d} to={"/services/" + d.toLowerCase()}>
-                        <Icon />
+                        <Icon aria-hidden="true" />
                         {d}
                       </Link>
                     );
@@ -283,6 +285,7 @@ function Header() {
                   <Link to="/services">
                     All services <ArrowUpRight aria-hidden="true" />
                   </Link>
+                  <Link to="/availability"><CalendarMark aria-hidden="true"/>Availability</Link>
                   <Link to="/booking">
                     Book a session <ArrowUpRight aria-hidden="true" />
                   </Link>
@@ -308,16 +311,7 @@ function Header() {
               {menu === "menu" ? (
                 <X />
               ) : (
-                <svg
-                  width="26"
-                  height="22"
-                  viewBox="0 0 26 22"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                >
-                  <path d="M1 7h24M1 15h24" />
-                </svg>
+                <MenuMark aria-hidden="true" />
               )}
             </button>
           </div>
@@ -433,7 +427,10 @@ function InstalledHomeStrip() {
 export default function App() {
   useReflections();
   const standalone = useStandaloneMode();
-  const { pathname } = useLocation();
+  const { pathname,search } = useLocation();
+  const bookingQuery=new URLSearchParams(search);
+  const session=bookingQuery.get("session")||"recording-2h";
+  bookingQuery.delete("session");bookingQuery.set("item",session);
   const travel = useNavigationType();
   const studio = pathname === "/systems/rhythm-cut/workspace";
   return (
@@ -466,7 +463,8 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="services/:slug?" element={<Services />} />
               <Route path="packages" element={<PackageBuilder />} />
-              <Route path="booking" element={<Booking />} />
+              <Route path="booking" element={bookingQuery.has("request")?<Booking/>:!search?<Services recording/>:<Navigate replace to={"/services/recording-session?"+bookingQuery}/>} />
+              {["prices","availability","orders"].map(path=><Route key={path} path={path} element={path==="prices"&&!search?<Services/>:<Store />} />)}
               <Route
                 path="request/:slug"
                 element={<Request key={pathname} />}
@@ -495,6 +493,7 @@ export default function App() {
               ))}
               <Route path="work/:slug?" element={<Work />} />
               <Route path="about" element={<About />} />
+              <Route path="about-me" element={<Navigate replace to="/about#founders" />} />
               <Route path="journal/:slug?" element={<Journal />} />
               <Route path="academy" element={<Academy />} />
               <Route path="academy/workspace" element={<Learning />} />

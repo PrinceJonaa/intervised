@@ -682,10 +682,34 @@ audio {
   display: block;
   border-radius: 10px;
 }
-summary {
+/* Suppress both disclosure implementations, including iOS Safari's triangle.
+   A drawn chevron keeps the native details behavior without a font glyph. */
+details > summary {
+  display: block;
+  list-style: none;
   cursor: pointer;
   min-height: 40px;
   padding: 12px 0;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::marker {
+  content: "";
+}
+details > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline: 0.1em 0.85em;
+  vertical-align: 0.08em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+details[open] > summary::before {
+  transform: translateY(-0.12em) rotate(45deg);
 }
 dialog details {
   margin-top: 10px;

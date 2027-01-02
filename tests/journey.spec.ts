@@ -37,7 +37,7 @@ for (const width of [390, 1440])
       const action = width < 500 ? "tap" : "click";
       await page.getByRole("link", { name: "Find a service" })[action]();
       await page.getByRole("link", { name: /Website bug fix/ })[action]();
-      await page.getByRole("link", { name: "Request service" })[action]();
+      await page.getByRole("link", { name: "Request custom work" })[action]();
       await expect(page.getByLabel("Issue details")).toBeVisible();
       await expect(page).toHaveURL(/request\/website-bug-fix/);
       await page.goBack();
@@ -64,21 +64,20 @@ test("catalog search, empty state, direct detail pages and divisions", async ({
   page,
 }) => {
   await page.goto("/services");
-  await expect(page.locator(".card")).toHaveCount(17);
+  await expect(page.locator(".card")).toHaveCount(seed.length);
   await page.getByLabel("Search services").fill("zzzzzz");
   await page.getByText("Clear all filters").click();
   await page
     .getByRole("navigation", { name: "Filter by division" })
     .getByText("Visuals")
     .click();
-  await expect(page.locator(".card")).toHaveCount(5);
+  await expect(page.locator(".card")).toHaveCount(seed.filter(x=>x.division==="Visuals").length);
   for (const s of seed) {
     await page.goto("/services/" + s.slug);
     await expect(page.locator("h1")).toHaveText(s.name);
-    await expect(page.locator("main .button")).toHaveAttribute(
-      "href",
-      s.slug === "recording-session" ? "/booking?session=recording-2h" : "/request/" + s.slug,
-    );
+    await expect(page.locator(".price-now")).toContainText("$")
+    await expect(page.locator(".service-pay .button")).toHaveCount(1)
+    await expect(page.getByText("See prices and book")).toHaveCount(0)
   }
 });
 test("session, custom project and contact", async ({ page }) => {
@@ -363,8 +362,14 @@ test("Step Dad tracks stream on demand and download individually or as a pack", 
       page.locator("audio").evaluate((a) => (a as HTMLAudioElement).paused),
     )
     .toBe(true);
+  await page.getByRole("link",{name:"Free license and download"}).click();
+  await page.getByLabel("Legal and artist name").fill("Test Artist");
+  await page.locator(".shop input[type=email]").fill("artist@example.org");
+  await page.locator(".shop input[type=checkbox]").check();
+  await page.getByRole("button",{name:"Accept and download"}).click();
+  await expect(page.locator(".receipt")).toContainText("Produced by Intervised");
   for (const [name, ends] of [
-    ["Download Best Dream MP3", ".mp3"],
+    ["Best Dream MP3", ".mp3"],
     ["Download full pack", ".zip"],
   ]) {
     const ready = page.waitForEvent("download");

@@ -1,3 +1,4 @@
+import { settle } from "./orders.ts";
 import { displayCopy, hasPictogram } from "../src/editorialText.ts";
 import type { Env } from "./worker.ts";
 import { transition, squareMode } from "./commercial.ts";
@@ -263,6 +264,7 @@ export async function webhook(req: Request, env: Env) {
   if (!payment || (!refund && obj.payment.status !== "COMPLETED"))
     return reply(200);
   const order = refund ? obj.refund.order_id : obj.payment.order_id;
+  if (await db.prepare("SELECT name FROM sqlite_master WHERE name='studio_orders'").first() && await settle(env,order,payment)) return reply(200);
   const row = await db
     .prepare(
       `SELECT c.snapshot,c.actor FROM commercial_current c,json_each(c.snapshot,'$.bills') b WHERE json_extract(b.value,'$.payment')=? OR json_extract(b.value,'$.order')=?`,

@@ -18,7 +18,7 @@ const recording = directory.find(item => item.slug === "recording-session")!;
 
 export default function Booking() {
   const [params] = useSearchParams();
-  const {catalog, services, state} = useSessions();
+  const {catalog, services, state,store:settings} = useSessions();
   const requested = sessionIds.find(id => id === params.get("session"));
   const initialStart = requested && params.get("start") || "";
   const incoming = useRef(Date.parse(initialStart) > Date.now() ? initialStart : "");
@@ -124,7 +124,7 @@ export default function Booking() {
       const start = new Date(today + "T12:00:00Z");
       for (let i = 0; i < (manualDate ? 1 : 7); i++) {
         const day = manualDate || start.toISOString().slice(0, 10);
-        const results = await openings(day, item, signal);
+        const results = await openings(day, item, signal, !!settings?.scheduled);
         if (signal.aborted) return;
         if (manualDate || results.some(s => s.available)) {
           setFoundDate(day);
@@ -143,7 +143,7 @@ export default function Booking() {
     }
     void search(service).catch(() => { if (!signal.aborted) setAvailability("error"); });
     return () => controller.abort();
-  }, [hasOpenedCalendar, manualDate, service, state, refresh]);
+  }, [hasOpenedCalendar, manualDate, service, state, refresh, settings?.scheduled]);
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -182,7 +182,7 @@ export default function Booking() {
           throw Error("The hold or price changed. Release the hold and review current rates.");
         }
       } else {
-        const available = await openings(date, service).catch(() => {
+        const available = await openings(date, service, undefined, !!settings?.scheduled).catch(() => {
           throw Error("Availability could not be rechecked. Your details are saved here.");
         });
         if (!available.some(s => s.available && s.startUtc === slot.startUtc)) {
@@ -355,7 +355,7 @@ export default function Booking() {
               {held ? <div role="status">
                 Held until {formatNy(new Date(held.hold_expires * 1000).toISOString())}. Sending a request does not extend the hold.
                 <button type="button" className="ced-booking-back" disabled={busy} onClick={toggleHold}>Release hold and change time</button>
-              </div> : enabled && !hold && service?.kind !== "bundle" && leadTime >= 48*3600000 && leadTime <= 30*86400000 &&
+              </div> : enabled && !hold && service?.kind !== "bundle" && leadTime >= (settings?.notice??2)*3600000 && leadTime <= 30*86400000 &&
                 <button type="button" className="ced-booking-back" disabled={busy} onClick={toggleHold}>Hold this time for 15 minutes</button>}
               <div className="ced-booking-fields">
                 <label>Your name
@@ -376,6 +376,7 @@ export default function Booking() {
                 <label><input type="radio" name="payment" checked={schedule === "full_100"} onChange={() => setSchedule("full_100")} />
                   Full payment estimate <strong>{money(quote.totalCents)}</strong></label>
               </fieldset>
+              {settings?.scheduled && slot && !hold && leadTime >= (settings?.notice??2)*3600000 && leadTime <= 30*86400000 && <Link state={{name,email,notes}} className="button" to={"/services/recording-session?item="+serviceSlug+"&start="+encodeURIComponent(slot.startUtc)+"&schedule="+schedule}>Continue to Square checkout</Link>}
               <p className="ced-booking-disclosure">No charge is taken on this page. Exact terms and payment instructions follow studio confirmation. Review cancellation, rescheduling and deposit refund terms with the studio before paying.</p>
               {error && <p className="ced-booking-alert" role="alert">{error}</p>}
               <button type="submit" className="button ced-booking-submit" disabled={busy || !slot || !name.trim()}>

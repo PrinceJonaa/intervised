@@ -69,7 +69,7 @@ const founders = [
     id: "prince-jona",
     name: "Prince Jona",
     role: "Jonathan Bonner · Founder",
-    image: "band-jacket",
+    image: "prince-jona",
     bio: "Jona founded Intervised in New York City. As an artist, producer and developer, he works on both sides of a release, from recording vocals to building the site where listeners discover the record.",
     detail:
       "His work starts with a question he also faces as a recording artist. Once someone hears a song, how do they find the rest of the music or book a show?",
@@ -227,7 +227,7 @@ export function People() {
       </div>
       <h2 className="rule">Collaborators</h2>
       <div className="people-pair">
-        {groups.map((g) => (
+        {groups.filter(g => g.id !== "isms").map((g) => (
           <Link className="studio-group" key={g.id} to={profile(g.id)}>
             {g.id === "isms" ? (
               <span aria-hidden="true">ISMS</span>

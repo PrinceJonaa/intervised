@@ -52,7 +52,7 @@ export default function PackageBuilder() {
         if (!active || !Array.isArray(data?.items) || !data.items.length) return;
         const merged = new Map<string, CatalogItem>();
         for (const item of INITIAL_E11_CATALOG) merged.set(item.slug, item);
-        for (const item of data.items as CatalogItem[]) merged.set(item.slug, item);
+        for (const item of data.items as CatalogItem[]) if(merged.has(item.slug)) merged.set(item.slug, item);
         setCatalog(Array.from(merged.values()));
       })
       .catch(() => {
@@ -95,7 +95,7 @@ export default function PackageBuilder() {
     setSlots([]);
     setChosenSlot(null);
     setSlotsState("loading");
-    void fetch(`/api/availability?resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`, { cache: "no-store", signal: controller.signal })
+    void fetch(`/api/availability?store=1&resource=studio-a&date=${encodeURIComponent(date)}&duration=${durationMin}`, { cache: "no-store", signal: controller.signal })
       .then(res => { if (!res.ok) throw Error(); return res.json(); })
       .then(data => {
         if (controller.signal.aborted) return;
@@ -183,6 +183,7 @@ export default function PackageBuilder() {
   const studioSlug = useBundle && quote.bundleApplied && quote.lines.every(line => line.overriddenBy || line.slug === quote.bundleApplied)
     ? quote.bundleApplied : instantSlug;
   const params = new URLSearchParams({session: studioSlug || "", schedule});
+  if(holdEnabled) params.set("request","1");
   if (chosenSlot) params.set("start", chosenSlot.startUtc);
   const edit = new URLSearchParams({
     items: selected.join(","), bundle: useBundle ? "1" : "0",
@@ -244,7 +245,7 @@ export default function PackageBuilder() {
                   <strong>Complete song package (with beat)</strong>
                   <small>Two hours of recording, a beat, mixing and mastering. Included services are counted once.</small>
                 </span>
-                <span className="ced-booking-price">{money(10000)}</span>
+                <span className="ced-booking-price">{money(catalog.find(item=>item.slug==="complete-song-package")?.priceCents??10000)}</span>
               </label>
             </div>
             <h3>Services &amp; add-ons</h3>

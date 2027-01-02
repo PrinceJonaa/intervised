@@ -1,3 +1,6 @@
+import {choices,priceLabel} from "./serviceMenu"
+import {useSessions} from "./studioSessions"
+import {offers} from "./offers"
 import { useNear } from "./useNear";
 import {
   useLayoutEffect,
@@ -12,10 +15,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ArrowLeft,
-  AudioLines,
-  CodeXml,
-  Aperture,
-  Workflow,
   Play,
   X,
 } from "lucide-react";
@@ -23,12 +22,8 @@ import { type Service, path } from "./model";
 import { films, type Film } from "./films";
 import { serviceCovers } from "./serviceCovers";
 export { catalog } from "./catalog";
-export const icons = {
-  Audio: AudioLines,
-  Web: CodeXml,
-  Visuals: Aperture,
-  Systems: Workflow,
-};
+export {icons} from "./StudioIcons";
+import {icons,serviceIcons} from "./StudioIcons";
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Intervised home">
@@ -53,7 +48,7 @@ export function Button({
   return (
     <Link className={secondary ? "button secondary" : "button"} to={to}>
       {children}
-      {secondary ? <ArrowUpRight /> : <ArrowRight />}
+      {secondary ? <ArrowUpRight aria-hidden="true" /> : <ArrowRight />}
     </Link>
   );
 }
@@ -80,6 +75,7 @@ export function Kicker({ children }: { children: ReactNode }) {
   );
 }
 const servicePhotos: Record<string, string> = {
+  "complete-song":"session-playback","artwork":"curated-s-event-poster","music-video":"live-stage","lessons":"violin-detail","artist-website":"artist-detail","local-ai-setup":"session-edit","technical-research":"production-detail","computer-troubleshooting":"session-detail","api-integration":"session-playback","website-maintenance":"production-detail","dns-email-configuration":"session-edit","ai-agent-mcp-integration":"lighting-set",
   "portrait-photography": "curated-s-genesis-flowers",
   "on-location-filming": "curated-s-rose-live-vocal",
   "short-form-video-editing": "curated-s-mel-low-angle",
@@ -101,24 +97,24 @@ export function ServiceArtwork({ service }: { service: Service }) {
     <img className="wide" alt="" src={image} />
   ) : (
     <div className="wide service-detail-art" aria-hidden="true">
-      <Icon />
+      <Icon aria-hidden="true" />
     </div>
   );
 }
 export function Card({
   service: s,
-  ready = true,
+  ready = true, rate,query,
 }: {
   service: Service;
-  ready?: boolean;
+  ready?: boolean;rate?:string;query?:string;
 }) {
-  const Icon = icons[s.division];
+  const Icon = serviceIcons[s.slug] ?? icons[s.division];
   const image = servicePhoto(s.division, s.slug);
   return (
     <Link
       data-division={s.division}
       className={image ? "card" : "card without-image"}
-      to={path(s)}
+      to={path(s)+(query?"?q="+encodeURIComponent(query):"")}
     >
       {image ? (
         <img
@@ -132,18 +128,17 @@ export function Card({
       )}
       <div className="row">
         <span className="tag">
-          <Icon />
+          <Icon aria-hidden="true" />
           {s.division}
         </span>
         <span className="circle">
-          <ArrowUpRight />
+          <ArrowUpRight aria-hidden="true" />
         </span>
       </div>
       <div>
         <h3>{s.name}</h3>
         <div className="card-location">
-          {s.location}
-          {s.model === "session" && <small>{s.timing}</small>}
+          {rate || s.location}
         </div>
       </div>
     </Link>
@@ -151,16 +146,17 @@ export function Card({
 }
 export function Cards({
   items,
-  defer = false,
+  defer = false,search,
 }: {
   items: Service[];
-  defer?: boolean;
+  defer?: boolean;search?:string;
 }) {
   const { root, ready } = useNear(defer);
+  const {catalog,store}=useSessions();
   return (
     <div ref={root} className="cards">
       {items.map((s) => (
-        <Card key={s.slug} service={s} ready={ready} />
+        <Card key={s.slug} service={s} ready={ready} query={search} rate={priceLabel(choices(s.slug,store?catalog:offers))} />
       ))}
     </div>
   );
