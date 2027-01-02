@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { key, send, Modal } from "../ui";
+import { key, send, Modal, useInteractive } from "../ui";
 import { nyDate, openings, money } from "../studioSessions";
 import { serviceLink } from "../serviceMenu";
 import type { CatalogItem, SlotWindow } from "../e11";
@@ -292,6 +292,7 @@ export function Availability({
   hours?: Hours;
 }) {
   const [period, view] = useState(1);
+  const ready=useInteractive();
   const item = items.find((i) => i.slug === "recording-1h");
   const monday = 1 - (weekday(plus(0)) || 7);
   const dates =
@@ -315,7 +316,7 @@ export function Availability({
           </button>
         ))}
       </div>
-      {item ? (
+      {item && ready ? (
         dates.map((date) => (
           <Day key={date} date={date} item={item} hours={hours} />
         ))

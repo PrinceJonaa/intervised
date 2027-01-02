@@ -471,8 +471,8 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="services/:slug?" element={<Services />} />
               <Route path="packages" element={<PackageBuilder />} />
-              <Route path="booking" element={bookingQuery.has("request")?<Booking/>:<Navigate replace to={"/services/recording-session?"+bookingQuery}/>} />
-              {["prices","availability","orders"].map(path=><Route key={path} path={path} element={<Store />} />)}
+              <Route path="booking" element={bookingQuery.has("request")?<Booking/>:!search?<Services recording/>:<Navigate replace to={"/services/recording-session?"+bookingQuery}/>} />
+              {["prices","availability","orders"].map(path=><Route key={path} path={path} element={path==="prices"&&!search?<Services/>:<Store />} />)}
               <Route
                 path="request/:slug"
                 element={<Request key={pathname} />}

@@ -20,11 +20,11 @@ import {
 } from "../ui";
 import { useSessions } from "../studioSessions";
 
-export default function Services() {
+export default function Services({recording=false}:{recording?:boolean}) {
   const { catalog: rates, store } = useSessions();
   const items = store ? rates : offers;
   const interactive = useInteractive();
-  const { slug } = useParams(),
+  const { slug = recording ? "recording-session" : undefined } = useParams(),
     [params, setParams] = useSearchParams();
   const search = params.get("q") || "",
     division = divisions.find((d) => d.toLowerCase() === slug),
@@ -50,7 +50,7 @@ export default function Services() {
     const match = term
       ? options.find((o) => o.name.toLowerCase().includes(term))
       : undefined;
-    const selected = params.get("item") || match?.slug;
+    const selected = params.get("item") || match?.slug || (recording?"recording-2h":undefined);
     const item = selected
       ? options.find((o) => o.slug === selected)
       : options[0];

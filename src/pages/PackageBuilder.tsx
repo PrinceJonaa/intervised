@@ -245,7 +245,7 @@ export default function PackageBuilder() {
                   <strong>Complete song package (with beat)</strong>
                   <small>Two hours of recording, a beat, mixing and mastering. Included services are counted once.</small>
                 </span>
-                <span className="ced-booking-price">{money(10000)}</span>
+                <span className="ced-booking-price">{money(catalog.find(item=>item.slug==="complete-song-package")?.priceCents??10000)}</span>
               </label>
             </div>
             <h3>Services &amp; add-ons</h3>

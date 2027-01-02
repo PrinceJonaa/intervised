@@ -18,7 +18,7 @@ await db.batch(
     .filter((s) => s.trim())
     .map((s) => db.prepare(s)),
 );
-await db.prepare("INSERT INTO store_hours VALUES(1,'0123456',2,10,22,1,'fixture',unixepoch())").run();
+await db.prepare("INSERT INTO store_hours VALUES(1,'12345',2,10,20,1,'fixture',unixepoch())").run();
 const origin = "https://www.intervised.com";
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 const redirects = config.redirects.filter((r) => !r.has);
