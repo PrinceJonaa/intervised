@@ -1,0 +1,310 @@
+import { test, expect, type Page } from "@playwright/test";
+import { Miniflare } from "miniflare";
+import { readFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { AxeBuilder } from "@axe-core/playwright";
+import { series } from "../src/learningModel";
+import { episodes } from "../cloudflare/episodes";
+const origin = "https://www.intervised.com";
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+async function fixture() {
+  const mf = new Miniflare({
+    modules: true,
+    compatibilityDate: "2026-06-01",
+    script: readFileSync(".local/worker.mjs", "utf8"),
+    d1Databases: ["DB"],
+    bindings: { AUTH_REF: "x".repeat(20), AUTH_PUBLISHABLE: "fixture" },
+    outboundService: async (req: { url: string }) =>
+      req.url === "https://" + "x".repeat(20) + ".supabase.co/auth/v1/user"
+        ? Response.json({ id: "test-learner" })
+        : new Response(null, { status: 403 }),
+  });
+  const db = await mf.getD1Database("DB");
+  for (const file of ["inquiries", "e13"])
+    await db.batch(
+      readFileSync("cloudflare/" + file + ".sql", "utf8")
+        .split(";")
+        .filter((s) => s.trim())
+        .map((q) => db.prepare(q)),
+    );
+  async function token(user: string) {
+    const raw = randomBytes(32).toString("hex");
+    await db
+      .prepare("INSERT INTO learner_sessions VALUES (?,?,unixepoch()+600)")
+      .bind(sha(raw), user)
+      .run();
+    return raw;
+  }
+  async function post(key: string, body: object, authorization = "") {
+    const res = await mf.dispatchFetch(origin + "/api/session", {
+      method: "POST",
+      headers: {
+        origin,
+        "Content-Type": "application/json",
+        authorization,
+        cookie: "__Host-learner=" + key,
+      },
+      body: JSON.stringify({ action: "learn", ...body }),
+    });
+    return {
+      session: res.headers
+        .get("set-cookie")
+        ?.match(/__Host-learner=([a-f0-9]{64})/)?.[1],
+      status: res.status,
+      json: (await res.json()) as Record<string, unknown>,
+    };
+  }
+  async function connect(page: Page, key: string) {
+    await page.route("**/api/session", async (route) => {
+      const response = await post(
+        key,
+        route.request().postDataJSON(),
+        route.request().headers().authorization,
+      );
+      if (response.session) key = response.session;
+      await route.fulfill({ status: response.status, json: response.json });
+    });
+  }
+  return { mf, post, connect, token, db };
+}
+test("Private content, profile separation, stale writes, expiry and logout", async () => {
+  const { mf, post, token, db } = await fixture();
+  try {
+    const first = await token("first"),
+      second = await token("second");
+    expect((await post("", { op: "episode", id: "square" })).status).toBe(403);
+    expect((await post(first, { action: "status" })).json.signedIn).toBe(false);
+    const { scope } = (await post(first, { op: "load" })).json;
+    const write = {
+      scope,
+      op: "save",
+      revision: 0,
+      library: { api: { at: 1, read: 1, seen: 3, tried: 0, updated: 42 } },
+    };
+    expect((await post(first, write)).status).toBe(200);
+    expect((await post(first, write)).status).toBe(409);
+    expect(
+      (
+        await post(first, {
+          ...write,
+          revision: 1,
+          library: { api: { seen: 1000 } },
+        })
+      ).status,
+    ).toBe(400);
+    expect((await post(second, write)).status).toBe(400);
+    expect((await post(second, { op: "load" })).json.library).toEqual({});
+    expect((await post(first, { op: "logout" })).status).toBe(200);
+    expect((await post(first, { op: "episode", id: "memory" })).status).toBe(
+      403,
+    );
+    await db.prepare("UPDATE learner_sessions SET expires=1").run();
+    expect((await post(second, { op: "episode", id: "booking" })).status).toBe(
+      403,
+    );
+  } finally {
+    await mf.dispose();
+  }
+});
+test("Guest history, precise resume and separate practice", async ({
+  page,
+}) => {
+  await page.goto("/academy?lesson=api");
+  await page.getByRole("button", { name: "Mark read", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Ask for the latest release" })
+    .click();
+  await page.getByText("Get latest release").click();
+  await page.goto("/academy?view=learning");
+  const row = page
+    .locator("article")
+    .filter({ hasText: "How apps communicate" });
+  await expect(row).toContainText("1 of 6 read · 5 unread · 1 practiced");
+  await page.reload();
+  await page.locator(".learn-resume").click();
+  await expect(page.locator(".lesson h2")).toHaveText(
+    "Ask for the latest release",
+  );
+  await page.goto("/academy?episode=square");
+  await expect(page.getByText("Create free profile")).toBeVisible();
+  await expect(page.locator(".machine")).toHaveCount(0);
+});
+test("Sync browser profiles, merge independent marks and replay offline edits", async ({
+  browser,
+}) => {
+  const { mf, connect, token } = await fixture();
+  const a = await browser.newPage(),
+    b = await browser.newPage();
+  try {
+    await connect(a, await token("same"));
+    await connect(b, await token("same"));
+    for (const p of [a, b]) {
+      await p.goto("/academy?lesson=api");
+      await p.waitForFunction(() =>
+        performance
+          .getEntriesByType("resource")
+          .some((r) => r.name.endsWith("/api/session")),
+      );
+    }
+    await a.getByRole("button", { name: "Mark read", exact: true }).click();
+    await expect
+      .poll(() =>
+        a.evaluate(() =>
+          Object.keys(localStorage).some((k) => k.includes("unsent")),
+        ),
+      )
+      .toBe(false);
+    await b.getByRole("button", { name: "Connect the two" }).click();
+    await b.getByRole("button", { name: "Mark read", exact: true }).click();
+    await expect(b.locator(".reading-tools")).toContainText("2 of 6");
+    await b.route("**/api/session", (r) => r.abort(), { times: 1 });
+    await b.getByRole("button", { name: "Mark unread" }).click();
+    await expect
+      .poll(() =>
+        b.evaluate(() =>
+          Object.keys(localStorage).some((k) => k.includes("unsent")),
+        ),
+      )
+      .toBe(true);
+    await b.reload();
+    await expect(b.locator(".reading-tools")).toContainText("1 of 6");
+    await a.goto("/academy?view=learning");
+    await expect(
+      a.locator("article").filter({ hasText: "How apps communicate" }),
+    ).toContainText("1 of 6 read");
+  } finally {
+    await Promise.all(
+      [a, b].map((page) => page.unrouteAll({ behavior: "wait" })),
+    );
+    await a.close();
+    await b.close();
+    await mf.dispose();
+  }
+});
+test("Opt-in import and all three episodes work in a narrow profile", async ({
+  page,
+}) => {
+  const { mf, connect, token } = await fixture();
+  try {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto("/academy");
+    await page.getByRole("checkbox").first().check();
+    await connect(page, await token("student"));
+    await page.goto("/academy?view=learning");
+    await page.getByRole("button", { name: "Import guest progress" }).click();
+    await expect(page.locator(".learn-stats")).toContainText("1Practiced");
+    for (const e of series) {
+      await page.goto("/academy?episode=" + e.id);
+      await page
+        .locator(".learn-actions")
+        .getByText("Builder", { exact: true })
+        .click();
+      if (process.env.CAPTURE_LEARNING)
+        await page.screenshot({
+          path: "/tmp/" + e.id + ".jpg",
+          fullPage: true,
+        });
+      const rail = page.locator(".lesson-rail button");
+      await expect(rail).toHaveCount(e.sections.length);
+      for (let i = 0; i < e.sections.length; i++) {
+        await rail.nth(i).click();
+        await page.locator(".machine button").last().click();
+        await expect(page.locator(".flow-chart")).toContainText(
+          episodes[e.id][i][6],
+        );
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(320);
+      }
+    }
+    const report = await new AxeBuilder({ page })
+      .include(".learn-page")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(
+      report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+    await page.goto("/academy?view=learning");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText("Create free profile")).toBeVisible();
+  } finally {
+    await mf.dispose();
+  }
+});
+test("Free registration and MFA exchange open episodes without studio membership", async ({
+  page,
+}) => {
+  const { mf, connect, db } = await fixture();
+  const claims = {
+    iss: "https://" + "x".repeat(20) + ".supabase.co/auth/v1",
+    sub: "test-learner",
+    aud: "authenticated",
+    role: "authenticated",
+    session_id: "test-session",
+    aal: "aal2",
+    exp: Math.floor(Date.now() / 1000) + 900,
+  };
+  const assertion =
+    "fixture." +
+    Buffer.from(JSON.stringify(claims)).toString("base64url") +
+    ".fixture";
+  try {
+    await connect(page, "");
+    await page.route("https://*.supabase.co/**", async (route) => {
+      const url = new URL(route.request().url());
+      const json = url.pathname.endsWith("/signup")
+        ? {}
+        : url.pathname.endsWith("/token")
+          ? {
+              access_token: "first",
+              user: {
+                factors: [
+                  {
+                    status: "verified",
+                    factor_type: "totp",
+                    id: "test-factor",
+                  },
+                ],
+              },
+            }
+          : url.pathname.endsWith("/challenge")
+            ? { id: "challenge" }
+            : { access_token: assertion };
+      await route.fulfill({
+        json,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-headers": "apikey,authorization,content-type",
+        },
+      });
+    });
+    await page.goto("/academy?episode=square");
+    await page.getByText("Create free profile").click();
+    await page.getByLabel("Email", { exact: true }).fill("student@example.org");
+    await page.getByLabel("Password", { exact: true }).fill("only-a-test");
+    await page.getByRole("button", { name: "Create profile" }).click();
+    await page.getByLabel("Email", { exact: true }).fill("student@example.org");
+    await page.getByLabel("Password", { exact: true }).fill("only-a-test");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByLabel("Authenticator code").fill("123456");
+    await page.getByText("Verify authenticator", { exact: true }).click();
+    await expect(page.locator(".machine")).toContainText("$39 due");
+    await page.getByRole("button", { name: "Mark read", exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          await db
+            .prepare(
+              "SELECT json_extract(library,'$.square.read') FROM learning_progress WHERE principal='test-learner'",
+            )
+            .first(),
+      )
+      .toEqual({ "json_extract(library,'$.square.read')": 1 });
+    expect(
+      await db.prepare("SELECT count(*) FROM studio_members").first("count(*)"),
+    ).toBe(0);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+    await mf.dispose();
+  }
+});
