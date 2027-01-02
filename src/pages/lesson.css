@@ -200,3 +200,9 @@
 .service-evidence:has(.lesson) {
   position: static;
 }
+.lesson h2 {
+  scroll-margin-top: 96px;
+}
+.lesson :is(button, input, textarea, select, a) {
+  scroll-margin-bottom: 164px;
+}

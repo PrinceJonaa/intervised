@@ -53,6 +53,8 @@ export const titles: Record<string, string> = {
   "ai-video-enhancement": "Improve video quality",
 };
 export const packages: Record<string, string> = {
+  commerce: "Build an artist store",
+  checkout: "Fix my checkout",
   api: "Connect your apps",
   database: "Organize your information",
   auth: "Add accounts and sign-in",
@@ -68,6 +70,8 @@ export const packages: Record<string, string> = {
   agents: "Test a team of AI assistants",
 };
 export const examples: Record<string, string> = {
+  commerce: "Sell up to ten products from your artist website.",
+  checkout: "Repair and test an existing payment connection.",
   api: "Let your website ask a music platform for your latest release and display the answer.",
   database:
     "Keep information like customer records or products in one searchable place.",

@@ -13,7 +13,7 @@ export function VisualLesson({
 }) {
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ clientX: number; clientY: number } | null>(null);
   const last = step === scenes.length - 1;
   function go(i: number) {
     if (i < 0 || i >= scenes.length) return;
@@ -49,12 +49,16 @@ export function VisualLesson({
             "input,textarea,select,button,a",
           )
             ? null
-            : e.touches[0].clientX;
+            : e.touches.length === 1
+              ? e.touches[0]
+              : null;
         }}
         onTouchEnd={(e) => {
           if (touch.current === null) return;
-          const delta = e.changedTouches[0].clientX - touch.current;
-          if (Math.abs(delta) > 75) go(step + (delta < 0 ? 1 : -1));
+          const delta = e.changedTouches[0].clientX - touch.current.clientX;
+          const vertical = e.changedTouches[0].clientY - touch.current.clientY;
+          if (Math.abs(delta) > Math.max(75, Math.abs(vertical)))
+            go(step + (delta < 0 ? 1 : -1));
           touch.current = null;
         }}
       >
@@ -73,7 +77,7 @@ export function VisualLesson({
             </>
           ) : (
             <>
-              Next
+              {step === 0 ? "See how it works" : "Next"}
               <ArrowRight aria-hidden="true" />
             </>
           )}

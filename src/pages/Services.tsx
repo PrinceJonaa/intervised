@@ -148,6 +148,7 @@ export default function Services({
               <>
                 <Suspense fallback={<p>Loading demo…</p>}>
                   <ApiLesson
+                    savedNotes={notes}
                     onApply={(brief) => {
                       if (notes.includes(brief)) {
                         setNotice("Already in your checkout brief.");
@@ -227,11 +228,19 @@ export default function Services({
             />
             <div className="delivery">
               <strong>What you get</strong>
-              <p>{item?.deliveryScope || s.deliverable}</p>
+              <p>
+                {item?.slug === "api"
+                  ? "One documented request in an existing project, tested with sample data. Includes error handling and setup notes."
+                  : item?.deliveryScope || s.deliverable}
+              </p>
             </div>
             <details>
               <summary>What we’ll need</summary>
-              <p>{s.needs}</p>
+              <p>
+                {item?.slug === "api"
+                  ? "The two apps, a link to the provider’s instructions and a sample of the information you want to exchange. Leave out passwords and private keys."
+                  : s.needs}
+              </p>
             </details>
             <details>
               <summary>What’s outside this package</summary>
@@ -356,7 +365,11 @@ export default function Services({
       </div>
       {filtered.length ? (
         <Cards
-          focusItem={goal === "Sell online" ? "payments" : undefined}
+          focusItems={
+            goal === "Sell online"
+              ? ["payments", "commerce", "checkout"]
+              : undefined
+          }
           items={filtered}
           search={search}
         />

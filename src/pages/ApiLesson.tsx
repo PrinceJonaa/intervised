@@ -102,7 +102,8 @@ function Wire({ active }: { active: boolean }) {
     </svg>
   );
 }
-function Brief({ onApply }: { onApply?: (brief: string) => void }) {
+type LessonProps = { onApply?: (brief: string) => void; savedNotes?: string };
+function Brief({ onApply, savedNotes }: LessonProps) {
   const [from, setFrom] = useState("My website"),
     [to, setTo] = useState("Music platform"),
     [action, setAction] = useState("");
@@ -111,7 +112,7 @@ function Brief({ onApply }: { onApply?: (brief: string) => void }) {
     from.trim() && to.trim() && action.trim()
       ? from.trim() + " / " + to.trim() + " — " + action.trim()
       : "";
-  const saved = typeof previous === "string" ? previous : "";
+  const saved = savedNotes ?? (typeof previous === "string" ? previous : "");
   const notes = saved.includes(brief)
     ? saved
     : [saved, brief].filter(Boolean).join("\n");
@@ -183,11 +184,7 @@ function Brief({ onApply }: { onApply?: (brief: string) => void }) {
     </div>
   );
 }
-export default function ApiLesson({
-  onApply,
-}: {
-  onApply?: (brief: string) => void;
-}) {
+export default function ApiLesson({ onApply, savedNotes }: LessonProps) {
   const [asked, ask] = useState(false),
     [connected, connect] = useState(false),
     [release, publish] = useState(1),
@@ -196,7 +193,7 @@ export default function ApiLesson({
   const [, Left, Right, question, answer] = uses[example];
   return (
     <VisualLesson title="API basics · Simulation" scenes={scenes}>
-      {(step, go) => {
+      {(step) => {
         const linked = step === 1 || step === 2 || (step === 3 && connected);
         const song = step === 3 ? release : 1;
         const site =
@@ -235,9 +232,6 @@ export default function ApiLesson({
                   Each time you release a song, you have to copy the cover,
                   title and link by hand.
                 </p>
-                <button type="button" onClick={() => go(1)}>
-                  See how it works
-                </button>
               </>
             )}
             {step === 1 && (
@@ -328,7 +322,7 @@ export default function ApiLesson({
               </>
             )}
             <div hidden={step !== 5}>
-              <Brief onApply={onApply} />
+              <Brief onApply={onApply} savedNotes={savedNotes} />
             </div>
           </>
         );

@@ -55,6 +55,8 @@ test("Goals choose the priced package, filters compose and guest briefs reach re
   const first = page.locator(".card").first();
   await expect(first).toContainText("Accept online payments");
   await expect(first).toContainText("$449");
+  await expect(page.locator(".card").nth(1)).toContainText("$599");
+  await expect(page.locator(".card").nth(2)).toContainText("$199");
   await first.click();
   await expect(page.locator(".variant select")).toHaveValue("payments");
   await expect(page.locator(".lesson")).toHaveCount(0);
