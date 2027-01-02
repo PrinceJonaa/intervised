@@ -1,7 +1,7 @@
 import type { Env } from "./worker.ts";
 import { supabaseIdentity } from "./e05.ts";
 import { validLibrary } from "../src/learningModel.ts";
-import { episodes } from "./episodes.ts";
+import { episodes, examples } from "./episodes.ts";
 
 const reply = (value: object, status = 200) =>
   Response.json(value, {
@@ -87,7 +87,11 @@ export async function learning(
   if (input.op === "episode") {
     const id = String(input.id);
     return Object.hasOwn(episodes, id)
-      ? reply({ steps: episodes[id], expires: session.expires })
+      ? reply({
+          steps: episodes[id],
+          examples: examples[id],
+          expires: session.expires,
+        })
       : reply({}, 404);
   }
   if (input.op === "save") {

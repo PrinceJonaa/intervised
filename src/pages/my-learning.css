@@ -227,3 +227,73 @@
     flex-direction: column;
   }
 }
+.machine-map {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin: 12px 0;
+}
+.lesson .machine-map button {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 2px;
+  font-size: 12px;
+  border: 0;
+  color: #c4bdb1;
+  border-bottom: 1px solid #484239;
+}
+.lesson .machine-map button[aria-current] {
+  color: #ffe0ac;
+  background: #282015;
+  border-color: #e4b77d;
+}
+.lesson .machine-map svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.35;
+}
+.logic {
+  padding: 12px 0;
+  border-block: 1px solid #494136;
+  margin: 12px 0;
+}
+.logic code {
+  display: block;
+  font: 14px/1.5 monospace;
+  color: #eee5d7;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+body:has(.learn-page) {
+  background: #080808;
+}
+.learn-page {
+  color: #f1ebdf;
+  --accent: #dfbc87;
+  --line: #484238;
+}
+.learn-page .lesson-meta span {
+  white-space: nowrap;
+}
+.learn-page .lesson-meta {
+  gap: 12px;
+}
+.learn-page > .learn-actions[aria-label="Explanation"] button {
+  padding: 10px;
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #564932;
+  justify-content: center;
+}
+.learn-page > .learn-actions[aria-label="Explanation"] {
+  max-width: 660px;
+  margin: 20px auto 8px;
+  gap: 5px;
+}
+.learn-page :focus-visible {
+  outline: 2px solid #ebc88d;
+  outline-offset: 3px;
+}
+.learn-page .machine-map button[aria-current="step"] {
+  border-color: #e2be83;
+}

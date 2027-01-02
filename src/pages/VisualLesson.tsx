@@ -1,7 +1,7 @@
 import { useSearchParams, Link } from "react-router";
 import { blank, count } from "../learningModel";
 import { useLibrary, mark } from "../learningStore";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 
 // Keep experiments mounted in the parent while moving between scenes.
@@ -16,7 +16,7 @@ export function VisualLesson({
   scenes: string[];
   children: (step: number, go: (i: number) => void) => ReactNode;
 }) {
-  const { library, paused } = useLibrary();
+  const { library, paused, ready } = useLibrary();
   const row = library[id] || blank;
   const [q] = useSearchParams();
   const target = Number(q.get("section") ?? 0);
@@ -28,6 +28,26 @@ export function VisualLesson({
       : 0);
   const read = !!(row.read & (1 << step));
   const heading = useRef<HTMLHeadingElement>(null);
+  // Only record exposure after the heading actually appears. Retain a saved resume point.
+  useEffect(() => {
+    if (
+      !ready ||
+      paused ||
+      !heading.current ||
+      row.seen & (1 << step) ||
+      current !== null ||
+      (!q.has("section") && row.updated)
+    )
+      return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        observer.disconnect();
+        mark(id, step, "seen");
+      }
+    });
+    observer.observe(heading.current);
+    return () => observer.disconnect();
+  }, [id, step, ready, paused, current, q, row.seen, row.updated]);
   const touch = useRef<{ clientX: number; clientY: number } | null>(null);
   const last = step === scenes.length - 1;
   function go(i: number) {

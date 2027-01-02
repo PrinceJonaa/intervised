@@ -161,3 +161,30 @@ export const episodes: Record<string, string[][]> = {
     ],
   ],
 };
+
+// Small decision examples, never production credentials or an executable checkout.
+export const examples: Record<string, string[]> = {
+  square: [
+    "due = roundUp(totalCents × percent / 100)",
+    "if submittedTotal != catalogTotal: showNewPrice()",
+    "findOrCreateOrder(requestId)",
+    "checkoutUrl = requestLink(orderId, due)",
+    "if verified and matching and completed: recordPayment()",
+    "if firstTransition: tryNotifyStudio()",
+  ],
+  booking: [
+    "if weekend: requestStudioTime()",
+    "nextStart >= lastEnd + turnaround",
+    "if available: holdUntil = now + 15 minutes",
+    "if paid and holdExpired: requestReview()",
+    "syncCalendar(eventId = bookingId)",
+  ],
+  memory: [
+    "guest[lesson] = { section, read, practiced }",
+    "identity = verifySignInAndCode()",
+    "if sessionExpired: requireSignIn()",
+    "markRead(lesson, section)",
+    "if revisionChanged: mergeSectionEdits()",
+    "endSession(currentDevice)",
+  ],
+};

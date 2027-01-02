@@ -15,6 +15,7 @@ interface State {
   message: string;
   paused: boolean;
   ready: boolean;
+  available: boolean;
 }
 const initial: State = {
   library: {},
@@ -24,7 +25,9 @@ const initial: State = {
   message: "",
   paused: false,
   ready: false,
+  available: false,
 };
+let generation = 0;
 let state = initial,
   base: Library = {},
   revision = 0,
@@ -81,11 +84,13 @@ export async function call(op: string, data: object = {}, token?: string) {
   return { ...result, conflict: response.status === 409 };
 }
 function end(message = "Sign in again to sync your library.") {
+  generation++;
   clearTimeout(expiry);
   base = {};
   revision = 0;
   publish({
     ...initial,
+    available: true,
     library: guest(),
     ready: true,
     paused: !!read("iv.learning.pause"),
@@ -105,7 +110,7 @@ function persist() {
     });
 }
 async function flush() {
-  if (writing || !state.scope || state.library === base) return;
+  if (writing || loading || !state.scope || state.library === base) return;
   writing = true;
   const scope = state.scope;
   try {
@@ -143,12 +148,15 @@ async function flush() {
   }
 }
 export async function refresh() {
-  if (loading || writing) return;
+  if (loading) return;
+  if (writing) return;
+  const start = generation;
   loading = true;
   if (!state.ready)
     publish({ library: guest(), paused: !!read("iv.learning.pause") });
   try {
     const data = await call("load");
+    if (generation !== start) return;
     if (data.signedIn === false) {
       end(state.scope ? "Session ended. Sign in to continue." : "");
       return;
@@ -169,15 +177,17 @@ export async function refresh() {
     );
     publish({
       library,
+      available: true,
       scope: data.scope,
       studio: !!data.studio,
       expires: data.expires,
       ready: true,
       message: library === base ? "Synced to your profile." : "Syncing…",
     });
-    void flush();
   } catch {
+    if (start !== generation) return;
     publish({
+      available: false,
       ready: true,
       message: state.scope
         ? "Sync pending. Retry when online."
@@ -185,12 +195,17 @@ export async function refresh() {
     });
   } finally {
     loading = false;
+    void flush();
   }
 }
 function focus() {
   if (document.visibilityState !== "hidden") void refresh();
 }
 function storage(e: StorageEvent) {
+  if (e.key === "iv.learning.end") {
+    end("Session changed.");
+    void refresh();
+  }
   if (!state.scope && e.key === guestKey) publish({ library: guest() });
 }
 export function useLibrary() {
@@ -254,7 +269,11 @@ export function importGuest() {
   update(merged);
   if (read(pending(state.scope))) write(guestKey, null);
 }
+export function forgetSession() {
+  end("Signed out.");
+  write("iv.learning.end", Date.now());
+}
 export async function signOut() {
   await call("logout");
-  end("Signed out.");
+  forgetSession();
 }

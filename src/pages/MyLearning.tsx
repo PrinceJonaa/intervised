@@ -56,7 +56,7 @@ export function Profile() {
             : "This device · "}
         {s.message || "Keep your place without an account."}
       </p>
-      {!s.scope && (
+      {!s.scope && s.available && (
         <>
           <p>
             A free profile unlocks all three episodes and syncs progress. Sign
@@ -130,6 +130,11 @@ export function Profile() {
             </div>
           )}
         </>
+      )}
+      {!s.scope && s.ready && !s.available && (
+        <button className="text-link" onClick={() => void refresh()}>
+          Retry profile connection
+        </button>
       )}
       {s.scope && (
         <div className="learn-actions">

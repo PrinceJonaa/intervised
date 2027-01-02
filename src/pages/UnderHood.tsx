@@ -33,7 +33,11 @@ export default function UnderHood() {
   const index = series.findIndex((ep) => ep.id === id),
     episode = series[index];
   const { scope, expires } = useLibrary();
-  const [data, setData] = useState<{ scope: string; steps: string[][] }>(),
+  const [data, setData] = useState<{
+      scope: string;
+      steps: string[][];
+      examples: string[];
+    }>(),
     [retry, again] = useState(0),
     [error, fail] = useState(false);
   const [mode, choose] = useState(0);
@@ -50,7 +54,7 @@ export default function UnderHood() {
           r.steps.length !== episode.sections.length
         )
           throw Error();
-        if (active) setData({ steps: r.steps, scope });
+        if (active) setData({ steps: r.steps, scope, examples: r.examples });
       })
       .catch(() => {
         if (active) fail(true);
@@ -89,14 +93,34 @@ export default function UnderHood() {
               title="Under the Hood · Simulation"
               scenes={episode.sections}
             >
-              {(i) => {
+              {(i, go) => {
                 const row = steps[i],
                   selected = inputs[i] || 0;
                 const Icon =
                   illustrations[index][Math.floor((i * 3) / steps.length)];
                 return (
                   <div className="machine">
-                    <div className="flow-chart">
+                    <nav
+                      className="machine-map"
+                      aria-label="Explore system components"
+                    >
+                      {illustrations[index].map((Symbol, j) => (
+                        <button
+                          key={j}
+                          type="button"
+                          onClick={() => go(Math.ceil((j * steps.length) / 3))}
+                          aria-current={
+                            Math.floor((i * 3) / steps.length) === j
+                              ? "step"
+                              : undefined
+                          }
+                        >
+                          <Symbol aria-hidden="true" />
+                          {labels[index][j]}
+                        </button>
+                      ))}
+                    </nav>
+                    <div className="flow-chart" aria-live="polite">
                       <div>
                         <small>Input</small>
                         {row[selected ? 5 : 3]}
@@ -127,6 +151,12 @@ export default function UnderHood() {
                       ))}
                     </div>
                     <p aria-live="polite">{row[mode]}</p>
+                    {mode === 2 && (
+                      <div className="logic">
+                        <small>Decision example · Pseudocode</small>
+                        <code>{data?.examples?.[i]}</code>
+                      </div>
+                    )}
                     <small>
                       Illustration only. No real payments, bookings or account
                       changes.
@@ -144,7 +174,15 @@ export default function UnderHood() {
           )}
         </>
       )}
-      {!scope && <Profile />}
+      {!scope && (
+        <>
+          <p>
+            Episode access is included with a free profile. Public lessons and
+            practice remain open to everyone.
+          </p>
+          <Profile />
+        </>
+      )}
       <div className="episode-list">
         {series.map((e, i) => (
           <Link
