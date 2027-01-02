@@ -20,9 +20,10 @@ export default function Home() {
       <Cinema />
       <div className="wrap">
         <section className="home-projects">
-          <Link className="text-link home-booking" to="/booking">
+          <div className="discovery-links"><Link className="text-link home-booking" to="/booking">
             Book a recording session <ArrowRight aria-hidden="true" />
           </Link>
+          <Link className="text-link" to="/academy">Explore Academy <ArrowRight aria-hidden="true" /></Link></div>
           <div className="row section-title">
             <h2>
               Selected <em>work</em>

@@ -138,3 +138,8 @@ export const serviceIcons: Record<string, LucideIcon> = {
     "M12 6v14",
   ),
 };
+export const ServicesMark = mark(
+  "Services",
+  "M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7z",
+  "M17.5 1.8 22.2 6.5 17.5 11.2 12.8 6.5z",
+);

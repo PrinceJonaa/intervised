@@ -26,16 +26,16 @@ for (const width of [390, 1440])
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto("/");
       await expect(
-        page.getByRole("link", { name: "Find a service" }),
+        page.getByRole("link", { name: "Services & pricing" }),
       ).toBeInViewport();
       await expect(
         page
           .locator(".transport")
-          .getByRole("link", { name: "Start a project" }),
+          .getByRole("link", { name: "View our work" }),
       ).toBeInViewport();
       await expect(page.locator(".cards a")).toHaveCount(4);
       const action = width < 500 ? "tap" : "click";
-      await page.getByRole("link", { name: "Find a service" })[action]();
+      await page.getByRole("link", { name: "Services & pricing" })[action]();
       await page.getByRole("link", { name: /Website bug fix/ })[action]();
       await page.getByRole("link", { name: "Request custom work" })[action]();
       await expect(page.getByLabel("Issue details")).toBeVisible();
@@ -415,7 +415,7 @@ test("chapter posters and reel seeking stay synchronized with reduced motion", a
   await expect(page.locator(".projection video,.ident")).toHaveCount(0);
   const preview = page.getByRole("group", { name: "Preview disciplines" });
   const start = await page
-    .getByRole("link", { name: "Find a service" })
+    .getByRole("link", { name: "Services & pricing" })
     .boundingBox();
   for (const [name, file] of [
     ["Visuals", "genesis-low-key"],
@@ -432,7 +432,7 @@ test("chapter posters and reel seeking stay synchronized with reduced motion", a
     );
   }
   expect(
-    await page.getByRole("link", { name: "Find a service" }).boundingBox(),
+    await page.getByRole("link", { name: "Services & pricing" }).boundingBox(),
   ).toEqual(start);
   await page.getByRole("button", { name: /Play reel/ }).click();
   const video = page.locator("dialog video");

@@ -1,4 +1,4 @@
-import {HomeMark,WorkMark,CatalogMark,AccountMark,MenuMark,CalendarMark} from "./StudioIcons";
+import {HomeMark,ServicesMark,WorkMark,CatalogMark,AccountMark,MenuMark,CalendarMark} from "./StudioIcons";
 import { RadioProvider } from "./Radio";
 import {
   lazy,
@@ -51,6 +51,7 @@ const Services = lazy(() => import("./pages/Services")),
   Booking = lazy(() => import("./pages/Booking")),
   PublicDestinations = lazy(() => import("./pages/PublicDestinations"));
 const pages = {
+  Availability: "/availability",
   Work: "/work",
   Home: "/",
   Photography: "/photography",
@@ -67,16 +68,18 @@ const pages = {
   Contact: "/contact",
 };
 const mainLinks = [
-  ["Work", "/work", "curated-s-jona-reina-violin"],
-  ["Services", "/services", "session-detail"],
-  ["Studio", "/about#founders", "curated-s-jona-reina-duo"],
-  ["Systems", "/systems", "production-detail"],
+  ["Services & pricing", "/services", "session-detail"],
+  ["Our work", "/work", "curated-s-jona-reina-violin"],
+  ["Book a session", "/booking", "production-detail"],
+  ["Academy", "/academy", "violin-detail"],
   ["Catalog", "/catalog", "curated-s-manhattan-cover"],
-  ["Journal", "/journal", "curated-s-night-life-art"],
+  ["Studio", "/about#founders", "curated-s-jona-reina-duo"],
 ] as const;
 const moreLinks = [
+  "Availability",
+  "Systems",
+  "Journal",
   "Photography",
-  "Academy",
   "Lab",
   "The Field",
   "About",
@@ -201,8 +204,8 @@ function MobileNav() {
         : [
             { label: "Home", to: "/", Icon: HomeMark },
             { label: "Work", to: "/work", Icon: WorkMark },
+            { label: "Services", to: "/services", Icon: ServicesMark },
             { label: "Catalog", to: "/catalog", Icon: CatalogMark },
-            { label: "Systems", to: "/systems", Icon: icons.Systems },
             { label: "Account", to: "/account", Icon: AccountMark },
           ];
   return (

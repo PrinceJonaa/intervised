@@ -1,0 +1,10 @@
+.mobile-nav a[href="/services"] {color:#ebcd9e}
+.mobile-nav a[href="/services"] svg {width:25px;height:25px}
+.directory-list a:first-child {color:#ebcd9e;font-size:clamp(36px,4.7vw,86px)}
+.transport a:first-child {background:#e6c492;color:#141008;justify-content:center;align-self:stretch;width:100%;font-weight:600}
+.transport a:first-child:hover {background:#f6dcb3;color:#080808}
+.discovery-links {display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:1000px){
+.directory-list a:first-child {font-size:clamp(26px,8vw,55px)}
+.transport a {font-size:clamp(12px,3.5vw,16px);gap:4px}
+}
