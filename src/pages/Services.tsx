@@ -66,7 +66,7 @@ export default function Services({recording=false}:{recording?:boolean}) {
       <div className="wrap page single-service" data-division={s.division}>
         <Back to="/services">All services</Back>
         <div className="purchase-layout">
-          <header>
+          <div className="service-intro">
             <Kicker>
               {s.division} · {s.location}
             </Kicker>
@@ -98,7 +98,7 @@ export default function Services({recording=false}:{recording?:boolean}) {
                 {item.durationMin > 0 ? " · " + item.durationMin + " min" : ""}
               </p>
             )}
-          </header>
+          </div>
           <section className="service-evidence">
             {proof ? (
               <>

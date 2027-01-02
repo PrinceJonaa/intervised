@@ -93,7 +93,7 @@ test("Recording service shows rates and skips session selection", async ({page})
   await expect(page.locator(".variant select")).toHaveValue("recording-2h")
   await page.locator(".shop-times button").first().click()
   await expect(page.locator(".pay-bar button")).toContainText("$80.00")
-  await page.getByLabel("Payment",{exact:true}).selectOption("50")
+  await page.getByRole("combobox",{name:"Payment"}).selectOption("50")
   await expect(page.locator(".pay-bar button")).toContainText("$40.00")
 });
 

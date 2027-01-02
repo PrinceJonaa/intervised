@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { useRef, type ReactNode } from "react";
 import { OrderFile } from "./OrderFile";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -14,7 +16,7 @@ const storage = "intervised-orders-v1";
 const saved = (): string[] => JSON.parse(localStorage.getItem(storage) || "[]");
 export const store = (op: string, fields: Record<string, string> = {}) =>
   studioAction("store", { op, ...fields });
-const recurring = ["pass", "manage", "care", "rd"];
+
 export default function Store() {
   const { pathname, search } = useLocation();
   const [q] = useSearchParams();
@@ -58,6 +60,65 @@ export default function Store() {
     </div>
   );
 }
+function PurchasePanel({
+  children,
+  item,
+  due,
+  start,
+}: {
+  children: ReactNode;
+  item?: CatalogItem;
+  due: number;
+  start: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width:760px)");
+    const update = () => setMobile(m.matches);
+    update();
+    m.addEventListener("change", update);
+    return () => m.removeEventListener("change", update);
+  }, []);
+  if (!item || !mobile) return <aside>{children}</aside>;
+  const needsTime = item.durationMin > 0 && !start;
+  return (
+    <>
+      {createPortal(
+        <div className="service-dock">
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              if (needsTime) {
+                document
+                  .querySelector(".schedule")
+                  ?.scrollIntoView({ block: "center" });
+                return;
+              }
+              dialog.current?.showModal();
+            }}
+          >
+            {needsTime ? "Choose a time" : "Checkout"} · {money(due)}
+          </button>
+        </div>,
+        document.body,
+      )}
+      <dialog className="payment-sheet" ref={dialog} aria-label="Checkout">
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => dialog.current?.close()}
+        >
+          Close
+        </button>
+        <h2>{item.name}</h2>
+        {start && <p>{formatNy(start)} ET</p>}
+        {children}
+      </dialog>
+    </>
+  );
+}
 export function Checkout({
   item,
   items,
@@ -71,6 +132,13 @@ export function Checkout({
 }) {
   const [q] = useSearchParams();
   const draft = useLocation().state;
+  const reference = q.get("project");
+  const project =
+    reference === "heartz4sale"
+      ? "Heartz4Sale"
+      : reference === "black-boy-band"
+        ? "Black Boy Band"
+        : "";
   const incoming = item?.durationMin ? q.get("start") || "" : "";
   const [start, set] = useState(
     Number.isFinite(Date.parse(incoming)) ? incoming : "",
@@ -101,7 +169,7 @@ export function Checkout({
   const due = Math.ceil((total * percent) / 100);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !live || (item?.durationMin && !start)) return;
     const f = new FormData(e.currentTarget);
     wait(true);
     say("");
@@ -145,15 +213,17 @@ export function Checkout({
       )}
       {item?.quoteOnly ? (
         <>
-          <p className="lead">
-            From {money(total)}
-            {recurring.includes(item.slug) ? " per month" : ""}. {item.summary}
-          </p>
+          <p className="lead">{item.summary}</p>
           <Link
             className="button"
             to={
               "/contact?topic=" +
-              encodeURIComponent(item.name + " from " + money(total))
+              encodeURIComponent(
+                item.name +
+                  " from " +
+                  money(total) +
+                  (project ? " · Reference " + project : ""),
+              )
             }
           >
             Confirm scope and milestones
@@ -214,7 +284,7 @@ export function Checkout({
               </>
             )}
           </section>
-          <aside>
+          <PurchasePanel item={item} due={due} start={start}>
             {beat && <h2>Free license</h2>}
             <div className="buyer">
               <label>
@@ -247,7 +317,10 @@ export function Checkout({
                 <textarea
                   name="notes"
                   rows={2}
-                  defaultValue={draft?.notes || ""}
+                  defaultValue={
+                    draft?.notes ||
+                    (project ? "Reference: " + project + " — " : "")
+                  }
                   maxLength={2000}
                   placeholder="Add references or a private file link. Never send passwords."
                 />
@@ -317,7 +390,7 @@ export function Checkout({
               </p>
             )}
             {error && <p role="alert">{error}</p>}
-          </aside>
+          </PurchasePanel>
         </form>
       )}
     </>

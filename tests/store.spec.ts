@@ -12,6 +12,7 @@ for (const width of [375, 1440])
     await page.goto("/prices?item=identity");
     await page.getByText("Optional extras").click();
     await page.getByLabel(/Domain setup/).check();
+    if (width < 761) await page.locator(".service-dock button").click();
     await page.getByRole("combobox", { name: "Payment" }).selectOption("50");
     await expect(page.locator(".pay-bar button")).toContainText("$117.00");
     expect(
@@ -31,3 +32,56 @@ for (const width of [375, 1440])
       "/photos/prince-jona.webp",
     );
   });
+
+test("Mobile repair keeps proof and details through checkout without leaving Services", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route("**/api/session", (route) => {
+    const data = route.request().postDataJSON();
+    expect(data.op).toBe("buy");
+    expect(data.slug).toBe("mobile");
+    expect(data.total).toBe("9900");
+    return route.fulfill({
+      status: 503,
+      json: { error: "Test checkout received" },
+    });
+  });
+  await page.goto("/services/website-bug-fix");
+  await page.locator(".variant select").selectOption("mobile");
+  const button = page.locator(".service-dock button");
+  await expect(button).toBeInViewport();
+  await expect(button).toContainText("$99");
+  await button.click();
+  const sheet = page.getByRole("dialog", { name: "Checkout" });
+  await sheet.getByLabel("Name", { exact: true }).fill("Test Client");
+  await sheet.getByLabel("Email").fill("client@example.org");
+  await sheet.getByText("Close", { exact: true }).click();
+  await button.click();
+  await expect(sheet.getByLabel("Name", { exact: true })).toHaveValue(
+    "Test Client",
+  );
+  await sheet.getByRole("checkbox").check();
+  await sheet.getByRole("button", { name: /with Square/ }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Test checkout received");
+  await expect(page).toHaveURL(/services\/website-bug-fix\?item=mobile/);
+});
+test("Weekday windows and a weekend request without a payment", async ({
+  page,
+}) => {
+  await page.goto("/availability");
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.locator(".week-day")).toHaveCount(7);
+  await expect(page.locator(".slots a")).toHaveCount(50);
+  await expect(page.locator(".week-day").first()).toContainText("7:00 PM");
+  await expect(
+    page.getByRole("button", { name: "Request a time" }),
+  ).toHaveCount(2);
+  await page.getByRole("button", { name: "Request a time" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Preferred time").fill("11:00");
+  await dialog.getByLabel("Name", { exact: true }).fill("Weekend Test");
+  await dialog.getByLabel("Email").fill("example@example.org");
+  await dialog.getByText("Send request").click();
+  await expect(page.getByText(/Request received · IV-/)).toBeVisible();
+});

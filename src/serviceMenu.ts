@@ -4,8 +4,8 @@ const group = (title: string) =>
   offers.filter((i) => groups[i.slug] === title).map((i) => i.slug);
 export const menu: Record<string, string[]> = {
   "website-bug-fix": [
-    "quick",
     "links",
+    "quick",
     "mobile",
     "responsive",
     "form",
