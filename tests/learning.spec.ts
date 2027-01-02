@@ -548,3 +548,91 @@ test("Authoring enforces private drafts, audience changes, roster removal and wi
     await f.mf.dispose();
   }
 });
+
+test("Instructor builds a draft on mobile and a learner returns after a revision", async ({
+  page,
+  browser,
+}) => {
+  const f = await fixture(),
+    student = await browser.newPage({ viewport: { width: 320, height: 840 } });
+  try {
+    const key = await instructor(f);
+    await f.connect(page, key);
+    await f.connect(student, await f.token("student"));
+    await page.setViewportSize({ width: 375, height: 840 });
+    await page.goto("/academy?view=classes");
+    await page.getByRole("link", { name: "Instructor desk" }).click();
+    await page.getByLabel("Lesson title").fill("How to recover an order");
+    await page
+      .getByLabel("What can someone do afterward?")
+      .fill("Keep only one order after a retry.");
+    await page.getByLabel("Block type").selectOption("Simulation");
+    await page.getByLabel("Heading").fill("Retry the request");
+    await page
+      .getByLabel("Content", { exact: true })
+      .fill("What happens if the customer taps twice?");
+    await page
+      .getByRole("combobox", { name: "Experiment" })
+      .selectOption("database");
+    await page.getByText("Add block").click();
+    await page.getByLabel("Block type").last().selectOption("Question");
+    await page.getByLabel("Heading").last().fill("Try a different situation");
+    await page
+      .getByLabel("Content", { exact: true })
+      .last()
+      .fill("A booking notification arrives twice. What should match?");
+    await page
+      .getByLabel("Answer or explanation")
+      .fill("Check the booking ID.");
+    await page.getByText("Preview lesson", { exact: true }).click();
+    await expect(page.locator(".bench")).toBeVisible();
+    await page.getByText("Save private draft").click();
+    await expect(page.getByText("Private draft saved.")).toBeVisible();
+    await student.goto("/academy?view=classes");
+    await expect(
+      student.getByText("No instructor lessons", { exact: false }),
+    ).toBeVisible();
+    await page.getByText("Publish lesson", { exact: true }).click();
+    await page.getByText("Confirm publication").click();
+    await expect(page.getByText("Lesson published.")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    await student.reload();
+    await student.getByText("Open lesson", { exact: true }).click();
+    await student.locator(".bench input").press("End");
+    await expect(student.locator(".bench output")).toContainText("1 row");
+    await student.getByText("Mark read", { exact: true }).click();
+    await student.getByText("See how it works").click();
+    await student.getByText("Check your thinking").click();
+    await expect(student.getByText("Check the booking ID.")).toBeVisible();
+    await student.getByText("Save to notebook").click();
+    await student.getByText("Save privately", { exact: true }).click();
+    await student.getByText("Open notebook").click();
+    await student.getByText("Instructor lesson · Section 2").click();
+    await expect(
+      student.getByRole("heading", { name: "Try a different situation" }),
+    ).toBeVisible();
+    expect(
+      await student.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await page.getByLabel("Lesson title").fill("New edition");
+    await page.getByText("Publish lesson", { exact: true }).click();
+    await page.getByText("Confirm publication").click();
+    await expect(page.getByText("Lesson published.")).toBeVisible();
+    await student.reload();
+    await expect(student.getByText("Open current edition")).toBeVisible();
+    await student.getByText("Open current edition").click();
+    await expect(student.locator(".lesson h2")).toContainText(
+      "Retry the request",
+    );
+    await expect(student.locator(".reading-tools")).toContainText(
+      "0 of 2 read",
+    );
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+    await student.unrouteAll({ behavior: "wait" });
+    await student.close();
+    await f.mf.dispose();
+  }
+});

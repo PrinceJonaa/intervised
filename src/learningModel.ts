@@ -60,14 +60,18 @@ export const lessons = [
   ...series,
   ...labs,
 ];
+export const classKey = /^class-([0-9a-f-]{36})-([1-9][0-9]{0,8})$/;
 export function lessonPath(id: string, step?: number) {
-  const link = labs.some((l) => l.id === id)
-    ? "/academy?view=labs&lab=" + id
-    : id === "api"
-      ? "/academy?lesson=api"
-      : series.some((e) => e.id === id)
-        ? "/academy?episode=" + id
-        : "/academy?track=" + encodeURIComponent(id);
+  const match = classKey.exec(id);
+  const link = match
+    ? "/academy?view=classes&class=" + match[1] + "&edition=" + match[2]
+    : labs.some((l) => l.id === id)
+      ? "/academy?view=labs&lab=" + id
+      : id === "api"
+        ? "/academy?lesson=api"
+        : series.some((e) => e.id === id)
+          ? "/academy?episode=" + id
+          : "/academy?track=" + encodeURIComponent(id);
   return step === undefined ? link : link + "&section=" + step;
 }
 export type RecordState = {
@@ -91,8 +95,9 @@ export function count(mask: number) {
 export function validLibrary(input: unknown): input is Library {
   if (!input || typeof input !== "object" || Array.isArray(input)) return false;
   return Object.entries(input).every(([id, v]) => {
-    const n =
-      id === "releases" || /^class-[0-9a-f-]{36}-[1-9][0-9]{0,8}$/.test(id)
+    const n = classKey.test(id)
+      ? 16
+      : id === "releases"
         ? 30
         : lessons.find((l) => l.id === id)?.sections.length;
     return (

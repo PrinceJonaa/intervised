@@ -26,7 +26,9 @@ export function Capture({
   setting?: number;
 }) {
   const [open, toggle] = useState(false);
-  const title = lessons.find((l) => l.id === lesson)!.sections[section];
+  const title =
+    lessons.find((l) => l.id === lesson)?.sections[section] ??
+    "Lesson section " + (section + 1);
   return (
     <div className="folio">
       <button type="button" aria-expanded={open} onClick={() => toggle(!open)}>
@@ -259,7 +261,7 @@ function Card({
   const [mode, set] = useState(""),
     [msg, say] = useState(""),
     [history, show] = useState<{ entry: Entry; at: number }[]>([]);
-  const l = lessons.find((x) => x.id === e.lesson)!;
+  const l = lessons.find((x) => x.id === e.lesson);
   async function action(op: string) {
     try {
       const r = await call(op, { scope, id, revision });
@@ -295,7 +297,8 @@ function Card({
         </>
       )}
       <Link to={lessonPath(e.lesson, e.section) + "&setting=" + e.setting}>
-        {l.title} · {l.sections[e.section]}
+        {l?.title ?? "Instructor lesson"} ·{" "}
+        {l?.sections[e.section] ?? "Section " + (e.section + 1)}
       </Link>
       <div>
         <button onClick={() => set("edit")}>Edit</button>

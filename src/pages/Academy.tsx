@@ -1,3 +1,4 @@
+const Classes = lazy(() => import("./Classes"));
 import KnowledgeMap from "./KnowledgeMap";
 import { Capture, NotebookPage, PublicProject } from "./Notebook";
 import Labs from "./Labs";
@@ -79,6 +80,12 @@ function MapView() {
 }
 export default function Academy() {
   const [params, navigate] = useSearchParams();
+  if (params.get("view") === "classes")
+    return (
+      <Suspense fallback={<p>Opening lessons…</p>}>
+        <Classes />
+      </Suspense>
+    );
   if (params.get("view") === "map") return <MapView />;
   if (params.has("project") || params.get("view") === "notebook")
     return (

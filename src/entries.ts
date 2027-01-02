@@ -1,4 +1,4 @@
-import { lessons } from "./learningModel.ts";
+import { lessons, classKey } from "./learningModel.ts";
 import { isPublicSampleLink } from "./sample-link.ts";
 import { labs } from "./labs.ts";
 export const kinds = [
@@ -41,11 +41,11 @@ export function validEntry(data: unknown): data is Entry {
   const l = lessons.find((x) => x.id === e.lesson);
   const fits = (s: string, n: number) => typeof s === "string" && s.length <= n;
   return (
-    !!l &&
+    typeof e.lesson === "string" &&
     Object.keys(e).length === 9 &&
     Number.isInteger(e.section) &&
     e.section >= 0 &&
-    e.section < l.sections.length &&
+    e.section < (l?.sections.length ?? (classKey.test(e.lesson) ? 16 : 0)) &&
     kinds.includes(e.kind) &&
     evidence.includes(e.proof) &&
     fits(e.title, 100) &&
