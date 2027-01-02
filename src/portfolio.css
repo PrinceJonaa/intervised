@@ -951,9 +951,6 @@ header .contact:hover {
   padding: 0.85rem 0;
   color: inherit;
 }
-.studio-credits summary {
-  display: list-item;
-}
 .credit-scope,
 .studio-credits small {
   display: block;

@@ -85,3 +85,24 @@ test("Weekday windows and a weekend request without a payment", async ({
   await dialog.getByText("Send request").click();
   await expect(page.getByText(/Request received · IV-/)).toBeVisible();
 });
+
+test("Cover artwork disclosures use drawn chevrons instead of native markers", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/services/artwork?item=cover");
+  for (const label of ["What we’ll need", "Payment and revisions"]) {
+    const summary = page.locator("summary").filter({ hasText: label });
+    await expect(summary).toHaveCSS("list-style-type", "none");
+    await expect(summary).toHaveCSS("display", "block");
+    const chevron = () =>
+      summary.evaluate((el) => getComputedStyle(el, "::before").transform);
+    const closed = await chevron();
+    expect(closed).not.toBe("none");
+    await summary.click();
+    await expect(summary.locator("..")).toHaveJSProperty("open", true);
+    expect(await chevron()).not.toEqual(closed);
+    await summary.press("Enter");
+    await expect(summary.locator("..")).toHaveJSProperty("open", false);
+  }
+});
