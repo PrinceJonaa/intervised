@@ -1,3 +1,4 @@
+import { notebook, shared } from "./notebook.ts";
 import type { Env } from "./worker.ts";
 import { supabaseIdentity } from "./e05.ts";
 import { validLibrary } from "../src/learningModel.ts";
@@ -21,6 +22,7 @@ export async function learning(
     ?.match(/(?:^|;\s*)__Host-learner=([a-f0-9]{64})(?:;|$)/)?.[1];
   const digest = token ? await hash(token) : "";
   const db = env.DB;
+  if (input.op === "sharedProject") return shared(db, input.token);
   if (input.op === "login" || input.op === "logout") {
     let raw = "",
       ttl = 0;
@@ -84,6 +86,14 @@ export async function learning(
     return input.op === "load" ? reply({ signedIn: false }) : denied();
   const principal = String(session.principal);
   const scope = await hash("academy:" + principal);
+  if (
+    input.op === "entries" ||
+    input.op === "entryHistory" ||
+    String(input.op).endsWith("Entry")
+  )
+    return input.scope === scope
+      ? notebook(db, principal, input)
+      : reply({}, 400);
   if (input.op === "episode") {
     const id = String(input.id);
     return Object.hasOwn(episodes, id)

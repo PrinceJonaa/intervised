@@ -308,3 +308,77 @@ test("Free registration and MFA exchange open episodes without studio membership
     await mf.dispose();
   }
 });
+test("Private entries, revision conflicts and revocable project sharing", async () => {
+  const { mf, token, post } = await fixture();
+  try {
+    const a = await token("author"),
+      b = await token("peer");
+    const scope = (await post(a, { op: "load" })).json.scope,
+      peer = (await post(b, { op: "load" })).json.scope;
+    const entry = {
+      lesson: "wire",
+      section: 1,
+      setting: 2,
+      proof: "Independent demonstration",
+      title: "Orders",
+      body: "private receipt",
+      link: "",
+      collection: "secret",
+      kind: "Note",
+    };
+    const add = { scope, op: "addEntry", entry };
+    expect((await post("", add)).status).toBe(403);
+    expect(
+      (
+        await post(a, {
+          ...add,
+          entry: { ...entry, link: "javascript:alert(1)" },
+        })
+      ).status,
+    ).toBe(400);
+    const { id } = (await post(a, add)).json;
+    const edit = {
+      scope,
+      id,
+      revision: 1,
+      op: "editEntry",
+      entry: { ...entry, kind: "Project", body: "Two requests, one row." },
+    };
+    expect((await post(b, { ...edit, scope: peer })).status).toBe(409);
+    expect(
+      (await post(b, { scope: peer, op: "entries" })).json.entries,
+    ).toEqual([]);
+    expect((await post(a, { ...edit, op: "publishEntry" })).status).toBe(409);
+    expect((await post(a, edit)).status).toBe(200);
+    expect((await post(a, edit)).status).toBe(409);
+    expect(
+      JSON.stringify(
+        (await post(a, { ...edit, revision: 2, op: "entryHistory" })).json,
+      ),
+    ).toContain("private receipt");
+    expect(
+      (await post(a, { ...edit, revision: 2, op: "publishEntry" })).status,
+    ).toBe(200);
+    const list = (await post(a, { scope, op: "entries" })).json.entries as {
+      share: string;
+    }[];
+    const view = { op: "sharedProject", token: list[0].share };
+    expect((await post("", view)).json).toEqual({
+      project: {
+        title: "Orders",
+        proof: entry.proof,
+        body: edit.entry.body,
+        link: "",
+      },
+    });
+    expect(
+      (await post(a, { ...edit, revision: 3, op: "hideEntry" })).status,
+    ).toBe(200);
+    expect((await post("", view)).status).toBe(404);
+    expect(
+      (await post(a, { ...edit, revision: 4, op: "deleteEntry" })).status,
+    ).toBe(200);
+  } finally {
+    await mf.dispose();
+  }
+});
