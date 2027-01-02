@@ -91,7 +91,10 @@ export function count(mask: number) {
 export function validLibrary(input: unknown): input is Library {
   if (!input || typeof input !== "object" || Array.isArray(input)) return false;
   return Object.entries(input).every(([id, v]) => {
-    const n = lessons.find((l) => l.id === id)?.sections.length;
+    const n =
+      id === "releases"
+        ? 30
+        : lessons.find((l) => l.id === id)?.sections.length;
     return (
       !!n &&
       v &&

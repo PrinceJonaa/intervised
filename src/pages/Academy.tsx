@@ -1,3 +1,4 @@
+import KnowledgeMap from "./KnowledgeMap";
 import { Capture, NotebookPage, PublicProject } from "./Notebook";
 import Labs from "./Labs";
 import { Glossary } from "./Glossary";
@@ -67,8 +68,18 @@ function isPracticeTrack(value: string): value is keyof typeof practice {
   return Object.hasOwn(practice, value);
 }
 
+function MapView() {
+  const { scope } = useLibrary();
+  return (
+    <div className="wrap page learn-page">
+      <LearnNav />
+      <KnowledgeMap key={scope} scope={scope} />
+    </div>
+  );
+}
 export default function Academy() {
   const [params, navigate] = useSearchParams();
+  if (params.get("view") === "map") return <MapView />;
   if (params.has("project") || params.get("view") === "notebook")
     return (
       <div className="wrap page learn-page">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, SlidersHorizontal, RotateCcw } from "lucide-react";
-import { allScenes, type Scene } from "../labs";
+import { allScenes, takeaways, type Scene } from "../labs";
 import { lessonPath } from "../learningModel";
 
 function Listen({ kind, v }: { kind: string; v: number }) {
@@ -337,6 +337,7 @@ export function Experiment({
       {scene.id === "studio" && !["mix", "arrange"].includes(scene.key) && (
         <Listen kind={scene.key} v={v} />
       )}
+      <p>{takeaways[scene.key]}</p>
       {children?.(v)}
     </div>
   );

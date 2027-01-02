@@ -36,7 +36,7 @@ export function Capture({
       {open &&
         (scope ? (
           <Editor
-            key={scope + section + setting}
+            key={scope + section}
             scope={scope}
             initial={{
               lesson,
@@ -67,9 +67,10 @@ function Editor({
   saved?: Saved;
   done?: () => void;
 }) {
-  const [e, set] = useState(initial),
+  const [draft, set] = useState(initial),
     [msg, say] = useState(""),
     [busy, wait] = useState(false);
+  const e = { ...draft, setting: initial.setting };
   const scene = allScenes.find(
     (s) => s.id === e.lesson && s.index === e.section,
   );

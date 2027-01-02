@@ -32,44 +32,61 @@ export default function Labs() {
           title={lab.title}
           scenes={lab.sections}
         >
-          {(step) => {
+          {(step, go) => {
             const scene = allScenes.find(
               (s) => s.id === lab.id && s.index === step,
             )!;
             const tried = !!((library[lab.id]?.tried || 0) & (1 << step));
             return (
-              <Experiment
-                key={scene.key}
-                scene={scene}
-                initial={
-                  Number(q.get("section")) === step && [1, 2].includes(setting)
-                    ? setting
-                    : 0
-                }
-                onTry={() => {
-                  if (!paused && !tried) mark(lab.id, step, "tried");
-                }}
-              >
-                {(value) => (
-                  <>
-                    <details>
-                      <summary>Try a challenge</summary>
-                      <p>
-                        Predict what changes between “
-                        {scene.info[2].split("|")[0]}” and “
-                        {scene.info[4].split("|")[0]}”. Test both. Where would
-                        this difference matter in your next project?
-                      </p>
-                    </details>
-                    <Capture
-                      lesson={lab.id}
-                      section={step}
-                      scope={scope}
-                      setting={value}
-                    />
-                  </>
-                )}
-              </Experiment>
+              <>
+                {" "}
+                <label className="lab-jump">
+                  Experiment
+                  <select
+                    value={step}
+                    onChange={(event) => go(Number(event.target.value))}
+                  >
+                    {lab.sections.map((name, i) => (
+                      <option value={i} key={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Experiment
+                  key={scene.key}
+                  scene={scene}
+                  initial={
+                    Number(q.get("section")) === step &&
+                    [1, 2].includes(setting)
+                      ? setting
+                      : 0
+                  }
+                  onTry={() => {
+                    if (!paused && !tried) mark(lab.id, step, "tried");
+                  }}
+                >
+                  {(value) => (
+                    <>
+                      <details>
+                        <summary>Try a challenge</summary>
+                        <p>
+                          Predict what changes between “
+                          {scene.info[2].split("|")[0]}” and “
+                          {scene.info[4].split("|")[0]}”. Test both. Where would
+                          this difference matter in your next project?
+                        </p>
+                      </details>
+                      <Capture
+                        lesson={lab.id}
+                        section={step}
+                        scope={scope}
+                        setting={value}
+                      />
+                    </>
+                  )}
+                </Experiment>
+              </>
             );
           }}
         </VisualLesson>

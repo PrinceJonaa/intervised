@@ -112,16 +112,92 @@
   font-size: 15px;
   margin: 6px 0;
 }
-.folio label,.atlas label{display:block;font:500 14px/1.5 Inter,sans-serif;margin:12px 0;color:#efe5d5}
-.folio input,.folio textarea,.folio select,.atlas select{padding:10px;border:1px solid #60554a;color:#efe5d5;background:#141312;font-size:16px;margin-top:4px}
-.folio p{white-space:pre-wrap}
-.folio textarea{min-height:105px}
-.folio h3{font:400 32px/1.12 var(--display);margin:12px 0}
-.folio mark{background:#eed4a7;color:#141313}
-.practice-unit{flex-wrap:wrap}
-.practice-unit>.folio{flex-basis:100%;margin:0;padding:0;border:none}
-.atlas .branch{margin-left:10px;padding:16px 0 16px 24px;border-left:1px solid #6e5941;position:relative}
-.branch::before{content:"";position:absolute;left:-1px;top:36px;width:18px;height:1px;background:#6e5941}
-.atlas button[aria-pressed="true"]{color:#0d0d0d;background:#e5bf86;padding:8px 12px}
-.atlas .cluster{display:flex;gap:4px 10px;flex-wrap:wrap}
-.atlas .branch button{font-size:20px;color:#ede4d8}
+.folio label,
+.atlas label {
+  display: block;
+  font:
+    500 14px/1.5 Inter,
+    sans-serif;
+  margin: 12px 0;
+  color: #efe5d5;
+}
+.folio input,
+.folio textarea,
+.folio select,
+.atlas select {
+  padding: 10px;
+  border: 1px solid #60554a;
+  color: #efe5d5;
+  background: #141312;
+  font-size: 16px;
+  margin-top: 4px;
+}
+.folio p {
+  white-space: pre-wrap;
+}
+.folio textarea {
+  min-height: 105px;
+}
+.folio h3 {
+  font: 400 32px/1.12 var(--display);
+  margin: 12px 0;
+}
+.folio mark {
+  background: #eed4a7;
+  color: #141313;
+}
+.practice-unit {
+  flex-wrap: wrap;
+}
+.practice-unit > .folio {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.atlas .branch {
+  margin-left: 10px;
+  padding: 16px 0 16px 24px;
+  border-left: 1px solid #6e5941;
+  position: relative;
+}
+.branch::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 36px;
+  width: 18px;
+  height: 1px;
+  background: #6e5941;
+}
+.atlas button[aria-pressed="true"] {
+  color: #0d0d0d;
+  background: #e5bf86;
+  padding: 8px 12px;
+}
+.atlas .cluster {
+  display: flex;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+.atlas .branch button {
+  font-size: 20px;
+  color: #ede4d8;
+}
+.service-evidence:has(.bench) {
+  position: static;
+}
+.bench :is(input, button, a) {
+  scroll-margin-bottom: 130px;
+}
+.lab-jump select {
+  width: 100%;
+  display: block;
+  background: #151311;
+  border: 1px solid #60554a;
+  color: #efe5d5;
+  padding: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  margin-top: 6px;
+}

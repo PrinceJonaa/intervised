@@ -382,3 +382,38 @@ test("Private entries, revision conflicts and revocable project sharing", async 
     await mf.dispose();
   }
 });
+test("Mobile service lab, save setting and return from the map", async ({
+  page,
+}) => {
+  const { mf, connect, token } = await fixture();
+  try {
+    await connect(page, await token("tester"));
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/services/website-bug-fix?item=mobile");
+    await page.locator(".service-demo button").first().click();
+    await page.locator(".bench input").first().press("End");
+    await page.getByText("Continue in the lab").click();
+    await expect(page.locator(".bench output")).toContainText("Flexible");
+    await page.getByText("Compare original").click();
+    await expect(page.locator(".bench output")).toContainText("Desktop");
+    await page.getByText("Restore setting").click();
+    await page.getByText("Save to notebook").click();
+    await page.getByText("Save privately", { exact: true }).click();
+    await page.getByText("Open notebook").click();
+    await page.getByText("Web design · Fit a phone").click();
+    await expect(page.locator(".bench output")).toContainText("Flexible");
+    await page.getByText("Knowledge map", { exact: true }).click();
+    await page.getByLabel("Filter topics").selectOption("Saved");
+    await expect(page.locator(".cluster button")).toHaveText("Web design");
+    await page.getByText("Mark update reviewed").click();
+    await expect(
+      page.getByText("Update reviewed", { exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+    await mf.dispose();
+  }
+});

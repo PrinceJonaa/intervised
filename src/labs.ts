@@ -313,3 +313,73 @@ export const allScenes = labs.flatMap((l) =>
   })),
 );
 export type Scene = (typeof allScenes)[number];
+
+// A short explanation to carry into a different project.
+export const takeaways: Record<string, string> = {
+  request:
+    "An API is a set of rules for asking another app for something. A song ID tells the other app which release to send back.",
+  database:
+    "Give each order a unique ID. When a receipt arrives twice, matching that ID lets the system keep a single order.",
+  auth: "Signing in identifies the visitor. A separate permission check decides whether they can change the page.",
+  payments:
+    "A buyer can return to a page before a payment settles. Check the order, amount and payment status before delivery.",
+  automation:
+    "Each incoming event can trigger a message. Remembering which event was handled prevents a second reminder.",
+  deploy:
+    "A preview lets you test the new site while visitors see the old one. Keep the last working version ready to restore.",
+  research:
+    "Choose a test that matches the claim. Repeat it on the target phone and record the network conditions.",
+  mcp: "The Model Context Protocol lets an assistant discover and call tools. A tool that only reads openings is enough to answer a scheduling question.",
+  agent:
+    "An agent can act through connected tools. An approval step lets someone check the recipient and wording before a reply leaves.",
+  local:
+    "Running a model on your computer keeps the calculation there. A connected search tool can still send a query outside.",
+  bug: "A working link needs the right destination. Follow the button all the way to playback when testing a repair.",
+  mobile:
+    "A fixed offset can push a button off a narrow screen. Let the layout adapt to the available width.",
+  speed:
+    "Divide file size by transfer speed to estimate download time. A smaller image needs less time on the same connection.",
+  seo: "A descriptive page title gives search engines a useful label and helps listeners recognize the release.",
+  artist:
+    "The first button tells a fan what to do next. Match it to the goal of the current campaign.",
+  dns: "A domain record points visitors to a host. Check where the name resolves after moving a site.",
+  checkout:
+    "Each screen should make the next step clear. After payment the buyer needs a receipt and access to the purchase.",
+  access:
+    "A visible focus outline helps someone using Tab see what Enter will activate.",
+  record:
+    "Leave space between your strongest peak and the maximum level. Turning down a clipped recording later cannot restore lost detail.",
+  mix: "The gold bars show the lead against a steady blue backing. Moving one fader changes what draws attention.",
+  master:
+    "Louder peaks can hit the ceiling and flatten. Compare at matched listening levels before choosing a master.",
+  eq: "An equalizer changes the balance between frequencies. The low shelf here adjusts bass around 250 Hz.",
+  compress:
+    "A compressor turns down peaks above a threshold. Listen for whether loud phrases still stand out from the quiet ones.",
+  pitch:
+    "Slower playback lowers pitch and stretches time. Independent pitch correction uses a different process.",
+  layers:
+    "A close copy thickens a line. A longer delay separates it into a distinct echo.",
+  arrange:
+    "Watch the blue part enter beneath the gold lead. Saving a layer for later can make the next section feel bigger.",
+  sound:
+    "A low-pass filter reduces the bright upper frequencies. Lowering the cutoff leaves a darker sound.",
+  grade:
+    "A color grade changes the palette across a shot. Compare skin and background before committing to the look.",
+  cover:
+    "The shadow sits between the photo and the title. It lets light letters read across a busy image.",
+  edit: "An edit chooses what the viewer knows next. Change the order of a wide shot and a detail and the reveal changes.",
+  motion:
+    "Two positions define the start and end of a move. The middle frame shows where the title travels.",
+  light:
+    "Brightening the whole image can wash out detail. Watch the brightest areas as well as the face.",
+  retouch:
+    "Global smoothing softens edges everywhere. A selective retouch would preserve eyes and hair.",
+  compose:
+    "Cropping changes the amount of space around a subject. Check what leaves the frame as you move closer.",
+  brand:
+    "Letter weight and shape change how the same photo feels. Try the title at thumbnail size.",
+  scope:
+    "Estimate each revision in hours and multiply by the rate. These numbers are practice examples.",
+  handoff:
+    "An editable file may depend on external assets. Reopen the package in a clean folder to test what travels.",
+};
