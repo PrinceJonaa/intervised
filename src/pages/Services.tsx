@@ -3,6 +3,7 @@ import { DivisionStage } from "../DivisionStage";
 import { choices, priceLabel } from "../serviceMenu";
 import { offers } from "../offers";
 import { Checkout } from "./Store";
+import { serviceCovers } from "../serviceCovers";
 import { projectProof } from "../proof";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowRight, Search, X } from "lucide-react";
@@ -20,7 +21,11 @@ import {
 } from "../ui";
 import { useSessions } from "../studioSessions";
 
-export default function Services({recording=false}:{recording?:boolean}) {
+export default function Services({
+  recording = false,
+}: {
+  recording?: boolean;
+}) {
   const { catalog: rates, store } = useSessions();
   const items = store ? rates : offers;
   const interactive = useInteractive();
@@ -50,7 +55,10 @@ export default function Services({recording=false}:{recording?:boolean}) {
     const match = term
       ? options.find((o) => o.name.toLowerCase().includes(term))
       : undefined;
-    const selected = params.get("item") || match?.slug || (recording?"recording-2h":undefined);
+    const selected =
+      params.get("item") ||
+      match?.slug ||
+      (recording ? "recording-2h" : undefined);
     const item = selected
       ? options.find((o) => o.slug === selected)
       : options[0];
@@ -86,7 +94,8 @@ export default function Services({recording=false}:{recording?:boolean}) {
                   {!item && <option value="">Choose a service</option>}
                   {options.map((i) => (
                     <option key={i.slug} value={i.slug}>
-                      {i.name} · {priceLabel([i])}
+                      {i.name}
+                      {item?.slug === i.slug ? "" : " · " + priceLabel([i])}
                     </option>
                   ))}
                 </select>
@@ -102,7 +111,15 @@ export default function Services({recording=false}:{recording?:boolean}) {
           <section className="service-evidence">
             {proof ? (
               <>
-                <ProofViewer key={proof.poster} proof={proof} />
+                <ProofViewer
+                  key={proof.poster}
+                  proof={proof}
+                  cover={
+                    item && ["mobile", "responsive"].includes(item.slug)
+                      ? undefined
+                      : serviceCovers[s.slug]
+                  }
+                />
                 {s.slug === "artist-website" && (
                   <small>
                     Portfolio reference · Your selected package includes only
@@ -125,7 +142,9 @@ export default function Services({recording=false}:{recording?:boolean}) {
                 Watch a studio edit
               </Link>
             ) : (
-              !proof && (
+              !proof &&
+              s.division !== "Visuals" &&
+              s.slug !== "mixing-and-mastering" && (
                 <p className="fine">
                   Studio imagery · A public sample for this service is pending.
                 </p>
@@ -202,6 +221,7 @@ export default function Services({recording=false}:{recording?:boolean}) {
               {d}
             </Link>
           ))}
+          <Link to="/services/lessons">Lessons</Link>
         </nav>
         <label className="search">
           <Search />

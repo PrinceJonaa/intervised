@@ -135,7 +135,7 @@ function RequestTime({ date, title }: { date: string; title: string }) {
     </>
   );
 }
-function useDay(date: string, item: CatalogItem, skip: boolean) {
+function useDay(date: string, item: CatalogItem, skip: boolean, hours: Hours) {
   const [state, update] = useState<{
     date: string;
     rows: SlotWindow[];
@@ -146,13 +146,42 @@ function useDay(date: string, item: CatalogItem, skip: boolean) {
     const ctrl = new AbortController();
     openings(date, item, ctrl.signal, true)
       .then((rows) => {
-        if (!ctrl.signal.aborted) update({ date, rows });
+        if (!ctrl.signal.aborted)
+          update({
+            date,
+            rows: rows
+              .filter((s) => {
+                const minute = (t: string) => {
+                  const d = new Date(t);
+                  const [h, m] = new Intl.DateTimeFormat("en-US", {
+                    timeZone: "America/New_York",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hourCycle: "h23",
+                  })
+                    .format(d)
+                    .split(":")
+                    .map(Number);
+                  return h * 60 + m;
+                };
+                return (
+                  minute(s.startUtc) >= hours.open * 60 &&
+                  minute(s.endUtc) <= hours.close * 60
+                );
+              })
+              .map((s) => ({
+                ...s,
+                available:
+                  s.available &&
+                  Date.parse(s.startUtc) > Date.now() + hours.notice * 3600000,
+              })),
+          });
       })
       .catch(() => {
         if (!ctrl.signal.aborted) update({ date, rows: [], error: true });
       });
     return () => ctrl.abort();
-  }, [date, item, skip]);
+  }, [date, item, skip, hours]);
   return state?.date === date ? state : undefined;
 }
 export function Times({
@@ -170,7 +199,7 @@ export function Times({
     chosen ? nyDate(new Date(chosen)) : firstDate(hours, item.durationMin),
   );
   const closed = requested(date, hours),
-    res = useDay(date, item, closed);
+    res = useDay(date, item, closed, hours);
   const [stale, warn] = useState(false);
   useEffect(() => {
     if (
@@ -248,7 +277,7 @@ function Day({
   hours: Hours;
 }) {
   const byRequest = requested(date, hours),
-    res = useDay(date, item, byRequest);
+    res = useDay(date, item, byRequest, hours);
   return (
     <section className="week-day">
       <h2>{label(date)}</h2>
@@ -292,7 +321,7 @@ export function Availability({
   hours?: Hours;
 }) {
   const [period, view] = useState(1);
-  const ready=useInteractive();
+  const ready = useInteractive();
   const item = items.find((i) => i.slug === "recording-1h");
   const monday = 1 - (weekday(plus(0)) || 7);
   const dates =
@@ -304,8 +333,15 @@ export function Availability({
   return (
     <>
       <h1>Studio availability</h1>
+      {hours.days === "12345" && hours.open === 10 && hours.close === 20 && (
+        <p>
+          Monday–Friday · 10 AM–8 PM ET
+          <br />
+          Weekends by request
+        </p>
+      )}
       <p>
-        New York time · Select an opening for a one-hour session
+        Select an opening for a one-hour session
         {item ? " · " + money(item.priceCents) : ""}. Crossed-out times are
         unavailable.
       </p>

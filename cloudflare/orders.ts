@@ -96,6 +96,7 @@ export async function orderAction(
     }
     if (x.op === "example") {
       const title = clean(x.title, 90),
+        mix = clean(x.mix, 200),
         before = clean(x.before, 200),
         after = clean(x.after, 200),
         gain = Number(x.gain);
@@ -104,6 +105,11 @@ export async function orderAction(
         !services.some(
           (s) => s.slug === x.service && s.division === x.division,
         ) ||
+        (mix &&
+          (x.division !== "Audio" ||
+            mix === before ||
+            mix === after ||
+            !/^\/[a-z0-9_-][a-z0-9_/-]*\.(mp3|wav)$/i.test(mix))) ||
         before === after ||
         ![before, after].every((path) =>
           x.division === "Audio"
@@ -124,7 +130,7 @@ export async function orderAction(
       )
         return fail("Use local media paths and a gain from 0 to 1.");
       await db.batch([
-        p("INSERT INTO studio_examples VALUES(?,?,?,?,?,?,?)").bind(
+        p("INSERT INTO studio_examples VALUES(?,?,?,?,?,?,?,?)").bind(
           crypto.randomUUID(),
           String(x.division),
           String(x.service),
@@ -132,6 +138,7 @@ export async function orderAction(
           before,
           after,
           gain,
+          mix || null,
         ),
       ]);
     }

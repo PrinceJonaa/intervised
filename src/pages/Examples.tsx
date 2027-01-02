@@ -9,6 +9,7 @@ type Example = {
   service?: string;
   before_path: string;
   after_path: string;
+  mix_path?: string;
   gain: number;
 };
 export function Examples({
@@ -30,6 +31,8 @@ export function Examples({
       active = false;
     };
   }, []);
+  if (!rows.some((r) => r.division === division && r.service === service))
+    return <small>Before and after comparison pending.</small>;
   return (
     <>
       {rows
@@ -41,33 +44,41 @@ export function Examples({
   );
 }
 function Compare({ row }: { row: Example }) {
-  const [after, select] = useState(false);
+  const [after, select] = useState(0);
+  const paths = [
+    row.before_path,
+    ...(row.mix_path ? [row.mix_path] : []),
+    row.after_path,
+  ];
+  const labels = row.mix_path
+    ? ["Original", "Intervised mix", "Final master"]
+    : ["Before", "After"];
   const root = useRef<HTMLElement>(null);
   const image = /\.(jpg|webp|png)$/i.test(row.before_path);
   const Player = row.division === "Audio" ? "audio" : "video";
-  function swap() {
+  function swap(index: number) {
     const players =
       root.current!.querySelectorAll<HTMLMediaElement>("video,audio");
     if (players.length) {
-      const current = players[Number(after)],
-        next = players[Number(!after)],
+      const current = players[after],
+        next = players[index],
         playing = !current.paused;
       current.pause();
       next.currentTime = current.currentTime;
-      next.volume = after ? 1 : row.gain;
+      next.volume = index === paths.length - 1 ? row.gain : 1;
       if (playing) void next.play().catch(() => {});
     }
-    select(!after);
+    select(index);
   }
   return (
     <section className="rule" ref={root}>
       <h3>{row.title}</h3>
       <div className="tabs">
-        {["Before", "After"].map((name, i) => (
+        {labels.map((name, i) => (
           <button
             key={name}
-            aria-pressed={after === !!i}
-            onClick={() => after !== !!i && swap()}
+            aria-pressed={after === i}
+            onClick={() => after !== i && swap(i)}
           >
             {name}
           </button>
@@ -80,14 +91,14 @@ function Compare({ row }: { row: Example }) {
           alt={row.title + (after ? " after" : " before")}
         />
       ) : (
-        [row.before_path, row.after_path].map((src, i) => (
+        paths.map((src, i) => (
           <Player
             key={i}
             src={src}
             controls
             playsInline
             preload="none"
-            style={{ width: "100%", display: after === !!i ? "block" : "none" }}
+            style={{ width: "100%", display: after === i ? "block" : "none" }}
           />
         ))
       )}
@@ -95,6 +106,8 @@ function Compare({ row }: { row: Example }) {
   );
 }
 export function StoreDesk() {
+  const [target, chooseService] = useState("mixing-and-mastering");
+  const division = catalog.find((s) => s.slug === target)?.division;
   const [hours, hoursSet] = useState<{
     days: string;
     notice: number;
@@ -297,7 +310,11 @@ export function StoreDesk() {
         <h3>Publish a before and after</h3>
         <label>
           Service
-          <select name="service">
+          <select
+            name="service"
+            value={target}
+            onChange={(e) => chooseService(e.target.value)}
+          >
             {catalog
               .filter(
                 (s) =>
@@ -314,13 +331,13 @@ export function StoreDesk() {
           Use matched excerpts you have permission to publish. Enter paths from
           the public media library.
         </p>
-        <label>
-          Division
-          <select name="division">
-            <option>Audio</option>
-            <option>Visuals</option>
-          </select>
-        </label>
+        <input type="hidden" name="division" value={division} />
+        {division === "Audio" && (
+          <label>
+            Intermediate mix (optional)
+            <input name="mix" placeholder="/examples/mix.mp3" />
+          </label>
+        )}
         <label>
           Title and genre
           <input name="title" required />

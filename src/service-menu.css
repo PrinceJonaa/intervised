@@ -325,8 +325,8 @@ body:has(.air) .service-dock {
     gap: 4px;
   }
   .service-directory .filters [aria-label="Filter by division"] a {
-    flex: 1;
-    padding: 10px 4px;
+    flex: auto;
+    padding: 10px 3px;
     min-width: 0;
     justify-content: center;
     font-size: 12px;
@@ -342,5 +342,16 @@ body:has(.air) .service-dock {
   }
   .service-intro .price-now:has(+ *) {
     margin: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .service-directory .filters [aria-label="Filter by division"] a {
+    padding-inline: 2px;
+    font-size: 11px;
+    flex: auto;
+  }
+  .service-directory .filters [aria-label="Filter by division"] {
+    gap: 2px;
   }
 }

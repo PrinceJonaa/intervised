@@ -401,7 +401,7 @@ CREATE TABLE IF NOT EXISTS studio_orders (
  created INTEGER NOT NULL DEFAULT(unixepoch())
 ) STRICT;
 CREATE TABLE IF NOT EXISTS studio_examples (
- id TEXT PRIMARY KEY, division TEXT NOT NULL, service TEXT NOT NULL, title TEXT NOT NULL, before_path TEXT NOT NULL, after_path TEXT NOT NULL, gain REAL NOT NULL
+ id TEXT PRIMARY KEY, division TEXT NOT NULL, service TEXT NOT NULL, title TEXT NOT NULL, before_path TEXT NOT NULL, after_path TEXT NOT NULL, gain REAL NOT NULL, mix_path TEXT
 ) STRICT;
 CREATE TABLE IF NOT EXISTS store_hours (
  id INTEGER PRIMARY KEY CHECK(id=1),
