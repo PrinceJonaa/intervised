@@ -1,4 +1,5 @@
-import {CalendarMark} from "../StudioIcons";
+import { outcomes, titles, packages, examples } from "../discovery";
+import { CalendarMark } from "../StudioIcons";
 import { Examples } from "./Examples";
 import { DivisionStage } from "../DivisionStage";
 import { choices, priceLabel } from "../serviceMenu";
@@ -35,21 +36,33 @@ export default function Services({
   const search = params.get("q") || "",
     division = divisions.find((d) => d.toLowerCase() === slug),
     s = catalog.find((item) => item.slug === slug);
+  const goal = params.get("goal") || "";
+  const group = Object.hasOwn(outcomes, goal) ? outcomes[goal] : undefined;
+  function filter(key: string, value: string) {
+    const q = new URLSearchParams(params);
+    if (value) q.set(key, value);
+    else q.delete(key);
+    setParams(q, { replace: true, preventScrollReset: true });
+  }
   const filtered = catalog.filter(
     (s) =>
+      (!group || group.includes(s.slug)) &&
       (!division || s.division === division) &&
       [
         s.name,
+        titles[s.slug],
         s.summary,
         s.division,
         s.location,
         s.deliverable,
-        ...choices(s.slug, items).map((i) => i.name),
+        ...choices(s.slug, items).flatMap((i) => [i.name, packages[i.slug]]),
       ]
         .join(" ")
         .toLowerCase()
         .includes(search.toLowerCase().trim()),
   );
+  if (group)
+    filtered.sort((a, b) => group.indexOf(a.slug) - group.indexOf(b.slug));
   if (s) {
     const options = choices(s.slug, items);
     const term = search.trim().toLowerCase();
@@ -79,7 +92,15 @@ export default function Services({
             <Kicker>
               {s.division} · {s.location}
             </Kicker>
-            <h1>{s.name}</h1>
+            <h1>{(item && packages[item.slug]) || titles[s.slug] || s.name}</h1>
+            {titles[s.slug] && (
+              <small className="service-term">
+                {item && packages[item.slug] ? item.name : s.name}
+              </small>
+            )}
+            <p className="plain-intro">
+              {(item && examples[item.slug]) || s.summary}
+            </p>
             {options.length > 1 && (
               <label className="variant">
                 Choose an option
@@ -95,7 +116,7 @@ export default function Services({
                   {!item && <option value="">Choose a service</option>}
                   {options.map((i) => (
                     <option key={i.slug} value={i.slug}>
-                      {i.name}
+                      {packages[i.slug] || i.name}
                       {item?.slug === i.slug ? "" : " · " + priceLabel([i])}
                     </option>
                   ))}
@@ -155,10 +176,21 @@ export default function Services({
               s.division === "Visuals") && (
               <Examples division={s.division} service={s.slug} />
             )}
+            <div className="delivery">
+              <strong>What you get</strong>
+              <p>{item?.deliveryScope || s.deliverable}</p>
+            </div>
             <details>
               <summary>What we’ll need</summary>
               <p>{s.needs}</p>
-              <p>{item?.deliveryScope || s.deliverable}</p>
+            </details>
+            <details>
+              <summary>What’s outside this package</summary>
+              <p>
+                {item?.slug === "api"
+                  ? "Extra connections, automatic background updates and third-party fees require separate planning."
+                  : s.excluded}
+              </p>
             </details>
           </section>
           <div className="shop service-pay">
@@ -206,7 +238,33 @@ export default function Services({
     >
       <div className="directory-heading">
         <h1>{division ? division + " services" : "Find a service"}</h1>
-        <Link to="/availability"><CalendarMark size={18} aria-hidden="true"/>Availability</Link>
+        <Link to="/availability">
+          <CalendarMark size={18} aria-hidden="true" />
+          Availability
+        </Link>
+      </div>
+      <div className="goal">
+        <label htmlFor="outcome">What are you trying to do?</label>
+        <select
+          id="outcome"
+          value={group ? goal : ""}
+          onChange={(e) => filter("goal", e.target.value)}
+        >
+          <option value="">All goals</option>
+          {Object.keys(outcomes).map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+        {goal === "Learn a skill" && (
+          <Link to="/academy" className="text-link">
+            Explore free lessons
+          </Link>
+        )}
+        {goal === "Help me decide" && (
+          <Link to="/request/custom" className="text-link">
+            Describe your project
+          </Link>
+        )}
       </div>
       <div className="filters">
         <nav aria-label="Filter by division" className="tabs">
@@ -216,7 +274,7 @@ export default function Services({
               aria-current={(division || "All") === d ? "page" : undefined}
               to={
                 (d === "All" ? "/services" : "/services/" + d.toLowerCase()) +
-                (search ? "?q=" + encodeURIComponent(search) : "")
+                (params.size ? "?" + params.toString() : "")
               }
             >
               {d}
@@ -231,21 +289,21 @@ export default function Services({
             aria-label="Search services"
             placeholder="Search services"
             value={search}
-            onChange={(e) =>
-              setParams(e.target.value ? { q: e.target.value } : {}, {
-                replace: true,
-              })
-            }
+            onChange={(e) => filter("q", e.target.value)}
           />
           {search && (
-            <button aria-label="Clear search" onClick={() => setParams({})}>
+            <button aria-label="Clear search" onClick={() => filter("q", "")}>
               <X />
             </button>
           )}
         </label>
       </div>
       {filtered.length ? (
-        <Cards items={filtered} search={search} />
+        <Cards
+          focusItem={goal === "Sell online" ? "payments" : undefined}
+          items={filtered}
+          search={search}
+        />
       ) : (
         <p role="status">
           No matches.{" "}
