@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
   CalendarDays,
   Disc3,
@@ -14,7 +14,6 @@ import {
   PanelsTopLeft,
 } from "lucide-react";
 import { VisualLesson } from "./VisualLesson";
-import "./lesson.css";
 
 const scenes = [
   "A new song, an old website",
@@ -107,10 +106,15 @@ function Brief({ onApply }: { onApply?: (brief: string) => void }) {
   const [from, setFrom] = useState("My website"),
     [to, setTo] = useState("Music platform"),
     [action, setAction] = useState("");
+  const previous = useLocation().state?.notes;
   const brief =
     from.trim() && to.trim() && action.trim()
       ? from.trim() + " / " + to.trim() + " — " + action.trim()
       : "";
+  const saved = typeof previous === "string" ? previous : "";
+  const notes = saved.includes(brief)
+    ? saved
+    : [saved, brief].filter(Boolean).join("\n");
   return (
     <div className="connection">
       <p>
@@ -158,11 +162,13 @@ function Brief({ onApply }: { onApply?: (brief: string) => void }) {
         >
           Add to checkout brief
         </button>
+      ) : notes.length > 2000 ? (
+        <p>Use a custom request for a brief over 2,000 characters.</p>
       ) : (
         <Link
           className="text-link"
           to="/services/api-integration?item=api"
-          state={{ notes: brief }}
+          state={{ notes }}
         >
           View service and pricing
         </Link>
@@ -170,7 +176,7 @@ function Brief({ onApply }: { onApply?: (brief: string) => void }) {
       <Link
         className="text-link"
         to="/request/api-integration"
-        state={{ notes: brief }}
+        state={{ notes }}
       >
         Request custom work with this idea
       </Link>

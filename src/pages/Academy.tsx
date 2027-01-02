@@ -1,3 +1,4 @@
+import { Glossary } from "./Glossary";
 import {lazy,Suspense} from "react";
 const ApiLesson=lazy(()=>import("./ApiLesson"));
 import { useSearchParams, Link } from "react-router";
@@ -52,6 +53,7 @@ export default function Academy() {
     <Link className="text-link" to="/academy">All Academy tracks</Link>
     <h1>How apps communicate</h1>
     <Suspense fallback={<p>Loading demo…</p>}><ApiLesson/></Suspense>
+    <Glossary division="Systems"/>
     <section className="rule"><h2>Under the Hood</h2><p>Coming to Academy for free profiles. Follow a cover art order from Intervised to Square and learn how the studio checks for payment.</p></section>
   </div>;
   const index = Math.max(0, tracks.findIndex(([t]) => t === params.get("track")));

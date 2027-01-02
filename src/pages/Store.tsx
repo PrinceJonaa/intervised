@@ -126,7 +126,7 @@ export function Checkout({
   hours,
   brief,
 }: {
-  brief?: {notes:string;change:(value:string)=>void};
+  brief?: { notes: string; change: (value: string) => void };
   hours?: Hours;
   item?: CatalogItem;
   items: CatalogItem[];
@@ -145,7 +145,7 @@ export function Checkout({
   const [start, set] = useState(
     Number.isFinite(Date.parse(incoming)) ? incoming : "",
   );
-  useEffect(() => key(""), [start,brief?.notes]);
+  useEffect(() => key(""), [start, brief?.notes]);
   const [extras, choose] = useState<string[]>([]);
   const [percent, pay] = useState(
     q.get("schedule") === "deposit_50" ? 50 : 100,
@@ -319,7 +319,17 @@ export function Checkout({
                 <textarea
                   name="notes"
                   rows={2}
-                  {...(brief ? {value:brief.notes,onChange:(e:React.ChangeEvent<HTMLTextAreaElement>)=>brief.change(e.target.value)} : {defaultValue:draft?.notes || (project ? "Reference: " + project + " — " : "")})}
+                  {...(brief
+                    ? {
+                        value: brief.notes,
+                        onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                          brief.change(e.target.value),
+                      }
+                    : {
+                        defaultValue:
+                          draft?.notes ||
+                          (project ? "Reference: " + project + " — " : ""),
+                      })}
                   maxLength={2000}
                   placeholder="Add references or a private file link. Never send passwords."
                 />

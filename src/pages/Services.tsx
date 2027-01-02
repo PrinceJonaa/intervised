@@ -1,3 +1,4 @@
+import { Glossary } from "./Glossary";
 import { lazy, Suspense, useState } from "react";
 import { useLocation } from "react-router";
 const ApiLesson = lazy(() => import("./ApiLesson"));
@@ -100,10 +101,14 @@ export default function Services({
             <Kicker>
               {s.division} · {s.location}
             </Kicker>
-            <h1>{(item && packages[item.slug]) || titles[s.slug] || s.name}</h1>
+            <h1>
+              {(item && item !== options[0] && packages[item.slug]) ||
+                titles[s.slug] ||
+                s.name}
+            </h1>
             {titles[s.slug] && (
               <small className="service-term">
-                {item && packages[item.slug] ? item.name : s.name}
+                {item && item !== options[0] ? item.name : s.name}
               </small>
             )}
             <p className="plain-intro">
@@ -215,6 +220,11 @@ export default function Services({
               s.division === "Visuals") && (
               <Examples division={s.division} service={s.slug} />
             )}
+            <Glossary
+              key={item?.slug || s.slug}
+              division={s.division}
+              item={item?.slug}
+            />
             <div className="delivery">
               <strong>What you get</strong>
               <p>{item?.deliveryScope || s.deliverable}</p>

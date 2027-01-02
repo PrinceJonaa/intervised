@@ -14,6 +14,8 @@ import "./pages/filter-bench.css";
 import "./pages/study.css";
 import "./service-menu.css";
 import "./discovery.css";
+import "./pages/lesson.css";
+import "./pages/glossary.css";
 
 const root = document.getElementById("root")!;
 const app = (

@@ -1,3 +1,4 @@
+import { titles } from "../src/discovery";
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { catalog as seed } from "../src/catalog.ts";
@@ -74,7 +75,7 @@ test("catalog search, empty state, direct detail pages and divisions", async ({
   await expect(page.locator(".card")).toHaveCount(seed.filter(x=>x.division==="Visuals").length);
   for (const s of seed) {
     await page.goto("/services/" + s.slug);
-    await expect(page.locator("h1")).toHaveText(s.name);
+    await expect(page.locator("h1")).toHaveText(titles[s.slug] || s.name);
     await expect(page.locator(".price-now")).toContainText("$")
     await expect(page.locator(".service-pay .button")).toHaveCount(1)
     await expect(page.getByText("See prices and book")).toHaveCount(0)
@@ -145,7 +146,7 @@ test("keyboard menu, Lab, return, reduced motion and mobile overflow", async ({
   await page.keyboard.press("Enter");
   await page
     .getByRole("navigation", { name: "Explore" })
-    .getByText("Lab")
+    .getByText("Lab",{exact:true})
     .click();
   await page.getByRole("button", { name: "Experiments", exact: true }).click();
   await page.getByRole("button", { name: "Hear original" }).click();
