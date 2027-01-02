@@ -15,14 +15,8 @@ import {
 } from "lucide-react";
 import { VisualLesson } from "./VisualLesson";
 
-const scenes = [
-  "A new song, an old website",
-  "Connect the two",
-  "Ask for the latest release",
-  "Try releasing a song",
-  "Where else does this work?",
-  "Plan your connection",
-];
+import { apiScenes as scenes } from "../learningModel";
+import { mark } from "../learningStore";
 const uses = [
   [
     "Bookings",
@@ -159,7 +153,10 @@ function Brief({ onApply, savedNotes }: LessonProps) {
           type="button"
           className="apply"
           disabled={!brief}
-          onClick={() => onApply(brief)}
+          onClick={() => {
+            mark("api", 5, "tried");
+            onApply(brief);
+          }}
         >
           Add to checkout brief
         </button>
@@ -192,7 +189,7 @@ export default function ApiLesson({ onApply, savedNotes }: LessonProps) {
     [example, pick] = useState(0);
   const [, Left, Right, question, answer] = uses[example];
   return (
-    <VisualLesson title="API basics · Simulation" scenes={scenes}>
+    <VisualLesson id="api" title="API basics · Simulation" scenes={scenes}>
       {(step) => {
         const linked = step === 1 || step === 2 || (step === 3 && connected);
         const song = step === 3 ? release : 1;
@@ -246,7 +243,13 @@ export default function ApiLesson({ onApply, savedNotes }: LessonProps) {
                 <p>
                   Request · Your site asks the platform for your newest song.
                 </p>
-                <button type="button" onClick={() => ask(!asked)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    mark("api", 2, "tried");
+                    ask(!asked);
+                  }}
+                >
                   {asked ? "Reset example" : "Get latest release"}
                 </button>
                 <p role="status">
@@ -277,7 +280,10 @@ export default function ApiLesson({ onApply, savedNotes }: LessonProps) {
                 </p>
                 <button
                   type="button"
-                  onClick={() => publish((release + 1) % records.length)}
+                  onClick={() => {
+                    mark("api", 3, "tried");
+                    publish((release + 1) % records.length);
+                  }}
                 >
                   Release a new song
                 </button>
@@ -303,7 +309,10 @@ export default function ApiLesson({ onApply, savedNotes }: LessonProps) {
                   Try another example
                   <select
                     value={example}
-                    onChange={(e) => pick(Number(e.target.value))}
+                    onChange={(e) => {
+                      mark("api", 4, "tried");
+                      pick(Number(e.target.value));
+                    }}
                   >
                     {uses.map(([name], i) => (
                       <option key={name} value={i}>

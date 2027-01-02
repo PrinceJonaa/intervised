@@ -1,22 +1,38 @@
+import { useSearchParams, Link } from "react-router";
+import { blank, count } from "../learningModel";
+import { useLibrary, mark } from "../learningStore";
 import { useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 
 // Keep experiments mounted in the parent while moving between scenes.
 export function VisualLesson({
+  id,
   title,
   scenes,
   children,
 }: {
+  id: string;
   title: string;
   scenes: string[];
   children: (step: number, go: (i: number) => void) => ReactNode;
 }) {
-  const [step, setStep] = useState(0);
+  const { library, paused } = useLibrary();
+  const row = library[id] || blank;
+  const [q] = useSearchParams();
+  const target = Number(q.get("section") ?? 0);
+  const [current, setStep] = useState<number | null>(null);
+  const step =
+    current ??
+    (Number.isInteger(target) && target >= 0 && target < scenes.length
+      ? target
+      : 0);
+  const read = !!(row.read & (1 << step));
   const heading = useRef<HTMLHeadingElement>(null);
   const touch = useRef<{ clientX: number; clientY: number } | null>(null);
   const last = step === scenes.length - 1;
   function go(i: number) {
     if (i < 0 || i >= scenes.length) return;
+    mark(id, i, "seen");
     setStep(i);
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: "nearest" });
@@ -29,11 +45,17 @@ export function VisualLesson({
           {step + 1} / {scenes.length}
         </span>
       </div>
+      {current === null && row.updated > 0 && step !== row.at && (
+        <button type="button" onClick={() => go(row.at)}>
+          Resume · {scenes[row.at]}
+        </button>
+      )}
       <div className="lesson-rail">
         {scenes.map((name, i) => (
           <button
             type="button"
             key={name}
+            data-read={!!(row.read & (1 << i))}
             aria-label={name}
             aria-current={step === i ? "step" : undefined}
             onClick={() => go(i)}
@@ -63,6 +85,18 @@ export function VisualLesson({
         }}
       >
         {children(step, go)}
+      </div>
+      <div className="reading-tools">
+        {paused ? (
+          <small>History paused</small>
+        ) : (
+          <button type="button" onClick={() => mark(id, step, "read", !read)}>
+            {read ? "Mark unread" : "Mark read"}
+          </button>
+        )}
+        <Link to="/academy?view=learning">
+          {count(row.read)} of {scenes.length} read · My Learning
+        </Link>
       </div>
       <div className="lesson-nav">
         <button type="button" disabled={!step} onClick={() => go(step - 1)}>

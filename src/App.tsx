@@ -51,6 +51,8 @@ const Services = lazy(() => import("./pages/Services")),
   Booking = lazy(() => import("./pages/Booking")),
   PublicDestinations = lazy(() => import("./pages/PublicDestinations"));
 const pages = {
+  "My Learning": "/academy?view=learning",
+  "Under the Hood": "/academy?view=hood",
   Availability: "/availability",
   Work: "/work",
   Home: "/",
@@ -78,6 +80,8 @@ const mainLinks = [
 const moreLinks = [
   "Availability",
   "Systems",
+  "My Learning",
+  "Under the Hood",
   "Journal",
   "Photography",
   "Lab",
@@ -529,7 +533,7 @@ function RouteFocus() {
   const action = useNavigationType();
   const identity =
     pathname +
-    (pathname === "/academy" ? new URLSearchParams(search).get("lesson") || "" : "") +
+    (pathname === "/academy" ? ["view","episode","lesson"].map(k=>new URLSearchParams(search).get(k)||"").join("/") : "") +
     (pathname === "/about"
       ? new URLSearchParams(search).get("profile") || ""
       : "") +

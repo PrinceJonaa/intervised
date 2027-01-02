@@ -1,0 +1,229 @@
+.learn-page {
+  max-width: 1080px;
+  padding-block: 32px 145px;
+}
+.learn-page h1 {
+  font: 400 clamp(48px, 7vw, 92px)/1.02 var(--display);
+  margin: 22px 0;
+  letter-spacing: -0.025em;
+}
+.learn-page h2 {
+  font: 400 clamp(32px, 4vw, 52px)/1.1 var(--display);
+  margin: 38px 0 12px;
+}
+.learn-page p {
+  line-height: 1.5;
+  color: #d2cbbb;
+  max-width: 65ch;
+}
+.learn-nav,
+.learn-actions,
+.reading-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+}
+.learn-nav {
+  border-block: 1px solid #403931;
+  margin: 12px 0 24px;
+  padding: 6px 0;
+}
+.learn-nav a,
+.learn-actions button,
+.learn-actions a,
+.learn-row button,
+.practice-unit button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    500 14px/1.35 Inter,
+    sans-serif;
+  min-height: 44px;
+  color: #e5c394;
+}
+.learn-nav svg,
+.learn-row svg,
+.learn-resume svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.learn-nav a:hover,
+.learn-page button:hover,
+.learn-row a:hover {
+  color: white;
+  text-decoration: underline;
+}
+.learn-profile {
+  margin: 18px 0;
+  padding: 18px 0;
+  border-block: 1px solid #403931;
+}
+.learn-profile p {
+  margin: 8px 0;
+}
+.learn-actions .button:not(.secondary),
+.learn-actions button[aria-pressed="true"],
+.lesson .learn-actions button[aria-pressed="true"] {
+  background: #e6c591;
+  color: #13100b;
+  padding: 10px 14px;
+}
+.learn-resume,
+.learn-row {
+  display: block;
+  border-block-start: 1px solid #443a2c;
+  padding: 22px 0;
+}
+.learn-resume {
+  padding: clamp(16px, 3vw, 32px);
+  background: #17140f;
+  border-left: 2px solid #e1be84;
+}
+.learn-resume strong,
+.learn-row h3,
+.learn-stats strong {
+  display: block;
+  color: #f3eadc;
+  font: 400 clamp(28px, 3.1vw, 42px)/1.12 var(--display);
+  margin: 8px 0;
+}
+.learn-page small,
+.learn-resume small {
+  font: 12px/1.5 var(--caption);
+  color: #ddbe8f;
+}
+.learn-stats,
+.episode-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+.learn-stats {
+  font-size: 13px;
+  color: #d0c8b9;
+  gap: 4px;
+}
+.learn-stats strong {
+  color: #e7c48c;
+  font-size: 48px;
+}
+.learn-row progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  accent-color: #e2b879;
+  margin-block: 12px;
+}
+.learn-row details summary {
+  font-size: 15px;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+.learn-row details a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 13px 0;
+  border-block-start: 1px solid #39352f;
+  font:
+    15px/1.4 Inter,
+    sans-serif;
+}
+.learn-row details a small {
+  flex-shrink: 0;
+}
+.reading-tools {
+  margin-top: 18px;
+  justify-content: space-between;
+}
+.lesson .reading-tools :is(a, button) {
+  border: 0;
+  font-size: 13px;
+  padding: 4px;
+}
+.lesson .lesson-rail button[data-read="true"] {
+  background: linear-gradient(#ebc795, #ebc795) center/100% 5px no-repeat;
+}
+.lesson .lesson-rail button[aria-current="step"] {
+  box-shadow: inset 0 -1px #ebc795;
+}
+.practice-unit {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-left: 1px solid #474138;
+  padding-left: 10px;
+}
+.practice-unit[data-current="true"] {
+  border-color: #edc688;
+}
+.practice-unit label {
+  flex: 1;
+}
+.practice-unit button {
+  font-size: 12px;
+}
+.machine .learn-actions {
+  gap: 8px;
+}
+.flow-chart {
+  display: grid;
+  grid-template: 120px/1fr minmax(64px, 22%) 1fr;
+  background: #080808;
+  align-items: center;
+  text-align: center;
+  margin: 18px 0;
+  padding: 8px;
+  color: #f7ead5;
+}
+.flow-chart > div {
+  font: 400 clamp(19px, 2.4vw, 32px)/1.12 var(--display);
+  overflow-wrap: anywhere;
+}
+.flow-chart small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin-bottom: 9px;
+}
+.flow-chart svg {
+  grid-area: 1/2;
+  width: 100%;
+  stroke: #daba84;
+  fill: #080808;
+  justify-self: center;
+}
+.flow-chart svg + svg {
+  width: 33%;
+  height: auto;
+  fill: none;
+}
+.machine .learn-actions button {
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow-chart div:last-child {
+    animation: term-in 0.3s ease-out;
+  }
+}
+@media (max-width: 800px) {
+  .episode-list {
+    grid-template-columns: 1fr;
+  }
+  .learn-nav {
+    gap: 4px 11px;
+  }
+  .learn-nav a {
+    font-size: 13px;
+  }
+  .learn-row details a {
+    align-items: start;
+    flex-direction: column;
+  }
+}

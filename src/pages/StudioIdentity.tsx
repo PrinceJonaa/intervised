@@ -11,7 +11,7 @@ type AuthResult = {
   totp?: { secret: string; qr_code?: string };
 };
 
-async function auth(
+export async function auth(
   path: string,
   body?: object,
   token?: string,
