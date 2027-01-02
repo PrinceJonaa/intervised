@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, BookOpen, Layers3 } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Layers3,
+  SlidersHorizontal,
+} from "lucide-react";
 import { lessons, lessonPath, blank, count, series } from "../learningModel";
 import {
   useLibrary,
@@ -22,6 +27,10 @@ export function LearnNav() {
       <Link to="/academy?view=learning">
         <BookOpen aria-hidden="true" />
         My Learning
+      </Link>
+      <Link to="/academy?view=labs">
+        <SlidersHorizontal aria-hidden="true" />
+        Practice labs
       </Link>
       <Link to="/academy?view=hood">
         <Layers3 aria-hidden="true" />

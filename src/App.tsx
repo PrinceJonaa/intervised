@@ -533,7 +533,7 @@ function RouteFocus() {
   const action = useNavigationType();
   const identity =
     pathname +
-    (pathname === "/academy" ? ["view","episode","lesson"].map(k=>new URLSearchParams(search).get(k)||"").join("/") : "") +
+    (pathname === "/academy" ? ["view","episode","lesson","lab","project"].map(k=>new URLSearchParams(search).get(k)||"").join("/") : "") +
     (pathname === "/about"
       ? new URLSearchParams(search).get("profile") || ""
       : "") +

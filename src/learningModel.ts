@@ -1,3 +1,4 @@
+import { labs } from "./labs.ts";
 import { tracks } from "./tracks.ts";
 export const apiScenes = [
   "A new song, an old website",
@@ -57,10 +58,12 @@ export const lessons = [
     sections: ["Step one", "Step two", "Step three"],
   })),
   ...series,
+  ...labs,
 ];
 export function lessonPath(id: string, step?: number) {
-  const link =
-    id === "api"
+  const link = labs.some((l) => l.id === id)
+    ? "/academy?view=labs&lab=" + id
+    : id === "api"
       ? "/academy?lesson=api"
       : series.some((e) => e.id === id)
         ? "/academy?episode=" + id

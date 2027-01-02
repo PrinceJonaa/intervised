@@ -1,3 +1,4 @@
+import Labs from "./Labs";
 import { Glossary } from "./Glossary";
 import { lazy, Suspense } from "react";
 const ApiLesson = lazy(() => import("./ApiLesson"));
@@ -66,6 +67,7 @@ function isPracticeTrack(value: string): value is keyof typeof practice {
 
 export default function Academy() {
   const [params, navigate] = useSearchParams();
+  if (params.get("view") === "labs") return <Labs key={params.toString()} />;
   if (params.get("view") === "learning") return <MyLearning />;
   if (params.get("view") === "hood" || params.has("episode"))
     return <UnderHood key={params.get("episode")} />;

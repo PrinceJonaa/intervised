@@ -1,3 +1,4 @@
+import { ServiceDemo } from "./Experiment";
 import { Glossary } from "./Glossary";
 import { lazy, Suspense, useState } from "react";
 import { useLocation } from "react-router";
@@ -221,6 +222,11 @@ export default function Services({
               s.division === "Visuals") && (
               <Examples division={s.division} service={s.slug} />
             )}
+            <ServiceDemo
+              key={"demo-" + item?.slug}
+              service={s.slug}
+              item={item?.slug}
+            />
             <Glossary
               key={item?.slug || s.slug}
               division={s.division}

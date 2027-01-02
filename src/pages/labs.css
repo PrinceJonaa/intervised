@@ -1,0 +1,114 @@
+.bench,
+.folio,
+.lab-index {
+  border-block: 1px solid #38342f;
+  padding: 18px 0;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bench > svg,
+.bench input,
+.folio input,
+.folio textarea,
+.folio select,
+.atlas select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  accent-color: #e5bf86;
+  min-height: 44px;
+}
+.bench > svg {
+  max-height: 295px;
+  background: #100f0e;
+  margin: 14px auto;
+}
+.bench output,
+.bench small,
+.atlas small,
+.folio small {
+  display: block;
+  font: 500 13px/1.5 var(--caption);
+  color: #e5bf86;
+  margin: 8px 0;
+}
+.service-demo button,
+.bench button,
+.bench a,
+.folio button,
+.folio a,
+.atlas a,
+.atlas button,
+.lab-index a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  color: #e5bf86;
+  background: none;
+  border: none;
+  font:
+    500 15px/1.35 Inter,
+    sans-serif;
+  min-height: 44px;
+  padding: 6px 14px 6px 0;
+  cursor: pointer;
+  text-align: left;
+}
+.bench button:disabled,
+.folio button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bench svg:not(:first-child):not(:only-child):is(.lucide),
+.service-demo .lucide,
+.folio .lucide,
+.atlas .lucide,
+.lab-index .lucide {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.signal-chain {
+  display: flex;
+  align-items: center;
+  background: #151311;
+  border: 1px solid #38342f;
+  padding: 28px 0;
+}
+.signal-chain span {
+  flex: 1;
+  position: relative;
+  text-align: center;
+  padding: 0 8px;
+  font-size: clamp(13px, 2vw, 17px);
+}
+.signal-chain svg.lucide {
+  position: absolute;
+  left: -10px;
+  top: calc(50% - 9px);
+  color: #e5bf86;
+  width: 18px;
+}
+.ear {
+  border-top: 1px solid #38342f;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.ear input {
+  padding-top: 10px;
+}
+.lab-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 18px;
+}
+.lab-index a {
+  font: 400 32px/1 var(--display);
+}
+.lab-index p {
+  font-size: 15px;
+  margin: 6px 0;
+}
