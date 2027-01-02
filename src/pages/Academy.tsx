@@ -1,3 +1,4 @@
+import { Capture, NotebookPage, PublicProject } from "./Notebook";
 import Labs from "./Labs";
 import { Glossary } from "./Glossary";
 import { lazy, Suspense } from "react";
@@ -43,6 +44,7 @@ function Checklist({ name }: { name: keyof typeof practice }) {
           >
             {row.read & (1 << i) ? "Mark unread" : "Mark read"}
           </button>
+          <Capture lesson={name} section={i} scope={scope} />
         </div>
       ))}
       <div className="study-line">
@@ -67,6 +69,20 @@ function isPracticeTrack(value: string): value is keyof typeof practice {
 
 export default function Academy() {
   const [params, navigate] = useSearchParams();
+  if (params.has("project") || params.get("view") === "notebook")
+    return (
+      <div className="wrap page learn-page">
+        <LearnNav />
+        {params.has("project") ? (
+          <PublicProject
+            key={params.get("project")}
+            token={params.get("project") || ""}
+          />
+        ) : (
+          <NotebookPage key={params.toString()} />
+        )}
+      </div>
+    );
   if (params.get("view") === "labs") return <Labs key={params.toString()} />;
   if (params.get("view") === "learning") return <MyLearning />;
   if (params.get("view") === "hood" || params.has("episode"))

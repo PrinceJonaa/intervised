@@ -28,6 +28,8 @@ export function LearnNav() {
         <BookOpen aria-hidden="true" />
         My Learning
       </Link>
+      <Link to="/academy?view=notebook">Notebook</Link>
+      <Link to="/academy?view=notebook&kind=Project">Portfolio</Link>
       <Link to="/academy?view=labs">
         <SlidersHorizontal aria-hidden="true" />
         Practice labs

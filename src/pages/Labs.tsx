@@ -1,3 +1,4 @@
+import { Capture } from "./Notebook";
 import { Link, useSearchParams } from "react-router";
 import {
   Cable,
@@ -18,7 +19,7 @@ import { LearnNav } from "./MyLearning";
 export default function Labs() {
   const [q] = useSearchParams();
   const lab = labs.find((l) => l.id === q.get("lab"));
-  const { library, paused } = useLibrary();
+  const { library, paused, scope } = useLibrary();
   const setting = Number(q.get("setting"));
   return (
     <div className="wrap page learn-page">
@@ -49,16 +50,24 @@ export default function Labs() {
                   if (!paused && !tried) mark(lab.id, step, "tried");
                 }}
               >
-                {() => (
-                  <details>
-                    <summary>Try a challenge</summary>
-                    <p>
-                      Predict what changes between “
-                      {scene.info[2].split("|")[0]}” and “
-                      {scene.info[4].split("|")[0]}”. Test both. Where would
-                      this difference matter in your next project?
-                    </p>
-                  </details>
+                {(value) => (
+                  <>
+                    <details>
+                      <summary>Try a challenge</summary>
+                      <p>
+                        Predict what changes between “
+                        {scene.info[2].split("|")[0]}” and “
+                        {scene.info[4].split("|")[0]}”. Test both. Where would
+                        this difference matter in your next project?
+                      </p>
+                    </details>
+                    <Capture
+                      lesson={lab.id}
+                      section={step}
+                      scope={scope}
+                      setting={value}
+                    />
+                  </>
                 )}
               </Experiment>
             );

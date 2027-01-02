@@ -1,3 +1,5 @@
+import { Capture } from "./Notebook";
+import { labs } from "../labs";
 import { useSearchParams, Link } from "react-router";
 import { blank, count } from "../learningModel";
 import { useLibrary, mark } from "../learningStore";
@@ -16,7 +18,7 @@ export function VisualLesson({
   scenes: string[];
   children: (step: number, go: (i: number) => void) => ReactNode;
 }) {
-  const { library, paused, ready } = useLibrary();
+  const { library, paused, ready, scope } = useLibrary();
   const row = library[id] || blank;
   const [q] = useSearchParams();
   const target = Number(q.get("section") ?? 0);
@@ -118,6 +120,9 @@ export function VisualLesson({
           {count(row.read)} of {scenes.length} read · My Learning
         </Link>
       </div>
+      {!labs.some((l) => l.id === id) && (
+        <Capture key={step} lesson={id} section={step} scope={scope} />
+      )}
       <div className="lesson-nav">
         <button type="button" disabled={!step} onClick={() => go(step - 1)}>
           <ArrowLeft aria-hidden="true" />
