@@ -1,3 +1,4 @@
+import {titles,packages} from "./discovery";
 import {choices,priceLabel} from "./serviceMenu"
 import {useSessions} from "./studioSessions"
 import {offers} from "./offers"
@@ -103,10 +104,10 @@ export function ServiceArtwork({ service }: { service: Service }) {
 }
 export function Card({
   service: s,
-  ready = true, rate,query,
+  ready = true, rate,query,choice,choiceName,
 }: {
   service: Service;
-  ready?: boolean;rate?:string;query?:string;
+  ready?: boolean;choice?:string;choiceName?:string;rate?:string;query?:string;
 }) {
   const Icon = serviceIcons[s.slug] ?? icons[s.division];
   const image = servicePhoto(s.division, s.slug);
@@ -114,7 +115,7 @@ export function Card({
     <Link
       data-division={s.division}
       className={image ? "card" : "card without-image"}
-      to={path(s)+(query?"?q="+encodeURIComponent(query):"")}
+      to={path(s)+(choice?"?item="+encodeURIComponent(choice):query?"?q="+encodeURIComponent(query):"")}
     >
       {image ? (
         <img
@@ -136,7 +137,8 @@ export function Card({
         </span>
       </div>
       <div>
-        <h3>{s.name}</h3>
+        <h3>{choiceName || titles[s.slug] || s.name}</h3>
+        {titles[s.slug] && !choice && <span className="service-term">{s.name}</span>}
         <div className="card-location">
           {rate || s.location}
         </div>
@@ -146,18 +148,22 @@ export function Card({
 }
 export function Cards({
   items,
-  defer = false,search,
+  defer = false,search,focusItems,
 }: {
   items: Service[];
-  defer?: boolean;search?:string;
+  focusItems?:string[];defer?: boolean;search?:string;
 }) {
   const { root, ready } = useNear(defer);
   const {catalog,store}=useSessions();
   return (
     <div ref={root} className="cards">
-      {items.map((s) => (
-        <Card key={s.slug} service={s} ready={ready} query={search} rate={priceLabel(choices(s.slug,store?catalog:offers))} />
-      ))}
+      {items.map((s) => {
+        const list=choices(s.slug,store?catalog:offers);
+        const term=search?.trim().toLowerCase();
+        const match=term ? list.find(i=>packages[i.slug]?.toLowerCase().includes(term)||i.name.toLowerCase().includes(term)) : list.find(i=>focusItems?.includes(i.slug));
+        const pick=match && match!==list[0] ? match : undefined;
+        return <Card key={s.slug} service={s} ready={ready} query={search} choice={pick?.slug} choiceName={pick && (packages[pick.slug] || pick.name)} rate={priceLabel(pick?[pick]:list)} />;
+      })}
     </div>
   );
 }

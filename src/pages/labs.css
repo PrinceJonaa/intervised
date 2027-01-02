@@ -1,0 +1,262 @@
+.bench,
+.folio,
+.lab-index {
+  border-block: 1px solid #38342f;
+  padding: 18px 0;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bench > svg,
+.bench input,
+.folio input,
+.folio textarea,
+.folio select,
+.atlas select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  accent-color: #e5bf86;
+  min-height: 44px;
+}
+.bench > svg {
+  max-height: 295px;
+  background: #100f0e;
+  margin: 14px auto;
+}
+.bench output,
+.bench small,
+.atlas small,
+.folio small {
+  display: block;
+  font: 500 13px/1.5 var(--caption);
+  color: #e5bf86;
+  margin: 8px 0;
+}
+.service-demo button,
+.bench button,
+.bench a,
+.folio button,
+.folio a,
+.atlas a,
+.atlas button,
+.lab-index a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  color: #e5bf86;
+  background: none;
+  border: none;
+  font:
+    500 15px/1.35 Inter,
+    sans-serif;
+  min-height: 44px;
+  padding: 6px 14px 6px 0;
+  cursor: pointer;
+  text-align: left;
+}
+.bench button:disabled,
+.folio button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bench svg:not(:first-child):not(:only-child):is(.lucide),
+.service-demo .lucide,
+.folio .lucide,
+.atlas .lucide,
+.lab-index .lucide {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.signal-chain {
+  display: flex;
+  align-items: center;
+  background: #151311;
+  border: 1px solid #38342f;
+  padding: 28px 0;
+}
+.signal-chain span {
+  flex: 1;
+  position: relative;
+  text-align: center;
+  padding: 0 8px;
+  font-size: clamp(13px, 2vw, 17px);
+}
+.signal-chain svg.lucide {
+  position: absolute;
+  left: -10px;
+  top: calc(50% - 9px);
+  color: #e5bf86;
+  width: 18px;
+}
+.ear {
+  border-top: 1px solid #38342f;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.ear input {
+  padding-top: 10px;
+}
+.lab-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  gap: 18px;
+}
+.lab-index a {
+  font: 400 32px/1 var(--display);
+}
+.lab-index p {
+  font-size: 15px;
+  margin: 6px 0;
+}
+.folio label,
+.atlas label {
+  display: block;
+  font:
+    500 14px/1.5 Inter,
+    sans-serif;
+  margin: 12px 0;
+  color: #efe5d5;
+}
+.folio input,
+.folio textarea,
+.folio select,
+.atlas select {
+  padding: 10px;
+  border: 1px solid #60554a;
+  color: #efe5d5;
+  background: #141312;
+  font-size: 16px;
+  margin-top: 4px;
+}
+.folio p {
+  white-space: pre-wrap;
+}
+.folio textarea {
+  min-height: 105px;
+}
+.folio h3 {
+  font: 400 32px/1.12 var(--display);
+  margin: 12px 0;
+}
+.folio mark {
+  background: #eed4a7;
+  color: #141313;
+}
+.practice-unit {
+  flex-wrap: wrap;
+}
+.practice-unit > .folio {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.atlas .branch {
+  margin-left: 10px;
+  padding: 16px 0 16px 24px;
+  border-left: 1px solid #6e5941;
+  position: relative;
+}
+.branch::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 36px;
+  width: 18px;
+  height: 1px;
+  background: #6e5941;
+}
+.atlas button[aria-pressed="true"] {
+  color: #0d0d0d;
+  background: #e5bf86;
+  padding: 8px 12px;
+}
+.atlas .cluster {
+  display: flex;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+.atlas .branch button {
+  font-size: 20px;
+  color: #ede4d8;
+}
+.service-evidence:has(.bench) {
+  position: static;
+}
+.bench :is(input, button, a) {
+  scroll-margin-bottom: 130px;
+}
+.lab-jump select {
+  width: 100%;
+  display: block;
+  background: #151311;
+  border: 1px solid #60554a;
+  color: #efe5d5;
+  padding: 10px;
+  min-height: 44px;
+  font-size: 16px;
+  margin-top: 6px;
+}
+.desk fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.desk details,
+.class-block li {
+  padding: 16px 0;
+  border-bottom: 1px solid #38342f;
+}
+.class-block li {
+  list-style: none;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.class-block ol {
+  padding: 0;
+}
+.class-block svg {
+  width: 18px;
+  flex: none;
+  color: #e5bf86;
+}
+.class-block :is(img, video, audio) {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+}
+.class-block p,
+.class-block blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.class-block textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0;
+  background: #151311;
+  color: #efe5d5;
+  border: 1px solid #60554a;
+  min-height: 115px;
+  padding: 12px;
+  font-size: 16px;
+}
+.desk input,
+.desk select,
+.desk textarea {
+  scroll-margin-bottom: 135px;
+}
+.lesson-rail {
+  flex-wrap: wrap;
+}
+.lesson .lesson-rail button {
+  min-width: 21px;
+}

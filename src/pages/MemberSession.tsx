@@ -1,3 +1,4 @@
+import {forgetSession} from "../learningStore";
 import { StudioIdentity } from "./StudioIdentity";
 import { Editorial } from "./Editorial";
 import { Assignments } from "./Assignments";
@@ -69,7 +70,7 @@ export function MemberSession() {
         if (result.signedIn !== false) throw Error();
         set("guest");
         own(false); edit(false); manage(false); setDesk("Studio");
-        clearPrivateClientCaches();
+        clearPrivateClientCaches();forgetSession();
         say("Studio session ended.");
       } else {
         let current = await call("status");

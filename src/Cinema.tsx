@@ -190,11 +190,11 @@ export default function Cinema() {
       </div>
       <div className="transport">
         <Link to="/services">
-          Find a service <ArrowUpRight />
+          Services &amp; pricing <ArrowUpRight aria-hidden="true" />
         </Link>
         {timeline(false)}
-        <Link to="/request/custom">
-          Start a project <ArrowUpRight />
+        <Link to="/work">
+          View our work <ArrowUpRight />
         </Link>
       </div>
       {intro && (

@@ -30,7 +30,7 @@ export default function PublicDestinations() {
       <div className="wrap page">
         <Kicker>Member access</Kicker>
         <h1>Account</h1>
-        <Link className="text-link" to="/orders">My orders and licenses</Link><MemberSession />
+        <Link className="text-link" to="/orders">My orders and licenses</Link><Link className="text-link" to="/academy?view=learning">My Learning</Link><MemberSession />
         <Button to="/contact?topic=Project%20support">
           Get project support
         </Button>

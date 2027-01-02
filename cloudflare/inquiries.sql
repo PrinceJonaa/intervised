@@ -409,3 +409,45 @@ CREATE TABLE IF NOT EXISTS store_hours (
  licensed INTEGER NOT NULL CHECK(licensed IN (0,1)),
  actor TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch())
 ) STRICT;
+CREATE TABLE IF NOT EXISTS learner_sessions (
+ digest TEXT PRIMARY KEY CHECK(length(digest)=64),
+ principal TEXT NOT NULL,
+ expires INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS learner_expiry ON learner_sessions(expires);
+CREATE TABLE IF NOT EXISTS learning_progress (
+ principal TEXT PRIMARY KEY,
+ revision INTEGER NOT NULL DEFAULT 1,
+ library TEXT NOT NULL CHECK(json_valid(library)),
+ updated INTEGER NOT NULL DEFAULT(unixepoch())
+) STRICT;
+CREATE TABLE IF NOT EXISTS academy_entries (
+  owner TEXT NOT NULL,
+  id TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 1,
+  updated INTEGER NOT NULL DEFAULT (unixepoch()),
+  history TEXT NOT NULL DEFAULT '[]',
+  share TEXT UNIQUE,
+  PRIMARY KEY(owner,id)
+);
+CREATE TABLE IF NOT EXISTS academy_instructors (
+ principal TEXT PRIMARY KEY REFERENCES studio_members(principal)
+) STRICT;
+CREATE TABLE IF NOT EXISTS academy_roster (
+ instructor TEXT NOT NULL REFERENCES academy_instructors(principal) ON DELETE CASCADE,
+ code TEXT NOT NULL,
+ PRIMARY KEY(instructor,code)
+) STRICT;
+CREATE TABLE IF NOT EXISTS academy_editions (
+ id TEXT NOT NULL,
+ revision INTEGER NOT NULL,
+ author TEXT NOT NULL REFERENCES studio_members(principal),
+ state TEXT NOT NULL CHECK(state IN ('Draft','Published','Withdrawn')),
+ audience TEXT NOT NULL,
+ targets TEXT NOT NULL CHECK(json_valid(targets)),
+ lesson TEXT NOT NULL CHECK(json_valid(lesson)),
+ created INTEGER NOT NULL DEFAULT(unixepoch()),
+ PRIMARY KEY(id,revision)
+) STRICT;
+CREATE INDEX IF NOT EXISTS academy_author ON academy_editions(author,id,revision);

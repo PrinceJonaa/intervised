@@ -1,41 +1,66 @@
+const Classes = lazy(() => import("./Classes"));
+import KnowledgeMap from "./KnowledgeMap";
+import { Capture, NotebookPage, PublicProject } from "./Notebook";
+import Labs from "./Labs";
+import { Glossary } from "./Glossary";
+import { lazy, Suspense } from "react";
+const ApiLesson = lazy(() => import("./ApiLesson"));
 import { useSearchParams, Link } from "react-router";
-import { useEffect, useState } from "react";
+
 import { Kicker, Button } from "../ui";
 import { tracks } from "../tracks";
 
-const practice = {
-  Audio: ["Pick a reference and a 20-second section.", "Balance the stems at matched loudness.", "Compare playback on a second device.", "Mix in SoundCraft", "/systems?tool=audio", "violin-detail"],
-  Visuals: ["Capture a wide shot, a detail and a reveal.", "Align the three shots to a beat.", "Watch the sequence with the sound off.", "Edit in RhythmCut", "/systems?tool=video", "production-detail"],
-  Web: ["Choose one action for your visitor.", "Build the page and test at 320 pixels.", "Complete the action using only the keyboard.", "Explore web services", "/services/web", "artist-detail"],
-  Systems: ["Give the sample request a unique ID.", "Repeat it after a simulated lost reply.", "Check that both attempts point to one record.", "Try the retry demo", "/systems?tool=retry", "session-detail"],
-  Operations: ["List the files, tools and permissions.", "Write the restore steps in order.", "Ask a peer to test the handoff.", "Explore the methods library", "/lab#methods", "live-stage"],
-  Education: ["Choose one technique and show it once.", "Invite a learner to try a fresh example.", "Record which prompts helped.", "Try the listening exercise", "/lab#listening", "violin-detail"],
-} as const;
-
+import { practice } from "../practice";
+import { change, mark, useLibrary } from "../learningStore";
+import { blank } from "../learningModel";
+import MyLearning, { LearnNav } from "./MyLearning";
+import UnderHood from "./UnderHood";
 function Checklist({ name }: { name: keyof typeof practice }) {
-  const key = "academy-practice-v1-" + name;
-  const [mask, setMask] = useState(0);
-  useEffect(() => {
-    try { setMask(Number(sessionStorage.getItem(key)) & 7); } catch { /* Storage is optional. */ }
-  }, [key]);
-  function update(value: number) {
-    setMask(value);
-    try { sessionStorage.setItem(key, String(value)); } catch { /* Keep working in memory. */ }
-  }
+  const { library, paused, scope } = useLibrary();
+  const [q] = useSearchParams();
+  const row = library[name] || blank;
+  const mask = row.tried;
+  const focus = Number(q.get("section") ?? row.at);
   const steps = practice[name].slice(0, 3);
   const count = steps.filter((_, i) => mask & (1 << i)).length;
   return (
     <section className="practice-list" aria-label="Practice checklist">
-      <div className="study-line"><h3>Practice steps</h3><span role="status">{count} of 3 done</span></div>
+      <div className="study-line">
+        <h3>Practice steps</h3>
+        <span role="status">{count} of 3 done</span>
+      </div>
       {steps.map((text, i) => (
-        <label key={text}>
-          <input type="checkbox" checked={Boolean(mask & (1 << i))}
-            onChange={() => update(mask ^ (1 << i))} />
-          <span>{text}</span>
-        </label>
+        <div key={text} className="practice-unit" data-current={focus === i}>
+          <label>
+            <input
+              type="checkbox"
+              checked={Boolean(mask & (1 << i))}
+              disabled={paused}
+              onChange={(e) => mark(name, i, "tried", e.target.checked)}
+            />
+            <span>{text}</span>
+          </label>
+          <button
+            disabled={paused}
+            onClick={() => mark(name, i, "read", !(row.read & (1 << i)))}
+          >
+            {row.read & (1 << i) ? "Mark unread" : "Mark read"}
+          </button>
+          <Capture lesson={name} section={i} scope={scope} />
+        </div>
       ))}
-      <div className="study-line"><small>Progress stays in this tab.</small>
-        <button disabled={!mask} onClick={() => update(0)}>Reset steps</button></div>
+      <div className="study-line">
+        <small>
+          {paused
+            ? "History paused"
+            : scope
+              ? "Profile progress"
+              : "Saved on this device"}
+        </small>
+        <button disabled={!mask} onClick={() => change(name, { tried: 0 })}>
+          Reset steps
+        </button>
+      </div>
     </section>
   );
 }
@@ -44,9 +69,60 @@ function isPracticeTrack(value: string): value is keyof typeof practice {
   return Object.hasOwn(practice, value);
 }
 
+function MapView() {
+  const { scope } = useLibrary();
+  return (
+    <div className="wrap page learn-page">
+      <LearnNav />
+      <KnowledgeMap key={scope} scope={scope} />
+    </div>
+  );
+}
 export default function Academy() {
   const [params, navigate] = useSearchParams();
-  const index = Math.max(0, tracks.findIndex(([t]) => t === params.get("track")));
+  if (params.get("view") === "classes")
+    return (
+      <Suspense fallback={<p>Opening lessons…</p>}>
+        <Classes />
+      </Suspense>
+    );
+  if (params.get("view") === "map") return <MapView />;
+  if (params.has("project") || params.get("view") === "notebook")
+    return (
+      <div className="wrap page learn-page">
+        <LearnNav />
+        {params.has("project") ? (
+          <PublicProject
+            key={params.get("project")}
+            token={params.get("project") || ""}
+          />
+        ) : (
+          <NotebookPage key={params.toString()} />
+        )}
+      </div>
+    );
+  if (params.get("view") === "labs") return <Labs key={params.toString()} />;
+  if (params.get("view") === "learning") return <MyLearning />;
+  if (params.get("view") === "hood" || params.has("episode"))
+    return <UnderHood key={params.get("episode")} />;
+  if (params.get("lesson") === "api")
+    return (
+      <div className="wrap page study-page">
+        <Link className="text-link" to="/academy">
+          All Academy tracks
+        </Link>
+        <h1>How apps communicate</h1>
+        <Suspense fallback={<p>Loading demo…</p>}>
+          <ApiLesson />
+        </Suspense>
+        <Glossary division="Systems" />
+        <LearnNav />
+      </div>
+    );
+  const index = Math.max(
+    0,
+    tracks.findIndex(([t]) => t === params.get("track")),
+  );
   const [trackName, goal, task, check] = tracks[index];
   const name = isPracticeTrack(trackName) ? trackName : "Audio";
   const [, , , action, destination, image] = practice[name];
@@ -54,23 +130,39 @@ export default function Academy() {
     <div className="wrap page study-page">
       <div className="study-line">
         <Kicker>Academy</Kicker>
-        <Link className="text-link" to="/academy/workspace">Open Academy workspace</Link>
+        <Link className="text-link" to="/academy/workspace">
+          Open Academy workspace
+        </Link>
       </div>
       <h1>Learn with us</h1>
-      <p className="lead">Choose a track and finish one small project with your own material.</p>
+      <LearnNav />
+      <p className="lead">
+        Choose a track and finish one small project with your own material.
+      </p>
+      <Link className="text-link" to="/academy?lesson=api">
+        Try the interactive API lesson
+      </Link>
       <div className="study-picker" role="group" aria-label="Practice tracks">
         {tracks.map(([track], i) => (
-          <button key={track} aria-pressed={i === index}
+          <button
+            key={track}
+            aria-pressed={i === index}
             onClick={() => {
               const next = new URLSearchParams(params);
               next.set("track", track);
+              next.delete("section");
               navigate(next, { preventScrollReset: true });
-            }}>{track}</button>
+            }}
+          >
+            {track}
+          </button>
         ))}
       </div>
       <div className="study-grid">
         <section>
-          <div className="study-label">Track 0{index + 1} / {name}</div>
+          <div className="study-label">
+            Track 0{index + 1} / {name}
+          </div>
           <h2 aria-live="polite">{goal}</h2>
           <p>{task}</p>
           <Button to={destination}>{action}</Button>
@@ -80,13 +172,23 @@ export default function Academy() {
           <img alt="" src={"/photos/" + image + "-small.webp"} />
           <h3>Check your work</h3>
           <p>{check}</p>
-          <Link className="text-link" to={"/contact?review=" + name}>Request a work sample review</Link>
-          <p className="fine">Practice only. This does not qualify or assign you to client work.</p>
+          <Link className="text-link" to={"/contact?review=" + name}>
+            Request a work sample review
+          </Link>
+          <p className="fine">
+            Practice only. This does not qualify or assign you to client work.
+          </p>
         </section>
       </div>
       <nav className="division-paths" aria-label="Continue learning">
-        <Link to={"/academy/workspace?view=Learn&q=" + name}><strong>Find methods for {name}</strong><span>Continue in your Academy workspace.</span></Link>
-        <Link to={"/contact?topic=Training%20in%20" + name}><strong>Ask about training</strong><span>Talk to the studio about your next step.</span></Link>
+        <Link to={"/academy/workspace?view=Learn&q=" + name}>
+          <strong>Find methods for {name}</strong>
+          <span>Continue in your Academy workspace.</span>
+        </Link>
+        <Link to={"/contact?topic=Training%20in%20" + name}>
+          <strong>Ask about training</strong>
+          <span>Talk to the studio about your next step.</span>
+        </Link>
       </nav>
     </div>
   );

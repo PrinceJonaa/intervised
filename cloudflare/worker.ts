@@ -1,3 +1,4 @@
+import {learning} from "./learning.ts";
 import {orderFile} from "./orderFiles.ts";
 import { orderAction } from "./orders.ts";
 import { hasPictogram } from "../src/editorialText.ts";
@@ -133,6 +134,7 @@ async function studioSession(req: Request, env: Env) {
     .get("cookie")
     ?.match(/(?:^|;\s*)__Host-review=([a-f0-9]{64})(?:;|$)/)?.[1];
   const digest = old ? await hash(old) : "";
+  if(input && action==="learn") return learning(req,env,digest,input,hash);
   if(input && action==="store"){if(env.LIMIT && !(await env.LIMIT.limit({key:"store:"+req.headers.get("CF-Connecting-IP")})).success)return reject(429,"Please retry in a minute.");return orderAction(env,digest,input,hash)}
   if (input && action === "academy") return academy(env, digest, input);
   if (input && action === "e11") return e11Owner(env, digest, input);

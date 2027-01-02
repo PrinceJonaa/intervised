@@ -1,3 +1,4 @@
+import { titles } from "../src/discovery";
 import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { catalog as seed } from "../src/catalog.ts";
@@ -26,16 +27,16 @@ for (const width of [390, 1440])
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto("/");
       await expect(
-        page.getByRole("link", { name: "Find a service" }),
+        page.getByRole("link", { name: "Services & pricing" }),
       ).toBeInViewport();
       await expect(
         page
           .locator(".transport")
-          .getByRole("link", { name: "Start a project" }),
+          .getByRole("link", { name: "View our work" }),
       ).toBeInViewport();
       await expect(page.locator(".cards a")).toHaveCount(4);
       const action = width < 500 ? "tap" : "click";
-      await page.getByRole("link", { name: "Find a service" })[action]();
+      await page.getByRole("link", { name: "Services & pricing" })[action]();
       await page.getByRole("link", { name: /Website bug fix/ })[action]();
       await page.getByRole("link", { name: "Request custom work" })[action]();
       await expect(page.getByLabel("Issue details")).toBeVisible();
@@ -74,7 +75,7 @@ test("catalog search, empty state, direct detail pages and divisions", async ({
   await expect(page.locator(".card")).toHaveCount(seed.filter(x=>x.division==="Visuals").length);
   for (const s of seed) {
     await page.goto("/services/" + s.slug);
-    await expect(page.locator("h1")).toHaveText(s.name);
+    await expect(page.locator("h1")).toHaveText(titles[s.slug] || s.name);
     await expect(page.locator(".price-now")).toContainText("$")
     await expect(page.locator(".service-pay .button")).toHaveCount(1)
     await expect(page.getByText("See prices and book")).toHaveCount(0)
@@ -145,7 +146,7 @@ test("keyboard menu, Lab, return, reduced motion and mobile overflow", async ({
   await page.keyboard.press("Enter");
   await page
     .getByRole("navigation", { name: "Explore" })
-    .getByText("Lab")
+    .getByText("Lab",{exact:true})
     .click();
   await page.getByRole("button", { name: "Experiments", exact: true }).click();
   await page.getByRole("button", { name: "Hear original" }).click();
@@ -415,7 +416,7 @@ test("chapter posters and reel seeking stay synchronized with reduced motion", a
   await expect(page.locator(".projection video,.ident")).toHaveCount(0);
   const preview = page.getByRole("group", { name: "Preview disciplines" });
   const start = await page
-    .getByRole("link", { name: "Find a service" })
+    .getByRole("link", { name: "Services & pricing" })
     .boundingBox();
   for (const [name, file] of [
     ["Visuals", "genesis-low-key"],
@@ -432,7 +433,7 @@ test("chapter posters and reel seeking stay synchronized with reduced motion", a
     );
   }
   expect(
-    await page.getByRole("link", { name: "Find a service" }).boundingBox(),
+    await page.getByRole("link", { name: "Services & pricing" }).boundingBox(),
   ).toEqual(start);
   await page.getByRole("button", { name: /Play reel/ }).click();
   const video = page.locator("dialog video");
