@@ -1,3 +1,4 @@
+import { catalog as services } from "../src/catalog.ts";
 import { settings } from "./hours.ts";
 import type { Env } from "./worker.ts";
 import { loadCatalog, publicAvailability } from "./e11.ts";
@@ -100,6 +101,9 @@ export async function orderAction(
         gain = Number(x.gain);
       if (
         !title ||
+        !services.some(
+          (s) => s.slug === x.service && s.division === x.division,
+        ) ||
         before === after ||
         ![before, after].every((path) =>
           x.division === "Audio"
@@ -120,9 +124,10 @@ export async function orderAction(
       )
         return fail("Use local media paths and a gain from 0 to 1.");
       await db.batch([
-        p("INSERT INTO studio_examples VALUES(?,?,?,?,?,?)").bind(
+        p("INSERT INTO studio_examples VALUES(?,?,?,?,?,?,?)").bind(
           crypto.randomUUID(),
           String(x.division),
+          String(x.service),
           title,
           before,
           after,

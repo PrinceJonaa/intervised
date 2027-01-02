@@ -1,24 +1,19 @@
 import { OrderFile } from "./OrderFile";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { Navigate } from "react-router";
+import { serviceLink } from "../serviceMenu";
+import { Availability, Times, type Hours } from "./Schedule";
 import { Kicker } from "../ui";
 import { offers, groups, extrasFor } from "../offers";
-import {
-  money,
-  nyDate,
-  openings,
-  studioAction,
-  useSessions,
-} from "../studioSessions";
-import { formatNy, type CatalogItem, type SlotWindow } from "../e11";
+import { money, studioAction, useSessions } from "../studioSessions";
+import { formatNy, type CatalogItem } from "../e11";
 import { beatPack } from "../beat-pack";
 import { credit, license, version } from "../license";
 const storage = "intervised-orders-v1";
 const saved = (): string[] => JSON.parse(localStorage.getItem(storage) || "[]");
 export const store = (op: string, fields: Record<string, string> = {}) =>
   studioAction("store", { op, ...fields });
-const days = (n: number) => nyDate(new Date(Date.now() + n * 86400000));
 const recurring = ["pass", "manage", "care", "rd"];
 export default function Store() {
   const { pathname, search } = useLocation();
@@ -28,250 +23,59 @@ export default function Store() {
     state === "live" && settings
       ? catalog.filter((c) => Object.hasOwn(groups, c.slug))
       : offers;
-  const slug = q.get("item"),
-    item = items.find((c) => c.slug === slug && c.kind !== "addon");
-  const category = q.get("group") || "Artist websites";
-  const isBeat = slug === "step-dad";
+  const slug =
+    q.get("item") ||
+    offers.find((i) => groups[i.slug] === q.get("group") && i.kind !== "addon")
+      ?.slug;
+  if (pathname === "/prices" && slug !== "step-dad") {
+    const target = slug ? serviceLink(slug) : "/services";
+    const rest = new URLSearchParams(q);
+    rest.delete("item");
+    rest.delete("group");
+    return (
+      <Navigate
+        replace
+        to={
+          target + (rest.size ? (target.includes("?") ? "&" : "?") + rest : "")
+        }
+      />
+    );
+  }
   return (
     <div className="wrap page shop">
       <nav>
-        <Link to="/prices">Prices</Link>
+        <Link to="/services">Services</Link>
         <Link to="/availability">Availability</Link>
         <Link to="/orders">My orders</Link>
       </nav>
       {pathname === "/orders" ? (
         <Orders />
       ) : pathname === "/availability" ? (
-        state === "live" && !settings?.scheduled ? (
-          <>
-            <h1>Studio availability</h1>
-            <p>
-              Paid booking hours are closed.{" "}
-              <Link to="/booking">Request a studio time</Link>
-            </p>
-          </>
-        ) : (
-          <Availability key={search} items={items} />
-        )
-      ) : item || isBeat ? (
-        <Checkout
-          key={search}
-          item={item}
-          items={items}
-          live={
-            state === "live" &&
-            !!settings &&
-            (isBeat
-              ? settings.licensed
-              : !item?.durationMin || settings.scheduled)
-          }
-        />
+        <Availability items={items} hours={settings || undefined} />
       ) : (
-        <>
-          <Kicker>Intervised studio</Kicker>
-          <h1>Studio rates</h1>
-          {slug && (
-            <p role="status">
-              That service is unavailable. Explore the current menu.
-            </p>
-          )}
-          <div className="shop-grid">
-            <nav aria-label="Price categories">
-              {[...new Set(Object.values(groups))]
-                .filter((g) => g !== "Extras")
-                .map((g) => (
-                  <Link
-                    key={g}
-                    aria-current={category === g ? "page" : undefined}
-                    to={"/prices?group=" + encodeURIComponent(g)}
-                  >
-                    {g}
-                  </Link>
-                ))}
-              <Link to="/catalog/product/step-dad">Beat licensing</Link>
-            </nav>
-            <section>
-              <h2>{category}</h2>
-              {state === "offline" && (
-                <p>Reference rates only. Reconnect for checkout.</p>
-              )}
-              {category === "Artist websites" && (
-                <p>
-                  Bring your own artwork and copy. We include a handoff guide.
-                  Hosting and domain fees are separate. See{" "}
-                  <Link to="/work/heartz4sale">Heartz4Sale</Link> and{" "}
-                  <Link to="/work/black-boy-band">Black Boy Band</Link>.
-                </p>
-              )}
-              {items
-                .filter(
-                  (c) => groups[c.slug] === category && c.kind !== "addon",
-                )
-                .map((c) => (
-                  <Link
-                    className="shop-line"
-                    to={"/prices?item=" + c.slug}
-                    key={c.slug}
-                  >
-                    <span>
-                      <strong>{c.name}</strong>
-                      <small>{c.summary}</small>
-                    </span>
-                    <span>
-                      {c.quoteOnly ? "From " : ""}
-                      {money(c.priceCents)}
-                      {recurring.includes(c.slug) ? "/mo" : ""}{" "}
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </span>
-                  </Link>
-                ))}
-              {category === "Artist websites" && (
-                <Link
-                  className="shop-line"
-                  to="/contact?topic=Storefront%20expansion"
-                >
-                  Storefront expansion from $199
-                </Link>
-              )}
-            </section>
-          </div>
-        </>
+        <Checkout key={search} items={items} live={!!settings?.licensed} />
       )}
     </div>
   );
 }
-function Availability({ items }: { items: CatalogItem[] }) {
-  const [q] = useSearchParams();
-  const slug = q.get("service") || "recording-1h";
-  const item = items.find((i) => i.slug === slug);
-  const [chosen, set] = useState("");
-  return (
-    <>
-      <Kicker>New York · Eastern time</Kicker>
-      <h1>Studio availability</h1>
-      <p>
-        Check bookable hours without signing in. Private appointments stay
-        hidden. Studio hours may differ from personal availability.
-      </p>
-      <label>
-        Time needed
-        <select
-          value={slug}
-          onChange={(e) =>
-            location.assign("/availability?service=" + e.target.value)
-          }
-        >
-          {items
-            .filter((i) => i.durationMin && !i.quoteOnly)
-            .map((i) => (
-              <option key={i.slug} value={i.slug}>
-                {i.name} · {i.durationMin} min
-              </option>
-            ))}
-        </select>
-      </label>
-      {item && <Times item={item} chosen={chosen} set={set} />}
-      {chosen && item && (
-        <Link
-          className="button"
-          to={"/prices?item=" + slug + "&start=" + encodeURIComponent(chosen)}
-        >
-          Book for {money(item.priceCents)}
-        </Link>
-      )}
-    </>
-  );
-}
-function Times({
-  item,
-  chosen,
-  set,
-}: {
-  item: CatalogItem;
-  chosen: string;
-  set: (s: string) => void;
-}) {
-  const [date, day] = useState(() =>
-    chosen ? nyDate(new Date(chosen)) : days(3),
-  );
-  const [slots, show] = useState<SlotWindow[]>([]);
-  const [status, say] = useState("Checking openings…");
-  useEffect(() => {
-    const controller = new AbortController();
-    openings(date, item, controller.signal, true)
-      .then((rows) => {
-        if (controller.signal.aborted) return;
-        const free = rows.filter(
-          (r) =>
-            r.available &&
-            Date.parse(r.startUtc) >= Date.now() + 48 * 3600000 &&
-            Date.parse(r.startUtc) <= Date.now() + 30 * 86400000,
-        );
-        show(free);
-        say(free.length ? "" : "No bookable openings. Try another day.");
-        if (!free.some((r) => r.startUtc === chosen)) set("");
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          set("");
-          show([]);
-          say("Calendar unavailable. Try another day or reload.");
-        }
-      });
-    return () => controller.abort();
-  }, [date, item, chosen, set]);
-  return (
-    <section>
-      <label>
-        New York date · {item.durationMin} minutes
-        <input
-          type="date"
-          value={date}
-          min={days(2)}
-          max={days(30)}
-          onChange={(e) => {
-            show([]);
-            set("");
-            day(e.target.value);
-            say("Checking openings…");
-          }}
-        />
-      </label>
-      <p role="status">{status || "Choose a start time in New York"}</p>
-      <div className="shop-times">
-        {slots.map((s) => (
-          <button
-            type="button"
-            key={s.startUtc}
-            aria-pressed={chosen === s.startUtc}
-            onClick={() => set(s.startUtc)}
-          >
-            {new Date(s.startUtc).toLocaleTimeString("en-US", {
-              hour: "numeric",
-              minute: "2-digit",
-              timeZone: "America/New_York",
-            })}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-function Checkout({
+export function Checkout({
   item,
   items,
   live,
+  hours,
 }: {
+  hours?: Hours;
   item?: CatalogItem;
   items: CatalogItem[];
   live: boolean;
 }) {
   const [q] = useSearchParams();
   const draft = useLocation().state;
-  const incoming = q.get("start") || "";
+  const incoming = item?.durationMin ? q.get("start") || "" : "";
   const [start, set] = useState(
     Number.isFinite(Date.parse(incoming)) ? incoming : "",
   );
+  useEffect(() => key(""), [start]);
   const [extras, choose] = useState<string[]>([]);
   const [percent, pay] = useState(
     q.get("schedule") === "deposit_50" ? 50 : 100,
@@ -333,8 +137,12 @@ function Checkout({
   }
   return (
     <>
-      <Kicker>{item ? groups[item.slug] : version}</Kicker>
-      <h1>{item?.name || "Step Dad"}</h1>
+      {!item && (
+        <>
+          <Kicker>{version}</Kicker>
+          <h1>Step Dad</h1>
+        </>
+      )}
       {item?.quoteOnly ? (
         <>
           <p className="lead">
@@ -358,41 +166,39 @@ function Checkout({
               <>
                 <p className="lead">{item.summary}</p>
                 {item.durationMin > 0 && (
-                  <Times item={item} chosen={start} set={set} />
+                  <Times hours={hours} item={item} chosen={start} set={set} />
                 )}
                 {options.length > 0 && (
                   <>
-                    <h2>Optional extras</h2>
-                    {options.map((o) => (
-                      <label key={o.slug} className="shop-check">
-                        <input
-                          type="checkbox"
-                          checked={extras.includes(o.slug)}
-                          onChange={(e) =>
-                            choose(
-                              e.target.checked
-                                ? [...extras, o.slug]
-                                : extras.filter((a) => a !== o.slug),
-                            )
-                          }
-                        />
-                        {o.name} · {money(o.priceCents)}
-                      </label>
-                    ))}
+                    <details>
+                      <summary>Optional extras</summary>
+                      {options.map((o) => (
+                        <label key={o.slug} className="shop-check">
+                          <input
+                            type="checkbox"
+                            checked={extras.includes(o.slug)}
+                            onChange={(e) =>
+                              choose(
+                                e.target.checked
+                                  ? [...extras, o.slug]
+                                  : extras.filter((a) => a !== o.slug),
+                              )
+                            }
+                          />
+                          {o.name} · {money(o.priceCents)}
+                        </label>
+                      ))}
+                    </details>
                   </>
                 )}
-                <p>
-                  {item.termsNote} External costs are separate. A deposit leaves
-                  the balance due before final delivery. Request schedule
-                  changes from My orders. A request does not cancel a booking or
-                  trigger a refund.
-                </p>
-                {item.durationMin > 0 && (
+                <details>
+                  <summary>Payment and revisions</summary>
                   <p>
-                    Complete payment within 15 minutes. Late payments require
-                    studio review.
+                    {item.termsNote} External costs are separate. Balances are
+                    due before delivery. Changes require studio confirmation.
+                    Late payments require review.
                   </p>
-                )}
+                </details>
               </>
             ) : (
               <>
@@ -409,33 +215,38 @@ function Checkout({
             )}
           </section>
           <aside>
-            <h2>{beat ? "Free license" : "Your order"}</h2>
-            <label>
-              {beat ? "Legal and artist name" : "Name"}
-              <input
-                name="name"
-                defaultValue={draft?.name || ""}
-                autoComplete="name"
-                maxLength={110}
-                required
-              />
-            </label>
-            <label>
-              Email
-              <input
-                name="email"
-                defaultValue={draft?.email || ""}
-                type="email"
-                maxLength={200}
-                autoComplete="email"
-                required
-              />
-            </label>
+            {beat && <h2>Free license</h2>}
+            <div className="buyer">
+              <label>
+                {beat ? "Legal and artist name" : "Name"}
+                <input
+                  name="name"
+                  defaultValue={draft?.name || ""}
+                  autoComplete="name"
+                  maxLength={110}
+                  required
+                />
+              </label>
+              <label>
+                Email
+                <input
+                  name="email"
+                  defaultValue={draft?.email || ""}
+                  type="email"
+                  maxLength={200}
+                  autoComplete="email"
+                  required
+                />
+              </label>
+            </div>
             {!beat && (
               <label>
-                Brief and share links
+                {item && groups[item.slug] === "Repairs"
+                  ? "Website URL and issue"
+                  : "Brief and share links"}
                 <textarea
                   name="notes"
+                  rows={2}
                   defaultValue={draft?.notes || ""}
                   maxLength={2000}
                   placeholder="Add references or a private file link. Never send passwords."
@@ -454,33 +265,38 @@ function Checkout({
                 </select>
               </label>
             )}
-            <p>
-              Total {money(total)} · Balance after payment {money(total - due)}
-            </p>
+            {due !== total && (
+              <p>
+                Total {money(total)} · Balance {money(total - due)}
+              </p>
+            )}
             <label className="shop-check">
-              <input type="checkbox" required />I agree to the{" "}
-              {beat ? version + " license" : "scope and payment terms"} and site
-              terms.
+              <input type="checkbox" required />
+              <span>
+                I accept the{" "}
+                {beat ? version + " license" : "scope and payment terms"} and{" "}
+                <Link to="/terms" target="_blank">
+                  site terms
+                </Link>
+                .{" "}
+                <Link to="/privacy" target="_blank">
+                  Privacy
+                </Link>
+              </span>
             </label>
-            <p>
-              <Link to="/terms" target="_blank">
-                Terms
-              </Link>{" "}
-              ·{" "}
-              <Link to="/privacy" target="_blank">
-                Privacy
-              </Link>
-            </p>
-            <button
-              className="button"
-              disabled={!live || busy || !!(item?.durationMin && !start)}
-            >
-              {busy
-                ? "Preparing…"
-                : beat
-                  ? "Accept and download"
-                  : "Pay " + money(due) + " with Square"}
-            </button>
+            <div className="pay-bar">
+              {" "}
+              <button
+                className="button"
+                disabled={!live || busy || !!(item?.durationMin && !start)}
+              >
+                {busy
+                  ? "Preparing…"
+                  : beat
+                    ? "Accept and download"
+                    : "Pay " + money(due) + " with Square"}
+              </button>
+            </div>
             {!live && (
               <p>
                 {beat ? (

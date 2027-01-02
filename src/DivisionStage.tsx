@@ -267,7 +267,7 @@ export function DivisionStage({ division }: { division: Division }) {
         </h1>
         <p>{intro}</p>
         <div className="stage-links">
-          <Link to={division === "Audio" ? "/booking" : "/request/" + slug}>
+          <Link to={"/services/" + slug}>
             {action}
             <ArrowUpRight />
           </Link>

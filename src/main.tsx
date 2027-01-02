@@ -12,6 +12,7 @@ import "./pwa-adm.css";
 import "./booking.css";
 import "./pages/filter-bench.css";
 import "./pages/study.css";
+import "./service-menu.css";
 
 const root = document.getElementById("root")!;
 const app = (

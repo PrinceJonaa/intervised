@@ -1,14 +1,16 @@
 import { Examples } from "./Examples";
 import { DivisionStage } from "../DivisionStage";
-import { serviceCovers } from "../serviceCovers";
+import { choices, priceLabel } from "../serviceMenu";
+import { offers } from "../offers";
+import { Checkout } from "./Store";
+import { projectProof } from "../proof";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ArrowRight, Search, MapPin, Clock, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { divisions } from "../model";
 import { serviceProof } from "../proof";
 import { ProofViewer } from "../ProofViewer";
 import {
   Back,
-  Button,
   Cards,
   Kicker,
   catalog,
@@ -16,25 +18,11 @@ import {
   useInteractive,
   ServiceArtwork,
 } from "../ui";
-import { useSessions, money } from "../studioSessions";
-
-const destinations:Record<string,string>={
-"youtube-episode-editing":"item=episode","ai-video-enhancement":"item=enhance","website-bug-fix":"group=Repairs","recording-session":"group=Recording","mixing-and-mastering":"group=Mixing and mastering","artist-website":"group=Artist websites","landing-page":"item=launch","dns-email-configuration":"item=dns","portrait-photography":"group=Shoots","on-location-filming":"group=Shoots","short-form-video-editing":"group=Artwork and edits","technical-research":"group=Research","api-integration":"item=api","ai-agent-mcp-integration":"group=Integrations","local-ai-setup":"item=local","ai-workflow-setup":"item=automation","computer-troubleshooting":"item=help"}
-const menus:Record<string,string[]>={Audio:["Recording","Mixing and mastering","Release packages"],Visuals:["Artwork and edits","Shoots"],Web:["Artist websites","Repairs"],Systems:["Integrations","Research","Lessons"]}
-function RecordingOffer() {
-  const {services, state} = useSessions();
-  const item = services.find(s => s.slug === "recording-2h");
-  return <>
-    {item && <p className="lead">{money(item.priceCents)} estimated total · {money(Math.ceil(item.priceCents / 2))} deposit option</p>}
-    <Button to={item ? "/booking?session=recording-2h" : "/booking"}>
-      {item ? "Choose a time" : "See available sessions"}
-    </Button>
-    <p className="fine">{state === "offline" && "Showing estimated rates. "}The studio confirms your time and terms before payment.</p>
-    <Link className="text-link" to="/request/recording-session">Ask about a custom session</Link>
-  </>;
-}
+import { useSessions } from "../studioSessions";
 
 export default function Services() {
+  const { catalog: rates, store } = useSessions();
+  const items = store ? rates : offers;
   const interactive = useInteractive();
   const { slug } = useParams(),
     [params, setParams] = useSearchParams();
@@ -44,73 +32,132 @@ export default function Services() {
   const filtered = catalog.filter(
     (s) =>
       (!division || s.division === division) &&
-      [s.name, s.summary, s.division, s.location, s.deliverable]
+      [
+        s.name,
+        s.summary,
+        s.division,
+        s.location,
+        s.deliverable,
+        ...choices(s.slug, items).map((i) => i.name),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(search.toLowerCase().trim()),
   );
-  if (s)
+  if (s) {
+    const options = choices(s.slug, items);
+    const term = search.trim().toLowerCase();
+    const match = term
+      ? options.find((o) => o.name.toLowerCase().includes(term))
+      : undefined;
+    const selected = params.get("item") || match?.slug;
+    const item = selected
+      ? options.find((o) => o.slug === selected)
+      : options[0];
+    const proof =
+      s.slug === "artist-website"
+        ? projectProof[
+            ["signature", "collective", "universe"].includes(item?.slug || "")
+              ? "black-boy-band"
+              : "heartz4sale"
+          ]
+        : serviceProof[s.slug];
     return (
-      <div className="wrap page" data-division={s.division}>
-        <Back to={"/services/" + s.division.toLowerCase()}>
-          {s.division} services
-        </Back>
-        <div className="split">
-          <div className="detail">
-            <Kicker>{s.division}</Kicker>
+      <div className="wrap page single-service" data-division={s.division}>
+        <Back to="/services">All services</Back>
+        <div className="purchase-layout">
+          <header>
+            <Kicker>
+              {s.division} · {s.location}
+            </Kicker>
             <h1>{s.name}</h1>
-            <p className="lead">{s.summary}</p>
-            <div className="meta">
-              <span>
-                <MapPin />
-                {s.location}
-              </span>
-              <span>
-                <Clock />
-                {s.timing}
-              </span>
-            </div>
-            {s.slug === "recording-session" && <p><Link className="text-link" to="/prices?group=Recording">All recording rates and checkout</Link></p>}
-            {s.slug === "recording-session" ? <RecordingOffer /> : <>
-              {destinations[s.slug]&&<Button to={"/prices?"+destinations[s.slug]}>See prices and book</Button>}
-              <p><Link className="text-link" to={"/request/"+s.slug}>Request custom work</Link></p>
-            </>}
-          </div>
-          <div className="scope">
-            {(s.slug==="mixing-and-mastering"||s.division==="Visuals")&&<Examples division={s.division}/>}
-            {serviceProof[s.slug] ? (
-              <ProofViewer
-                proof={serviceProof[s.slug]}
-                cover={serviceCovers[s.slug]}
-              />
+            {options.length > 1 && (
+              <label className="variant">
+                Choose an option
+                <select
+                  value={item?.slug || ""}
+                  onChange={(e) => {
+                    const q = new URLSearchParams(params);
+                    q.set("item", e.target.value);
+                    q.delete("start");
+                    setParams(q, { replace: true, preventScrollReset: true });
+                  }}
+                >
+                  {!item && <option value="">Choose a service</option>}
+                  {options.map((i) => (
+                    <option key={i.slug} value={i.slug}>
+                      {i.name} · {priceLabel([i])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {item && (
+              <p className="price-now">
+                {priceLabel([item])}
+                {item.durationMin > 0 ? " · " + item.durationMin + " min" : ""}
+              </p>
+            )}
+          </header>
+          <section className="service-evidence">
+            {proof ? (
+              <>
+                <ProofViewer key={proof.poster} proof={proof} />
+                {s.slug === "artist-website" && (
+                  <small>
+                    Portfolio reference · Your selected package includes only
+                    the features listed in its scope.
+                  </small>
+                )}
+              </>
             ) : (
               <ServiceArtwork service={s} />
             )}
-            {s.slug === "portrait-photography" && (
+            {s.slug === "portrait-photography" ? (
               <Link
                 className="text-link"
                 to="/photography?photo=curated-s-genesis-flowers"
               >
                 View a portrait session
               </Link>
-            )}
-            {s.slug === "short-form-video-editing" && (
+            ) : s.slug === "short-form-video-editing" ? (
               <Link className="text-link" to="/work/studio-signal">
                 Watch a studio edit
               </Link>
+            ) : (
+              !proof && (
+                <p className="fine">
+                  Studio imagery · A public sample for this service is pending.
+                </p>
+              )
             )}
-            {s.slug === "mixing-and-mastering" && (
-              <p className="fine">
-                Ask for a listening sample. No public before-and-after mix is
-                available here yet.
+            {(s.slug === "mixing-and-mastering" ||
+              s.division === "Visuals") && (
+              <Examples division={s.division} service={s.slug} />
+            )}
+            <details>
+              <summary>What we’ll need</summary>
+              <p>{s.needs}</p>
+              <p>{item?.deliveryScope || s.deliverable}</p>
+            </details>
+          </section>
+          <div className="shop service-pay">
+            {item ? (
+              <Checkout
+                key={item.slug}
+                item={item}
+                items={items}
+                live={!!store}
+                hours={store || undefined}
+              />
+            ) : (
+              <p role="status">
+                This option is unavailable. Select another service.
               </p>
             )}
-            <h2>What’s included</h2>
-            <p>{s.deliverable}</p>
-            <h3>What we’ll need</h3>
-            <p>{s.needs}</p>
-            <h3>Outside this scope</h3>
-            <p>{s.excluded}</p>
+            <Link className="text-link" to={"/request/" + s.slug}>
+              Request custom work
+            </Link>
           </div>
         </div>
         <section className="rule">
@@ -128,40 +175,19 @@ export default function Services() {
         </section>
       </div>
     );
+  }
   if (slug && !division) return <Missing />;
   return (
-    <div className="wrap page" data-division={division}>
-      {division ? (
-        <DivisionStage division={division} />
-      ) : (
-        <>
-          <Kicker>Service catalog</Kicker>
-          <h1>Find a service</h1>
-          <p className="lead">
-            Choose a package, check openings or plan a custom project.
-          </p>
-          <p>
-            <Link className="text-link" to="/booking">
-              Choose a recording session and time <ArrowRight aria-hidden="true" />
-            </Link>
-          </p><p>
-            <Link className="text-link" to="/packages">
-              Build a package and check availability <ArrowRight aria-hidden="true" />
-            </Link>
-          </p>
-        </>
-      )}
-      {division === "Audio" && (
-        <p><Link className="text-link" to="/booking">Choose a recording time <ArrowRight aria-hidden="true" /></Link></p>
-      )}
-      {division && (
-        <h2 className="division-list" id="offerings" tabIndex={-1}>
-          {division} services
-        </h2>
-      )}
-      <nav className="tabs" aria-label="Rates">
-      <Link to="/prices">All prices</Link>{division&&menus[division]?.map(m=><Link key={m} to={"/prices?group="+encodeURIComponent(m)}>{m}</Link>)}
-      <Link to="/availability">Availability</Link></nav>
+    <div
+      className="wrap page service-directory"
+      id="offerings"
+      tabIndex={-1}
+      data-division={division}
+    >
+      <div className="directory-heading">
+        <h1>{division ? division + " services" : "Find a service"}</h1>
+        <Link to="/availability">Availability</Link>
+      </div>
       <div className="filters">
         <nav aria-label="Filter by division" className="tabs">
           {["All", ...divisions].map((d) => (
@@ -198,7 +224,7 @@ export default function Services() {
         </label>
       </div>
       {filtered.length ? (
-        <Cards items={filtered} />
+        <Cards items={filtered} search={search} />
       ) : (
         <p role="status">
           No matches.{" "}
@@ -207,9 +233,10 @@ export default function Services() {
           </Link>
         </p>
       )}
-      <p className="fine">
-        We’ll agree on pricing and timing with you before work begins.
-      </p>
+      {division && <DivisionStage division={division} />}
+      <Link className="text-link" to="/packages">
+        Combine services
+      </Link>
       <div className="row rule">
         <h2>Have something else in mind?</h2>
         <Link className="text-link" to="/request/custom">

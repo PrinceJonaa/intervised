@@ -206,7 +206,9 @@ test("E11 Worker end-to-end: catalog, concurrent booking guard, clients, finance
     assert.equal((await status("")).enabled, false);
     assert.equal((await status(clientBCookie)).enabled, false);
     assert.equal((await status(clientACookie)).enabled, true);
-    const day = new Date(Date.now() + 5 * 86400000).toISOString().slice(0,10);
+    const future = new Date(Date.now() + 5 * 86400000);
+    while ([0,6].includes(future.getUTCDay())) future.setUTCDate(future.getUTCDate()+1);
+    const day=future.toISOString().slice(0,10);
     const input = {action:"e11ClientHold", serviceSlug:"recording-2h", startUtc:nyLocalToUtcIso(day,"10:00")};
     assert.equal((await call(clientACookie,input)).status, 200);
     assert.equal((await call(clientACookie,input)).status, 409);

@@ -183,6 +183,7 @@ export default function PackageBuilder() {
   const studioSlug = useBundle && quote.bundleApplied && quote.lines.every(line => line.overriddenBy || line.slug === quote.bundleApplied)
     ? quote.bundleApplied : instantSlug;
   const params = new URLSearchParams({session: studioSlug || "", schedule});
+  if(holdEnabled) params.set("request","1");
   if (chosenSlot) params.set("start", chosenSlot.startUtc);
   const edit = new URLSearchParams({
     items: selected.join(","), bundle: useBundle ? "1" : "0",

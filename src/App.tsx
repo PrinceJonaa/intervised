@@ -284,7 +284,7 @@ function Header() {
                   <Link to="/services">
                     All services <ArrowUpRight aria-hidden="true" />
                   </Link>
-                  <Link to="/prices">Studio rates</Link><Link to="/availability">Availability</Link>
+                  <Link to="/availability">Availability</Link>
                   <Link to="/booking">
                     Book a session <ArrowUpRight aria-hidden="true" />
                   </Link>
@@ -435,7 +435,10 @@ function InstalledHomeStrip() {
 export default function App() {
   useReflections();
   const standalone = useStandaloneMode();
-  const { pathname } = useLocation();
+  const { pathname,search } = useLocation();
+  const bookingQuery=new URLSearchParams(search);
+  const session=bookingQuery.get("session")||"recording-2h";
+  bookingQuery.delete("session");bookingQuery.set("item",session);
   const travel = useNavigationType();
   const studio = pathname === "/systems/rhythm-cut/workspace";
   return (
@@ -468,7 +471,7 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="services/:slug?" element={<Services />} />
               <Route path="packages" element={<PackageBuilder />} />
-              <Route path="booking" element={<Booking />} />
+              <Route path="booking" element={bookingQuery.has("request")?<Booking/>:<Navigate replace to={"/services/recording-session?"+bookingQuery}/>} />
               {["prices","availability","orders"].map(path=><Route key={path} path={path} element={<Store />} />)}
               <Route
                 path="request/:slug"

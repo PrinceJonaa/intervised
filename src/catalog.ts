@@ -49,7 +49,7 @@ export const catalog = [
     "recording-session",
     "Recording session",
     "record",
-    "Capture a lead vocal, harmonies or voice-over in a two-hour NYC session.",
+    "Capture a lead vocal, harmonies or voice-over in a guided NYC session.",
     "Guided recording and an export of the agreed vocal takes.",
     "A backing track you have rights to, lyrics and preferred dates.",
     "Mixing, mastering, production or additional studio hours.",
@@ -210,4 +210,9 @@ export const catalog = [
     "Your decision, constraints and existing research.",
     "Implementation, formal assurance or regulated advice.",
   ),
+  entry("Audio","complete-song","Complete song","record","Record and finish your single.","Recording and release assets for your chosen package.","Lyrics, references and cleared material.","Distribution fees and unlisted assets.","In person · NYC"),
+  entry("Visuals","music-video","Music video","stage","Film a performance or plan a narrative shoot.","Edited music video within the selected scope.","Song, location and treatment.","Permits, specialist crew and travel."),
+  entry("Visuals","artwork","Cover art & visualizers","artist","Give your release a visual identity.","An export for your chosen platform.","Artwork references and approved copy.","Third-party licenses and printing."),
+  entry("Web","website-maintenance","Website care & redesign","web","Plan changes for an existing website.","Agreed maintenance or design milestones.","Site URL and change list.","Hosting, licenses and new features outside scope."),
+  entry("Systems","lessons","Lessons & workshops","keys","Learn production or build your technical skills.","Guided practice on your own project.","Your learning goal and current setup.","Software subscriptions and equipment."),
 ];

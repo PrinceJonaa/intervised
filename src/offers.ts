@@ -402,6 +402,7 @@ add("Systems", "Lessons", [
   ],
 ]);
 export function extrasFor(slug: string) {
+  if(slug.startsWith("recording-"))return offers.filter(o=>["express","master"].includes(o.slug));
   return groups[slug] === "Artist websites"
     ? offers.filter(
         (o) =>

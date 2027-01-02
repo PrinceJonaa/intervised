@@ -65,7 +65,7 @@ test("D1 intake validates input, persists once, rejects conflicts and never retu
     await db.prepare("SELECT COUNT(*) FROM inquiries").first("COUNT(*)"),
     1,
   );
-  assert.equal(catalog.length, 17);
+  assert.equal(catalog.length, 22);
   for (const service of catalog) {
     assert.equal(
       (
@@ -81,6 +81,6 @@ test("D1 intake validates input, persists once, rejects conflicts and never retu
   }
   assert.equal(
     await db.prepare("SELECT COUNT(*) FROM inquiries").first("COUNT(*)"),
-    18,
+    catalog.length+1,
   );
 });

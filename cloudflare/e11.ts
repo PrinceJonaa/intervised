@@ -224,7 +224,7 @@ export async function e11ClientHold(env: Env, digest: string, input: Record<stri
   const dateYmd = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(start));
   const current = await publicAvailability(new Request("https://www.intervised.com/api/availability?store=1&date="+dateYmd+"&duration="+item.durationMin+"&buffer="+item.bufferMin),env);
   const slot = (await current.json()).slots?.find((s:SlotWindow) => s.available && s.startUtc === start);
-  if (!slot) return reply(400, { error: "Choose a listed studio time." });
+  if (!slot) return reply(current.ok?409:503, { error: "This time is unavailable. Choose another opening." });
   const id = "bk_" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const expires = Math.floor(now / 1000) + HOLD_TTL_SECONDS;
   const saved = await env.DB.prepare(

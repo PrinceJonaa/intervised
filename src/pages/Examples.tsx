@@ -1,15 +1,23 @@
-import {OrderFile} from "./OrderFile";
+import { catalog } from "../catalog";
+import { OrderFile } from "./OrderFile";
 import { useEffect, useRef, useState } from "react";
 import { studioAction } from "../studioSessions";
 type Example = {
   id: string;
   title: string;
   division: string;
+  service?: string;
   before_path: string;
   after_path: string;
   gain: number;
 };
-export function Examples({ division }: { division: string }) {
+export function Examples({
+  division,
+  service,
+}: {
+  division: string;
+  service: string;
+}) {
   const [rows, show] = useState<Example[]>([]);
   useEffect(() => {
     let active = true;
@@ -25,7 +33,7 @@ export function Examples({ division }: { division: string }) {
   return (
     <>
       {rows
-        .filter((r) => r.division === division)
+        .filter((r) => r.division === division && r.service === service)
         .map((r) => (
           <Compare key={r.id} row={r} />
         ))}
@@ -88,7 +96,8 @@ function Compare({ row }: { row: Example }) {
 }
 export function StoreDesk() {
   const [hours, hoursSet] = useState<{
-    days: string; notice:number;
+    days: string;
+    notice: number;
     open: number;
     close: number;
     licensed: boolean;
@@ -138,7 +147,7 @@ export function StoreDesk() {
             const f = new FormData(e.currentTarget);
             void run("hours", {
               days: f.getAll("day").join(""),
-              notice:String(f.get("notice")),
+              notice: String(f.get("notice")),
               opens: String(f.get("opens")),
               closes: String(f.get("closes")),
               licensed: String(f.get("licensed")),
@@ -146,7 +155,17 @@ export function StoreDesk() {
           }}
         >
           <h3>Paid hours in New York</h3>
-          <label>Minimum notice in hours<input type="number" min="0" max="168" required name="notice" defaultValue={hours.notice}/></label>
+          <label>
+            Minimum notice in hours
+            <input
+              type="number"
+              min="0"
+              max="168"
+              required
+              name="notice"
+              defaultValue={hours.notice}
+            />
+          </label>
           <p>
             Uncheck all days to pause scheduled sales. Add exceptions in
             Schedule for studio-a.
@@ -214,7 +233,9 @@ export function StoreDesk() {
             {r.id} · {r.email}
           </p>
           <p>{r.notes}</p>
-          {["paid","ready","delivered"].includes(r.status)&&<OrderFile id={r.id}/>}
+          {["paid", "ready", "delivered"].includes(r.status) && (
+            <OrderFile id={r.id} />
+          )}
           {r.total != null && (
             <p>
               Order ${r.total / 100} · Checkout ${r.due / 100} · Refunded $
@@ -274,6 +295,21 @@ export function StoreDesk() {
         }}
       >
         <h3>Publish a before and after</h3>
+        <label>
+          Service
+          <select name="service">
+            {catalog
+              .filter(
+                (s) =>
+                  s.division === "Visuals" || s.slug === "mixing-and-mastering",
+              )
+              .map((s) => (
+                <option value={s.slug} key={s.slug}>
+                  {s.name}
+                </option>
+              ))}
+          </select>
+        </label>
         <p>
           Use matched excerpts you have permission to publish. Enter paths from
           the public media library.

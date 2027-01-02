@@ -15,7 +15,7 @@ const work = [
     "Visuals · Motion",
     "live-stage",
     "An edit from the studio’s photo archive, with performance, production and artist photography.",
-    "/request/short-form-video-editing",
+    "/services/short-form-video-editing?item=edit-1",
   ],
   [
     "signal-room",
@@ -47,7 +47,7 @@ export default function Work() {
             <Kicker>{client.type}</Kicker>
             <h1>{client.title}</h1>
             <p className="lead">{client.description}</p>
-            <Button to="/request/custom">Talk about your project</Button>
+            <Button to={"/services/artist-website?item="+(client.slug==="black-boy-band"?"signature":"professional")+"&project="+client.slug}>Build a site like this</Button>
           </div>
           <div className="panel">
             {client.slug === "black-boy-band" && (
@@ -82,7 +82,7 @@ export default function Work() {
               <p className="lead">{item[4]}</p>
               <Button to={item[5]}>
                 {item === work[0]
-                  ? "Request an edit"
+                  ? "Choose an edit"
                   : item === work[1]
                     ? "Play the instrument"
                     : "Try the search"}

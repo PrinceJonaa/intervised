@@ -64,21 +64,20 @@ test("catalog search, empty state, direct detail pages and divisions", async ({
   page,
 }) => {
   await page.goto("/services");
-  await expect(page.locator(".card")).toHaveCount(17);
+  await expect(page.locator(".card")).toHaveCount(seed.length);
   await page.getByLabel("Search services").fill("zzzzzz");
   await page.getByText("Clear all filters").click();
   await page
     .getByRole("navigation", { name: "Filter by division" })
     .getByText("Visuals")
     .click();
-  await expect(page.locator(".card")).toHaveCount(5);
+  await expect(page.locator(".card")).toHaveCount(seed.filter(x=>x.division==="Visuals").length);
   for (const s of seed) {
     await page.goto("/services/" + s.slug);
     await expect(page.locator("h1")).toHaveText(s.name);
-    await expect(page.locator("main .button")).toHaveAttribute(
-      "href",
-      s.slug === "recording-session" ? "/booking?session=recording-2h" : /^\/prices\?(group|item)=/,
-    );
+    await expect(page.locator(".price-now")).toContainText("$")
+    await expect(page.locator(".service-pay .button")).toHaveCount(1)
+    await expect(page.getByText("See prices and book")).toHaveCount(0)
   }
 });
 test("session, custom project and contact", async ({ page }) => {
