@@ -1,7 +1,7 @@
 import { isPublicSampleLink } from "../sample-link";
 import { tracks } from "../tracks";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useParams, Link, useSearchParams } from "react-router";
+import { useLocation, useParams, Link, useSearchParams } from "react-router";
 import { Check, ArrowRight } from "lucide-react";
 import {
   Back,
@@ -18,6 +18,7 @@ export default function Request() {
   const interactive = useInteractive();
   const { slug = "contact" } = useParams(),
     [params] = useSearchParams();
+  const notes=useLocation().state?.notes;
   const topic = params.get("topic") ?? "";
   const service = catalog.find((s) => s.slug === slug),
     custom = slug === "custom",
@@ -298,7 +299,7 @@ export default function Request() {
                 maxLength={3000}
                 required
                 defaultValue={
-                  packageRequest ? topic.slice(0, 3000) : contact && topic ? topic.slice(0, 120) + " — " : ""
+                  slug==="api-integration" && typeof notes==="string" ? notes : packageRequest ? topic.slice(0, 3000) : contact && topic ? topic.slice(0, 120) + " — " : ""
                 }
                 placeholder={
                   contact

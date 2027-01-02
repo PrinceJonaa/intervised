@@ -1,3 +1,6 @@
+import { lazy, Suspense, useState } from "react";
+import { useLocation } from "react-router";
+const ApiLesson = lazy(() => import("./ApiLesson"));
 import { outcomes, titles, packages, examples } from "../discovery";
 import { CalendarMark } from "../StudioIcons";
 import { Examples } from "./Examples";
@@ -29,6 +32,11 @@ export default function Services({
   recording?: boolean;
 }) {
   const { catalog: rates, store } = useSessions();
+  const incoming = useLocation().state?.notes;
+  const [notes, setNotes] = useState<string>(
+    typeof incoming === "string" ? incoming : "",
+  );
+  const [notice, setNotice] = useState("");
   const items = store ? rates : offers;
   const interactive = useInteractive();
   const { slug = recording ? "recording-session" : undefined } = useParams(),
@@ -131,7 +139,37 @@ export default function Services({
             )}
           </div>
           <section className="service-evidence">
-            {proof ? (
+            {item?.slug === "api" ? (
+              <>
+                <Suspense fallback={<p>Loading demo…</p>}>
+                  <ApiLesson
+                    onApply={(brief) => {
+                      if (notes.includes(brief)) {
+                        setNotice("Already in your checkout brief.");
+                        return;
+                      }
+                      const next = [notes, brief].filter(Boolean).join("\n");
+                      if (next.length > 2000) {
+                        setNotice(
+                          "Shorten your checkout notes to make room for this idea.",
+                        );
+                        return;
+                      }
+                      setNotes(next);
+                      setNotice("Added. You can edit the brief in checkout.");
+                    }}
+                  />
+                </Suspense>
+                <p role="status">{notice}</p>
+                <Link
+                  to="/academy?lesson=api"
+                  state={{ notes }}
+                  className="text-link"
+                >
+                  Continue in Academy
+                </Link>
+              </>
+            ) : proof ? (
               <>
                 <ProofViewer
                   key={proof.poster}
@@ -164,6 +202,7 @@ export default function Services({
                 Watch a studio edit
               </Link>
             ) : (
+              item?.slug !== "api" &&
               !proof &&
               s.division !== "Visuals" &&
               s.slug !== "mixing-and-mastering" && (
@@ -197,6 +236,9 @@ export default function Services({
             {item ? (
               <Checkout
                 key={item.slug}
+                brief={
+                  item.slug === "api" ? { notes, change: setNotes } : undefined
+                }
                 item={item}
                 items={items}
                 live={!!store}
@@ -207,7 +249,11 @@ export default function Services({
                 This option is unavailable. Select another service.
               </p>
             )}
-            <Link className="text-link" to={"/request/" + s.slug}>
+            <Link
+              className="text-link"
+              state={item?.slug === "api" ? { notes } : undefined}
+              to={"/request/" + s.slug}
+            >
               Request custom work
             </Link>
           </div>

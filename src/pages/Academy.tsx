@@ -1,3 +1,5 @@
+import {lazy,Suspense} from "react";
+const ApiLesson=lazy(()=>import("./ApiLesson"));
 import { useSearchParams, Link } from "react-router";
 import { useEffect, useState } from "react";
 import { Kicker, Button } from "../ui";
@@ -46,6 +48,12 @@ function isPracticeTrack(value: string): value is keyof typeof practice {
 
 export default function Academy() {
   const [params, navigate] = useSearchParams();
+  if(params.get("lesson")==="api")return <div className="wrap page study-page">
+    <Link className="text-link" to="/academy">All Academy tracks</Link>
+    <h1>How apps communicate</h1>
+    <Suspense fallback={<p>Loading demo…</p>}><ApiLesson/></Suspense>
+    <section className="rule"><h2>Under the Hood</h2><p>Coming to Academy for free profiles. Follow a cover art order from Intervised to Square and learn how the studio checks for payment.</p></section>
+  </div>;
   const index = Math.max(0, tracks.findIndex(([t]) => t === params.get("track")));
   const [trackName, goal, task, check] = tracks[index];
   const name = isPracticeTrack(trackName) ? trackName : "Audio";
@@ -58,6 +66,7 @@ export default function Academy() {
       </div>
       <h1>Learn with us</h1>
       <p className="lead">Choose a track and finish one small project with your own material.</p>
+      <Link className="text-link" to="/academy?lesson=api">Try the interactive API lesson</Link>
       <div className="study-picker" role="group" aria-label="Practice tracks">
         {tracks.map(([track], i) => (
           <button key={track} aria-pressed={i === index}
